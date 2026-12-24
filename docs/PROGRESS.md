@@ -47,3 +47,4 @@ Participant PDF remains on D: but is no longer Git-tracked (git ls-files partici
 - [x] Added `scripts/futureagi-trace.mjs` using the official `register`/`OpenAIInstrumentation` flow; it safely stops before network calls when keys are absent.
 - [ ] Hosted trace/provider calls — **BLOCKED:** required keys are absent; no paid provider was used.
 - [x] Rechecked after SDK installation: `.env.example` had regressed to nonempty assignments, so it was sanitized again and reachable history rebuilt; current verification is `NONEMPTY_ENV_VALUES=0` and `SECRET_PATTERN_MATCHES=0`.
+- [x] Addressed independent reviewer symlink caveat with `realpath` checks in the engine and edge verifier.

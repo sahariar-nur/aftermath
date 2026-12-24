@@ -30,3 +30,8 @@
 - **Root cause:** the working tree template was not revalidated after dependency changes.
 - **Fix:** rewrote every assignment to empty, verified zero nonempty values, and rebuilt reachable local history again.
 - **Verification:** `NONEMPTY_ENV_VALUES=0`, `SECRET_PATTERN_MATCHES=0`.
+
+### M002-006 — reviewer identified symlink escape risk in verification
+
+- **Fix:** resolve the repository root and every cited evidence file through `realpath`; the scanner already skips symbolic-link entries during walking.
+- **Verification:** full tests and both fixture edge-hash verifications pass after the change.

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, readdir, stat, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, stat, realpath, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'yaml';
 import type { DependencyGraph, Evidence, GraphEdge, GraphNode } from './types.js';
@@ -48,10 +48,11 @@ function lineOf(lines: string[], service: string) {
 function edgeImpact(): GraphEdge['impact'] { return 'unknown'; }
 
 export async function analyzeRepository(rootInput: string, traceFile?: string): Promise<DependencyGraph> {
-  const root = path.resolve(rootInput);
+  const requestedRoot = path.resolve(rootInput);
+  const rootStat = await stat(requestedRoot);
+  const root = await realpath(requestedRoot);
   const outputTrace = path.resolve(traceFile ?? path.join(root, 'artifacts', 'traces.jsonl'));
   if (!within(root, outputTrace)) throw new Error(`Trace output must remain inside repository root: ${outputTrace}`);
-  const rootStat = await stat(root);
   if (!rootStat.isDirectory()) throw new Error(`Repository is not a directory: ${root}`);
   const trace = new TraceWriter(outputTrace);
   const span = await trace.start('dependency_analyze', { root });
