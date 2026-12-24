@@ -42,3 +42,8 @@
 - **Observed cwd:** `D:\AFTERMATH`.
 - **Observed status:** all five relevant provider variables absent from the parent process; no `D:\AFTERMATH\.env` exists.
 - **Security action:** `.env.example` was re-sanitized to empty assignments after a credential-shaped regression was detected. Values were not logged or reproduced.
+
+### M002-008 — created and unified project-local environment loading
+
+- **Fix:** created the ignored `D:\AFTERMATH\.env` with empty assignments and added `scripts/project-env.mjs` as the single loader used by both provider scripts.
+- **Verification:** Node `v26.13.1`; cwd and env path are both reported as `D:\AFTERMATH`; all five variables are absent because values are empty; `.env` is ignored and untracked.

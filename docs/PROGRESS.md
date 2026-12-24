@@ -61,3 +61,12 @@ Participant PDF remains on D: but is no longer Git-tracked (git ls-files partici
 - [x] No user-profile-root `.env*` file was found in the bounded search.
 - [ ] Actual provider source — **BLOCKED/UNESTABLISHED:** no project `.env` exists and inherited variables are absent; Node cannot identify an origin file for inherited variables.
 - [ ] Safe fix — **PENDING USER DIRECTION:** after the existing credential file is identified, configure an explicit project-local path without copying or committing secrets.
+
+## Project-local .env integration
+
+- [x] Checked Node.js: `v26.13.1`.
+- [x] Created `D:\AFTERMATH\.env` with exactly the five required provider names and empty values; no values were printed.
+- [x] Added shared loader `scripts/project-env.mjs`, resolving the explicit path `D:\AFTERMATH\.env` from the module location and merging it with inherited environment variables.
+- [x] Updated both provider scripts to use the shared loader and report the same cwd/path.
+- [x] Preflight verified `cwd=D:\AFTERMATH`, `env_path=D:\AFTERMATH\.env`, all five empty variables as absent, `.env` ignored, and `git ls-files .env` empty.
+- [ ] Real provider calls — **WAITING FOR USER:** enter credentials directly into `D:\AFTERMATH\.env`; no credentials are requested in chat.

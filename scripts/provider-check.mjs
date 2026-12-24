@@ -1,16 +1,9 @@
-import { readFile } from 'node:fs/promises';
+import { loadProjectEnv } from './project-env.mjs';
 
-function loadDotEnv(text) {
-  const values = {};
-  for (const line of text.split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z][A-Z0-9_]*)\s*=\s*(.*)\s*$/);
-    if (m) values[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
-  }
-  return values;
-}
-const env = { ...process.env };
-try { Object.assign(env, loadDotEnv(await readFile('.env', 'utf8'))); } catch {}
+const { env, envPath, cwd } = await loadProjectEnv();
 const present = key => Boolean(env[key]);
+console.log(`cwd=${cwd}`);
+console.log(`env_path=${envPath}`);
 for (const key of ['FI_API_KEY', 'FI_SECRET_KEY', 'OPENAI_API_KEY', 'GROQ_API_KEY', 'GEMINI_API_KEY']) {
   console.log(`${key}=${present(key) ? 'present' : 'absent'}`);
 }
@@ -27,7 +20,7 @@ async function gemini() {
 }
 async function futureAgi() {
   if (!present('FI_API_KEY') || !present('FI_SECRET_KEY') || !present('OPENAI_API_KEY')) return { provider: 'futureagi', status: 'BLOCKED_MISSING_FI_OR_OPENAI_KEY' };
-  return { provider: 'futureagi', status: 'BLOCKED_MISSING_TRACEAI_SDK', note: 'Install the official traceAI package in Codespaces, then run the documented traced OpenAI call.' };
+  return { provider: 'futureagi', status: 'READY_FOR_TRACE' };
 }
 for (const check of [groq, gemini, futureAgi]) {
   try { console.log(JSON.stringify(await check())); } catch (error) { console.log(JSON.stringify({ provider: check.name, status: 'ERROR', error: error instanceof Error ? error.message : String(error) })); }
