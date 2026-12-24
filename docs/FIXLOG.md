@@ -24,3 +24,9 @@
 - **Root cause:** npm 11 hit `@npmcli/arborist` `isDescendantOf` while resolving a pnpm-linked tree and used its default C: cache.
 - **Safe solution:** set the project-local npm cache to `D:\AFTERMATH\npm-cache` and install the official `@traceai/fi-core@1.4.2`, `@traceai/openai`, and `openai` packages with pnpm and scripts disabled.
 - **Verification:** packages are present locally; `scripts/futureagi-trace.mjs` reaches the credential gate and exits `2` with `BLOCKED_MISSING_KEY` without making a network call.
+
+### M002-005 — env template regression detected after package-manager operation
+
+- **Root cause:** the working tree template was not revalidated after dependency changes.
+- **Fix:** rewrote every assignment to empty, verified zero nonempty values, and rebuilt reachable local history again.
+- **Verification:** `NONEMPTY_ENV_VALUES=0`, `SECRET_PATTERN_MATCHES=0`.
