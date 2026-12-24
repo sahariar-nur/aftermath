@@ -1,0 +1,48 @@
+# Progress
+
+## Mission 001
+
+- [x] Read project instructions and preserved D:-only scope.
+- [x] Updated `C:\Users\USER\.codex\AGENTS.md` without duplicate sections.
+- [x] Verified environment with real PowerShell output; Docker is blocked and no install was attempted.
+- [x] Researched official hackathon page, participant guide provenance, prior art, repositories, APIs, and Future AGI setup.
+- [x] Wrote rules, research, environment, architecture, and M2–M8 plan.
+- [x] Added `.gitignore`, `.env.example`, and initialized Git repository.
+- [ ] Docker baseline run — BLOCKED: Docker executable absent.
+- [ ] Live LLM/Future AGI calls — UNVERIFIED: no credentials supplied.
+
+Next action for Mission 002: obtain approval to install/configure Docker with all image/data storage on D:, then pin and baseline the selected fixture.
+
+Verification: docs present, .env is ignored by .gitignore, repository commit 475e013 created, and working tree was clean at check.
+
+## Mission 002
+
+- [x] Read `PROGRESS.md`, `PLAN.md`, and `ARCHITECTURE.md` before implementation.
+- [x] Created project-local TypeScript CLI, YAML parser, graph types, local JSONL trace writer, tests, and Codespaces `.devcontainer`.
+- [x] Implemented file/source hashes, line-ranged evidence, explicit/unknown dependency edges, build-context ownership, and `stop <service>` traversal.
+- [x] Cloned and pinned `awesome-compose` (`2fee7d3`) and `docker-multi-container-demo` (`58527d5`); checked license files and ran analyzer on both.
+- [x] Ran Graphify code-only plus `cluster-only` on the larger repository; report is at `fixtures/docker-multi-container-demo/graphify-out/GRAPH_REPORT.md`.
+- [x] Added `docs/FIXLOG.md`; fixed source-only Redis impact omission found by the real fixture flow.
+- [x] `npm test`: 2 tests passed; real `analyze` and `stop redis` flows produced JSON and file:line evidence.
+- [ ] Future AGI hosted trace — **BLOCKED:** `FI_API_KEY` and `FI_SECRET_KEY` are absent. Local JSONL trace IDs are active and record `futureAgi: blocked_missing_keys`.
+- [ ] Docker Compose baseline — **BLOCKED:** Docker executable is absent; no system installation was attempted.
+
+Implementation commit: 53eecd7; working tree verified clean after commit.
+Participant PDF remains on D: but is no longer Git-tracked (git ls-files participant-guide.pdf returned no entry). Final commit: b47598b.
+
+## Mission 002 completion pass
+
+- [x] Checked `.env` key names without printing values: `FI_API_KEY`, `FI_SECRET_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`, and `GEMINI_API_KEY` are declared in `.env.example`; project `.env` is absent.
+- [x] Ran `scripts/provider-check.mjs`; Groq and Gemini small calls are **BLOCKED_MISSING_KEY**; Future AGI is **BLOCKED_MISSING_FI_OR_OPENAI_KEY**. No fake trace or provider result was recorded.
+- [x] Added impact labels (`crashes`, `degraded`, `unknown`); all static-only edges remain `unknown`. Verified `stop web1` includes `nginx`.
+- [x] Added adversarial tests for comments, similar names, missing build contexts, cycles, path escape, and unknown dependencies; `npm test` passes 5/5.
+- [x] Added `scripts/verify-graph.mjs`; it checked 29/29 edges in awesome-compose and 51/51 edges in docker-multi-container-demo against cited line hashes.
+- [x] Updated `ARCHITECTURE.md` and `AGENTS.md`; Mission 002 is the only active mission and work stops here.
+- [ ] Future AGI real trace and Groq/Gemini calls — **BLOCKED:** no credentials in `.env`.
+- [ ] Codespace Docker baseline, real Redis stop, HTTP/log/exit evidence, and prediction comparison — **BLOCKED:** `gh` is not installed, no GitHub repository/Codespace exists, and Docker is absent locally. Exact user-run steps are in `docs/CODESPACE_BASELINE.md`.
+- [x] Removed credential-shaped values from `.env.example` and scrubbed reachable local Git history; verification found zero secret-pattern matches.
+- [x] Moved adversarial test temporary directories under `D:\AFTERMATH\test-tmp` to preserve D:-only project writes.
+- [x] Investigated missing tooling: no local `gh`, Docker, Ollama, or installed Future AGI keys; WSL was not changed.
+- [x] Installed the official Future AGI TypeScript SDK project-locally with the npm cache moved to `D:\AFTERMATH\npm-cache`.
+- [x] Added `scripts/futureagi-trace.mjs` using the official `register`/`OpenAIInstrumentation` flow; it safely stops before network calls when keys are absent.
+- [ ] Hosted trace/provider calls — **BLOCKED:** required keys are absent; no paid provider was used.
