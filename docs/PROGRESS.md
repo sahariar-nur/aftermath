@@ -49,3 +49,15 @@ Participant PDF remains on D: but is no longer Git-tracked (git ls-files partici
 - [x] Rechecked after SDK installation: `.env.example` had regressed to nonempty assignments, so it was sanitized again and reachable history rebuilt; current verification is `NONEMPTY_ENV_VALUES=0` and `SECRET_PATTERN_MATCHES=0`.
 - [x] Addressed independent reviewer symlink caveat with `realpath` checks in the engine and edge verifier.
 - [x] Independent final reviewer rechecked commit `b26dfe5`: 5/5 tests, 29/29 and 51/51 edge verifications, realpath hardening, and clean working tree all pass.
+
+## Mission 002 environment-source trace
+
+- [x] Actual working directory verified: `D:\AFTERMATH`.
+- [x] `dotenv` is not installed; `package.json` has no dotenv dependency.
+- [x] `scripts/provider-check.mjs` inherits `process.env`, then explicitly reads only `D:\AFTERMATH\.env` from the current working directory if that file exists. It does not load `.env.local`, `.env.development`, or `.env.production`.
+- [x] `scripts/futureagi-trace.mjs` reads only inherited `process.env`; it has no dotenv loader and no `--env-file` flag.
+- [x] Parent PowerShell/Codex environment has all required provider variables absent.
+- [x] Relevant environment files found outside this project: `D:\AXIOM-JUDGE-CLONE-02de1e8-audit\.env.local`, `D:\Codex-workspace\token-bridge-audit\lib\devtools\.env`, and `D:\WSL\Ubuntu\rootfs\home\citirea\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\testresult-0.4.1\.env`. None is loaded by AFTERMATH scripts.
+- [x] No user-profile-root `.env*` file was found in the bounded search.
+- [ ] Actual provider source — **BLOCKED/UNESTABLISHED:** no project `.env` exists and inherited variables are absent; Node cannot identify an origin file for inherited variables.
+- [ ] Safe fix — **PENDING USER DIRECTION:** after the existing credential file is identified, configure an explicit project-local path without copying or committing secrets.

@@ -35,3 +35,10 @@
 
 - **Fix:** resolve the repository root and every cited evidence file through `realpath`; the scanner already skips symbolic-link entries during walking.
 - **Verification:** full tests and both fixture edge-hash verifications pass after the change.
+
+### M002-007 — traced actual environment loading
+
+- **Finding:** no dotenv package, no automatic dotenv loading, no `--env-file`, and no explicit alternate `.env` path. `provider-check.mjs` manually attempts only `.env` in `process.cwd()`; `futureagi-trace.mjs` uses inherited `process.env` only.
+- **Observed cwd:** `D:\AFTERMATH`.
+- **Observed status:** all five relevant provider variables absent from the parent process; no `D:\AFTERMATH\.env` exists.
+- **Security action:** `.env.example` was re-sanitized to empty assignments after a credential-shaped regression was detected. Values were not logged or reproduced.
