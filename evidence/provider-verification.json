@@ -1,0 +1,9 @@
+{
+  "cwd": "D:\\AFTERMATH",
+  "envPath": "D:\\AFTERMATH\\.env",
+  "credentials": {"FI_API_KEY":"present", "FI_SECRET_KEY":"present", "OPENAI_API_KEY":"absent", "GROQ_API_KEY":"present", "GEMINI_API_KEY":"present"},
+  "groq": {"status":"PASS", "model":"openai/gpt-oss-20b"},
+  "gemini": {"status":"PASS", "model":"gemini-3.5-flash-lite"},
+  "futureAgi": {"status":"PASS", "modelProvider":"groq", "traceProject":"aftermath-mission-002", "arrivalHttp":200, "arrivalQueryStatus":"complete", "tracePresent":true, "traceStatus":"OK"},
+  "secretsIncluded": false
+}

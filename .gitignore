@@ -9,3 +9,4 @@ fixtures/
 .pnpm-store/
 test-tmp/
 npm-cache/
+tools/

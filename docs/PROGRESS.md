@@ -70,3 +70,17 @@ Participant PDF remains on D: but is no longer Git-tracked (git ls-files partici
 - [x] Updated both provider scripts to use the shared loader and report the same cwd/path.
 - [x] Preflight verified `cwd=D:\AFTERMATH`, `env_path=D:\AFTERMATH\.env`, all five empty variables as absent, `.env` ignored, and `git ls-files .env` empty.
 - [ ] Real provider calls — **WAITING FOR USER:** enter credentials directly into `D:\AFTERMATH\.env`; no credentials are requested in chat.
+
+## Mission 002 real provider pass
+
+- [x] Loaded `D:\AFTERMATH\.env` with the shared loader; no values printed.
+- [x] Future AGI trace sent through official SDK with Groq OpenAI-compatible fallback; independent trace API verification passed (HTTP 200, complete query, trace status OK).
+- [x] Groq small call passed using an authenticated current model.
+- [x] Gemini small call passed after replacing retired `gemini-2.5-flash` with authenticated current `gemini-3.5-flash-lite`.
+- [x] Sanitized provider evidence saved under `evidence/provider-verification.json`.
+
+## Mission 002 Codespace preparation
+
+- [x] Investigated `gh`; installed official CLI locally under `D:\AFTERMATH\tools\gh`, no system-wide changes.
+- [x] Checked auth and repository state: unauthenticated; no Git remote/repository available.
+- [ ] Codespace Docker baseline, Redis stop, HTTP/log/exit evidence, and prediction comparison — **WAITING FOR USER:** run the exact commands in `docs/CODESPACE_BASELINE.md` after authenticating the local CLI and selecting/creating the repository. No repository was created or pushed by this run.

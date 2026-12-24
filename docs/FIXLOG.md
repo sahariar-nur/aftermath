@@ -47,3 +47,18 @@
 
 - **Fix:** created the ignored `D:\AFTERMATH\.env` with empty assignments and added `scripts/project-env.mjs` as the single loader used by both provider scripts.
 - **Verification:** Node `v26.13.1`; cwd and env path are both reported as `D:\AFTERMATH`; all five variables are absent because values are empty; `.env` is ignored and untracked.
+
+### M002-009 — real provider verification
+
+- **Root cause 1:** Future AGI SDK reads `process.env` directly; the loader returned an object without exporting values into `process.env`, so hosted export was skipped.
+- **Fix:** `futureagi-trace.mjs` now safely assigns loaded project values to the child process environment without logging them. The supplied Groq key is used as the OpenAI-compatible model provider because `OPENAI_API_KEY` is absent.
+- **Verification:** Future AGI request returned a response ID; the Future AGI trace API independently returned HTTP 200, `query_status=complete`, one trace, model `openai/gpt-oss-20b`, trace status `OK`, project `aftermath-mission-002`.
+- **Root cause 2:** Gemini returned HTTP 404 because `gemini-2.5-flash` is no longer available to new users.
+- **Fix:** selected the current model `gemini-3.5-flash-lite` from the authenticated model list and retested.
+- **Verification:** Groq small call `PASS`; Gemini small call `PASS`. Sanitized evidence is in `evidence/provider-verification.json`.
+
+### M002-010 — project-local GitHub CLI alternative
+
+- **Investigation:** `gh` was not installed system-wide. Downloaded the official GitHub CLI Windows amd64 release into `D:\AFTERMATH\tools\gh` without modifying PATH or Windows settings.
+- **Verification:** local binary reports `gh version 2.108.0`.
+- **External blocker:** `gh auth status` reports no GitHub login; no Git remote or repository is configured. Codespace creation cannot proceed without user authentication and a repository choice.
