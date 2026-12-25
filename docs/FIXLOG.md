@@ -68,3 +68,14 @@
 - **Finding:** coverage lacked explicit negative cases for unrelated unused packages and missing cited evidence files; trace output validation accepted a symlink path that resolved outside the repository.
 - **Fix:** added those negative tests, made the edge verifier report missing evidence files clearly, and validated trace output parents and existing/dangling symlinks through resolved paths.
 - **Verification:** `npm test` passes 8/8; both pinned repositories pass edge verification (29/29 and 51/51); `stop redis` reaches `web1`/`web2`, and `stop web1` includes `nginx`, all with `impact: unknown`.
+
+### M002-012 — Codespace closeout observations
+
+- **Actual results:** baseline `docker compose up -d --build` and `npm ci` exited `0`; baseline HTTP was `200 OK`. After `docker compose stop redis` exited `0`, Redis was `status=exited running=false exit=0`, while web1, web2, and nginx remained `Up`; HTTP changed to `502 Bad Gateway`.
+- **Classification:** Redis degradation prediction **CONFIRMED**. Web1, web2, and nginx remained running; their exact application health beyond the recorded HTTP result is **UNKNOWN**. The 105-edge historical count remains **UNESTABLISHED**.
+- **Evidence:** `evidence/codespace-mission-002/{baseline-ps.txt,after-stop-ps.txt,baseline-http.txt,after-stop-http.txt,redis-state-verified.txt,edge-count-investigation.md}`.
+
+### M003-001 — additive planner/tool/memory implementation
+
+- **Implementation:** added `src/mission3.ts` and `test/mission3.test.js` with read-only tools, strict evidence-cited response validation, commit-bound memory, deterministic Gemini/Groq fallback, timeout/rate-limit classification, and operational traces.
+- **Verification:** `npm test` passes 13/13. The real Mission 003 Redis agent-run gate is **BLOCKED**, not simulated, because local Docker is unavailable and the authorized Codespace remains shut down.

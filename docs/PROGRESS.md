@@ -97,3 +97,18 @@ The earlier Mission 002 sections are chronological history. The following is the
 - [x] Every cited edge verifies against its source file and line hashes in both pinned repositories: 29/29 and 51/51.
 - [x] Final local verification: `npm test` passes 8/8; real `analyze`, `stop redis`, provider checks, and Future AGI trace all returned the outputs recorded above.
 - [ ] Docker/Codespace baseline and prediction comparison remain **BLOCKED/WAITING FOR USER** because no GitHub login or repository/Codespace exists. The exact commands are in `docs/CODESPACE_BASELINE.md`; no Docker, WSL, PATH, or system settings were changed.
+
+## Mission 002 final closeout
+
+- [x] Inspected the saved Codespace evidence without restarting the shutdown Codespace.
+- [x] Actual states: Redis stopped (`running=false`, exit `0`); web1, web2, and nginx remained `Up`; baseline HTTP was `200 OK`; post-stop HTTP was `502 Bad Gateway`.
+- [x] Prediction classification recorded: Redis degradation **CONFIRMED**; service health beyond the captured states is **UNKNOWN**.
+- [x] Historical 105-edge count documented as **UNESTABLISHED** in `docs/FIXLOG.md` and `evidence/codespace-mission-002/edge-count-investigation.md`.
+
+## Mission 003 — Agent Planner, Tools, Memory
+
+- [x] Implemented read-only planner/tool contracts, strict claim validation, commit-bound memory, Gemini/Groq fallback adapter, and operational trace in `src/mission3.ts`.
+- [x] Added deterministic adversarial tests in `test/mission3.test.js`; `npm test` passes 13/13.
+- [x] Mission 002 evidence remains preserved; no other GitHub repository was accessed and no push occurred.
+- [ ] Real controlled Mission 003 Redis agent run — **BLOCKED**: local Docker is unavailable and the authorized Codespace is shut down; it was not restarted.
+- [ ] Mission 003 final gate remains **INCOMPLETE** until the real controlled agent run is authorized and available.

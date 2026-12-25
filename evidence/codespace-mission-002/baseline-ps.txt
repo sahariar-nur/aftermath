@@ -1,0 +1,5 @@
+NAME                    IMAGE                 COMMAND                  SERVICE   CREATED         STATUS                  PORTS
+aftermath-run-nginx-1   aftermath-run-nginx   "/docker-entrypoint.…"   nginx     2 seconds ago   Up Less than a second   0.0.0.0:80->80/tcp, [::]:80->80/tcp
+aftermath-run-redis-1   redis:alpine          "docker-entrypoint.s…"   redis     2 seconds ago   Up 1 second             0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp
+aftermath-run-web1-1    aftermath-run-web1    "docker-entrypoint.s…"   web1      2 seconds ago   Up Less than a second   0.0.0.0:81->5000/tcp, [::]:81->5000/tcp
+aftermath-run-web2-1    aftermath-run-web2    "docker-entrypoint.s…"   web2      2 seconds ago   Up 1 second             0.0.0.0:82->5000/tcp, [::]:82->5000/tcp
