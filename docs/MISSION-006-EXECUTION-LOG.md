@@ -21,7 +21,7 @@ On 2026-12-25 the user directly authorized the bounded Mission 006 operations in
 
 ## Checkpoint
 
-- Implementation checkpoint before the crash-recovery fix: `07de524a9ab5d7d6d2487e125b5a09ebdea8c14a`.
+- Current implementation checkpoint: `2915385` (full SHA recorded by Git before the next commit).
 - Working tree contains only intended Mission 006 source/scripts/tests/docs plus pre-existing untracked Mission 005 evidence and agent reports; no Mission 005 artifact was edited.
 - Latest local full suite: `npm test` — 46/46 passed.
 - Latest preflight: BLOCKED only for local Docker daemon and Compose; exact private repository, GitHub CLI auth, named Codespace identity, disk, and fixture checks passed.
