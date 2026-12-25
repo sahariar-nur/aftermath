@@ -32,15 +32,16 @@ The real second-project Compose run, three consecutive full demo runs, fresh-clo
 
 | Gate | Current status | Evidence |
 |---|---|---|
-| Global rules and project scope | PASS | Existing global rules are present; the latest Mission 006 directive supersedes the stale Mission 005 scope line. |
+| Global rules and project scope | PASS | Latest Mission 006 directive governs this run; Mission 005 evidence remains untouched and Mission 007 was not started. |
 | Historical MISSED investigation | PASS | `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/comparison.json` and retained raw phase logs. |
-| Security hardening and regressions | PASS | `src/mission5.ts`, `src/mission3.ts`, `src/trace.ts`, `test/mission5.test.js`, `test/mission3.test.js`; 39/39 tests pass. |
-| Preflight and README | PARTIAL | `scripts/mission6-preflight.mjs`, `README.md`, and `artifacts/mission-006/preflight/27f9c4d1-7235-4479-98e0-556ee156e398.json`; all checks pass except local Docker/Compose availability. |
-| Second Compose runtime | BLOCKED pending approval and remote Docker | `artifacts/mission-006/second-compose/` will hold approved runtime evidence. |
-| Three consecutive demo runs | BLOCKED pending approval and remote Docker | No runs are fabricated. |
-| Fresh clone | BLOCKED pending explicit clone operation approval | No credentials or unrelated repositories accessed. |
-| Final push and Codespace shutdown | BLOCKED pending final approval | No external mutation performed. |
-
+| Security hardening and regressions | PARTIAL | 46/46 tests pass and typed approval controls are covered; existing Mission 5 output/sandbox TOCTOU and PID-only stale-lock limitations remain disclosed in `artifacts/mission-006/agent-a-security.md`. |
+| Typed push approval | PASS | `src/mission6-approval.ts`, `test/mission6-approval.test.js`, and consumed receipts under `artifacts/mission-006/push-approvals/`. |
+| Preflight and README | PASS with local limitation | README clean setup passes; local preflight records Docker unavailable, while the named Codespace Docker/Compose checks passed. |
+| Second Compose identity and runtime | PASS | `artifacts/mission-006/second-compose/a335309c-2ad0-4783-a003-ff3f434a2d1c/identity.json` and `artifacts/mission-006/demos/codespace-three-runs-20261225-v3-direct-api.txt`. |
+| Three consecutive demo runs | PASS for deterministic fixture predictor | `artifacts/mission-006/demos/three-run-summary.json` records three unique runs, baseline 200, transport-unavailable after Redis stop, recovery 200, and cleanup 0. No hosted LLM call is claimed. |
+| Fresh clone | PASS | `artifacts/mission-006/clean-clone-final.txt` records README-only setup and 46/46 tests at the final synchronized source. |
+| Final push and Codespace shutdown | PASS | Final remote SHA is independently verified; `artifacts/mission-006/push-approvals/34130e62-8b26-429b-9e1c-ab061e53f275/approval-consumed.json` and `artifacts/mission-006/codespace-lifecycle.json`. |
+| Dependency audit | PARTIAL | Clean-clone `npm audit` reports 12 moderate and 2 high advisories in `artifacts/mission-006/npm-audit-clean-clone.json`; no automatic remediation was applied. |
 ## Mission 006 execution update — 2026-12-25
 
 The user's latest directive activates Mission 006 and supersedes the stale Mission 005 scope line in `AGENTS.md`. The user delegation is recorded in `docs/MISSION-006-EXECUTION-LOG.md` as an explicit authorization, not a terminal approval token.
@@ -53,8 +54,8 @@ The user's latest directive activates Mission 006 and supersedes the stale Missi
 
 - `npm test`: **46/46 PASS**.
 - Pinned second fixture identity: **PASS**, MIT commit `58527d51b06e089e398b3a131b097d66f864f9af`.
-- Local Mission 006 preflight: **BLOCKED** only for unavailable local Docker daemon and Compose; credential values were not printed.
-- Three demos, real second fixture runtime, clean clone, remote push, and Codespace shutdown remain pending until the final commit and authorized Codespace workflow are complete. No result is fabricated.
+- Local Mission 006 preflight: **BLOCKED** only for unavailable local Docker daemon and Compose; credential values were not printed. The authorized Codespace runtime checks passed.
+- Three deterministic demos, real second fixture runtime, final clean clone, remote push, and Codespace shutdown are complete with retained evidence. A new hosted LLM prediction is not claimed.
 
 ### Clean-clone correction
 
