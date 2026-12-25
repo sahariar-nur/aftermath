@@ -1,25 +1,26 @@
 # Codespace Docker baseline — blocked locally
 
-This project has no GitHub remote and `gh` is not installed on the laptop. No repository was created or pushed, and no Codespace was started. The following is the exact user-approved sequence to run after you create/select a repository; it does not copy `.env`, `.git`, `node_modules`, or caches.
+This project has no GitHub remote and no GitHub login is active. The official GitHub CLI is available project-locally at `D:\AFTERMATH\tools\gh\bin\gh.exe` and is not on PATH. No repository was created or pushed, and no Codespace was started. The following is the exact sequence to run after you create/select a repository; it does not copy `.env`, `.git`, `node_modules`, or caches.
 
-1. Install GitHub CLI from the [official release](https://cli.github.com/) if it is not already installed, then authenticate:
+1. Use the project-local official GitHub CLI (or install it from the [official release](https://cli.github.com/) if you need another copy), then authenticate:
 
-```bash
-gh auth login
-gh auth status
+```powershell
+$gh = 'D:\AFTERMATH\tools\gh\bin\gh.exe'
+& $gh auth login
+& $gh auth status
 ```
 
 2. Create a Codespace from the repository (choose a free machine only if your account shows available quota):
 
-```bash
-gh codespace create --repo OWNER/REPO --branch main --machine basicLinux32gb --devcontainer-path .devcontainer/devcontainer.json
-gh codespace list
+```powershell
+& $gh codespace create --repo OWNER/REPO --branch main --machine basicLinux32gb --devcontainer-path .devcontainer/devcontainer.json
+& $gh codespace list
 ```
 
 3. Connect and verify:
 
-```bash
-gh codespace ssh -c CODESPACE_NAME
+```powershell
+& $gh codespace ssh -c CODESPACE_NAME
 node --version
 docker --version
 git rev-parse HEAD
@@ -53,9 +54,9 @@ docker compose down -v > evidence/cleanup.log 2>&1; echo $? > evidence/cleanup.e
 
 6. Copy only `evidence/` back to the project checkout, inspect it, and stop the Codespace:
 
-```bash
-gh codespace cp -c CODESPACE_NAME evidence ./evidence --recursive
-gh codespace stop -c CODESPACE_NAME
+```powershell
+& $gh codespace cp -c CODESPACE_NAME evidence ./evidence --recursive
+& $gh codespace stop -c CODESPACE_NAME
 ```
 
 This baseline is **BLOCKED**, not claimed complete, until the user supplies a GitHub repository/Codespace and authenticates `gh`. No Docker installation or paid resource was used locally.

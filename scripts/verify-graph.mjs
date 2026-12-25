@@ -9,7 +9,13 @@ for (const input of roots) {
   for (const edge of graph.edges) {
     const ev = edge.evidence; const file = path.resolve(root, ev.path);
     if (!file.startsWith(root + path.sep)) throw new Error(`path escape: ${ev.path}`);
-    const realFile = await realpath(file);
+    let realFile;
+    try {
+      realFile = await realpath(file);
+    } catch (error) {
+      if (error?.code === 'ENOENT') throw new Error(`evidence file missing: ${ev.path}`);
+      throw error;
+    }
     if (!realFile.startsWith(root + path.sep)) throw new Error(`symlink escape: ${ev.path}`);
     const text = await readFile(realFile, 'utf8'); const lines = text.split(/\r?\n/);
     if (ev.lineStart < 1 || ev.lineEnd < ev.lineStart || ev.lineEnd > lines.length) throw new Error(`line range invalid: ${ev.path}:${ev.lineStart}-${ev.lineEnd}`);

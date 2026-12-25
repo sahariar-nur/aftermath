@@ -31,4 +31,4 @@
 
 ## Mission scope
 
-Mission 002 of 8 is the only active mission for this workspace. Complete dependency engine and tracing work, then stop. Do not begin Mission 003 unless the user explicitly starts it.
+Mission 002 of 8 is the only active mission for this workspace. This replaces any earlier instruction to run all missions. Complete dependency engine and tracing work, then stop. Do not begin Mission 003 unless the user explicitly starts it.

@@ -84,3 +84,16 @@ Participant PDF remains on D: but is no longer Git-tracked (git ls-files partici
 - [x] Investigated `gh`; installed official CLI locally under `D:\AFTERMATH\tools\gh`, no system-wide changes.
 - [x] Checked auth and repository state: unauthenticated; no Git remote/repository available.
 - [ ] Codespace Docker baseline, Redis stop, HTTP/log/exit evidence, and prediction comparison — **WAITING FOR USER:** run the exact commands in `docs/CODESPACE_BASELINE.md` after authenticating the local CLI and selecting/creating the repository. No repository was created or pushed by this run.
+
+## Mission 002 authoritative final status — 2026-12-25
+
+The earlier Mission 002 sections are chronological history. The following is the current status after the real provider pass and final hardening:
+
+- [x] `.env` key names were checked without printing values; the ignored project-local file supplied `FI_API_KEY`, `FI_SECRET_KEY`, `GROQ_API_KEY`, and `GEMINI_API_KEY` for this run.
+- [x] Future AGI trace arrived through the official SDK: response ID present; independent evidence records HTTP 200, `query_status=complete`, trace present, and trace status `OK` for `aftermath-mission-002`.
+- [x] Groq and Gemini each completed one small call; sanitized results are in `evidence/provider-verification.json`.
+- [x] Impact labels are restricted to `crashes`, `degraded`, and `unknown`; static evidence remains `unknown`; the real `stop redis` flow reaches `web1`/`web2`, and `stop web1` includes `nginx` transitively.
+- [x] Negative coverage now includes comments, similar names, unrelated unused packages, missing build contexts, missing cited evidence files, cycles, lexical path escape, and symlink path escape.
+- [x] Every cited edge verifies against its source file and line hashes in both pinned repositories: 29/29 and 51/51.
+- [x] Final local verification: `npm test` passes 8/8; real `analyze`, `stop redis`, provider checks, and Future AGI trace all returned the outputs recorded above.
+- [ ] Docker/Codespace baseline and prediction comparison remain **BLOCKED/WAITING FOR USER** because no GitHub login or repository/Codespace exists. The exact commands are in `docs/CODESPACE_BASELINE.md`; no Docker, WSL, PATH, or system settings were changed.

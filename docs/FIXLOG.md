@@ -62,3 +62,9 @@
 - **Investigation:** `gh` was not installed system-wide. Downloaded the official GitHub CLI Windows amd64 release into `D:\AFTERMATH\tools\gh` without modifying PATH or Windows settings.
 - **Verification:** local binary reports `gh version 2.108.0`.
 - **External blocker:** `gh auth status` reports no GitHub login; no Git remote or repository is configured. Codespace creation cannot proceed without user authentication and a repository choice.
+
+### M002-011 — completed adversarial coverage and symlink hardening
+
+- **Finding:** coverage lacked explicit negative cases for unrelated unused packages and missing cited evidence files; trace output validation accepted a symlink path that resolved outside the repository.
+- **Fix:** added those negative tests, made the edge verifier report missing evidence files clearly, and validated trace output parents and existing/dangling symlinks through resolved paths.
+- **Verification:** `npm test` passes 8/8; both pinned repositories pass edge verification (29/29 and 51/51); `stop redis` reaches `web1`/`web2`, and `stop web1` includes `nginx`, all with `impact: unknown`.

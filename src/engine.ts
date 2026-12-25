@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, readdir, stat, realpath, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, stat, lstat, realpath, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'yaml';
 import type { DependencyGraph, Evidence, GraphEdge, GraphNode } from './types.js';
@@ -21,6 +21,19 @@ const within = (root: string, candidate: string) => {
 };
 const redact = (line: string) => line.replace(/((?:PASSWORD|TOKEN|SECRET|API_KEY|AUTH|CREDENTIAL)[A-Z0-9_-]*)\s*[:=]\s*(['"]?)[^\s,'"]+\2/gi, '$1=<redacted>');
 const isCommentOrDoc = (line: string) => /^\s*(\/\/|#|\/\*|\*|<!--|```)/.test(line);
+
+async function nearestRealpath(candidate: string): Promise<string> {
+  let current = candidate;
+  while (true) {
+    try { return await realpath(current); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') throw error;
+      const parent = path.dirname(current);
+      if (parent === current) throw error;
+      current = parent;
+    }
+  }
+}
 
 async function walk(root: string): Promise<string[]> {
   const result: string[] = [];
@@ -53,6 +66,15 @@ export async function analyzeRepository(rootInput: string, traceFile?: string): 
   const root = await realpath(requestedRoot);
   const outputTrace = path.resolve(traceFile ?? path.join(root, 'artifacts', 'traces.jsonl'));
   if (!within(root, outputTrace)) throw new Error(`Trace output must remain inside repository root: ${outputTrace}`);
+  const realOutputParent = await nearestRealpath(path.dirname(outputTrace));
+  if (!within(root, realOutputParent)) throw new Error(`Trace output must remain inside repository root: ${outputTrace}`);
+  try {
+    if ((await lstat(outputTrace)).isSymbolicLink()) throw new Error(`Trace output must remain inside repository root: ${outputTrace}`);
+    const realOutput = await realpath(outputTrace);
+    if (!within(root, realOutput)) throw new Error(`Trace output must remain inside repository root: ${outputTrace}`);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') throw error;
+  }
   if (!rootStat.isDirectory()) throw new Error(`Repository is not a directory: ${root}`);
   const trace = new TraceWriter(outputTrace);
   const span = await trace.start('dependency_analyze', { root });
