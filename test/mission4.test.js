@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createEvidenceRecord, verifyEvidenceBundle, wrapUntrustedContent, canAuthorizeMutation, HumanApprovalService, AuthorizedMutationGate, ApprovalError, createDecisionCertificate, verifyDecisionCertificate, verifyCertificateChain, canonicalize } from '../dist/mission4.js';
 
@@ -64,4 +64,43 @@ test('certificate verification CLI returns zero for valid and nonzero for tamper
   const env = { ...process.env, AFTERMATH_CERT_HMAC_KEY: key, AFTERMATH_CERT_TRUST_ANCHOR: anchor }; const good = await execFileAsync(process.execPath, ['scripts/certificate-verify.mjs', '--file', file, '--repo', repo, '--commit', commit, '--root', root], { cwd: process.cwd(), env }); assert.match(good.stdout, /"status":"PASS"/);
   const changed = structuredClone(certificate); changed.decisionId = 'tampered'; await writeFile(file, JSON.stringify(changed, null, 2)); await assert.rejects(() => execFileAsync(process.execPath, ['scripts/certificate-verify.mjs', '--file', file], { cwd: process.cwd(), env }));
   await writeFile(file, '{'); await assert.rejects(() => execFileAsync(process.execPath, ['scripts/certificate-verify.mjs', '--file', file], { cwd: process.cwd(), env })); const noKey = { ...env }; delete noKey.AFTERMATH_CERT_HMAC_KEY; await assert.rejects(() => execFileAsync(process.execPath, ['scripts/certificate-verify.mjs', '--file', file], { cwd: process.cwd(), env: noKey }));
+});
+
+function runApprovalWorker(worker, args, token) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [worker, ...args], { cwd: process.cwd(), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    let stdout = ''; let stderr = ''; child.stdout.on('data', chunk => { stdout += chunk; }); child.stderr.on('data', chunk => { stderr += chunk; });
+    child.on('error', reject); child.on('close', code => code === 0 ? resolve({ stdout, stderr }) : reject(Object.assign(new Error(stderr || `worker exit ${code}`), { code, stdout, stderr })));
+    child.stdin.end(token);
+  });
+}
+
+test('approval replay is rejected across independent processes and after restart', async () => {
+  const root = await fixture('mission4-cross-process-'); const file = path.join(root, 'target.txt'); const store = path.join(root, 'approvals.json'); const worker = path.join(root, 'worker.mjs'); const req = request(file); await writeFile(file, 'original');
+  await writeFile(worker, `import { writeFile } from 'node:fs/promises'; import { AuthorizedMutationGate } from '../../dist/mission4.js'; const [store, requestJson, marker] = process.argv.slice(2); const request = JSON.parse(requestJson); let token = ''; process.stdin.setEncoding('utf8'); process.stdin.on('data', chunk => token += chunk); process.stdin.on('end', async () => { try { await new AuthorizedMutationGate(store).execute(request, token.trim(), { manifest: request.mutationManifest, apply: async () => { await writeFile(marker, process.pid.toString()); return 'ok'; } }); console.log('SUCCESS'); } catch (error) { console.error(error.code ?? error.message); process.exitCode = 1; } });`);
+  const service = new HumanApprovalService(store, () => true); const approval = await service.issue(req, { authenticated: true, identity: 'alice', role: 'human' }); const marker = path.join(root, 'marker.txt'); const args = [path.relative(process.cwd(), worker), store, JSON.stringify(req), marker];
+  const first = await runApprovalWorker(worker, [store, JSON.stringify(req), marker], approval.token); assert.match(first.stdout, /SUCCESS/); assert.equal((await readFile(marker, 'utf8')).length > 0, true);
+  await assert.rejects(() => runApprovalWorker(worker, [store, JSON.stringify(req), marker], approval.token), /token_replayed/);
+  assert.equal(await readFile(file, 'utf8'), 'original'); assert.equal((await readFile(store, 'utf8')).includes(approval.token), false);
+});
+
+test('short human code is Crockford, hash-only, bounded, and one-time', async () => {
+  const root = await fixture('mission4-short-code-'); const store = path.join(root, 'approvals.json'); const service = new HumanApprovalService(store, () => true); const req = request(path.join(root, 'target.txt'));
+  const approval = await service.issueShortCode(req, { authenticated: true, identity: 'alice', role: 'human' });
+  assert.match(approval.token, /^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{10}$/); assert.equal((await readFile(store, 'utf8')).includes(approval.token), false);
+  const gate = new AuthorizedMutationGate(store); let count = 0;
+  assert.equal(await gate.execute(req, approval.token, { manifest: req.mutationManifest, apply: async () => ++count }), 1);
+  await assert.rejects(() => gate.execute(req, approval.token, { manifest: req.mutationManifest, apply: async () => ++count }), (error) => error instanceof ApprovalError && error.code === 'token_replayed');
+  assert.equal(count, 1);
+});
+
+test('same-process approval delivery handles wrong, expired, invalid, failure, and successful flows', async () => {
+  const root = await fixture('mission4-approval-lifecycle-'); const file = path.join(root, 'target.txt'); await writeFile(file, 'original'); const store = path.join(root, 'approvals.json'); const req = request(file); const session = { authenticated: true, identity: 'alice', role: 'human' };
+  const wrong = new HumanApprovalService(store, async () => false); await assert.rejects(() => wrong.approveAndExecute(req, session, { manifest: req.mutationManifest, apply: async () => writeFile(file, 'wrong') }), (e) => e instanceof ApprovalError && e.code === 'human_approval_required');
+  const expired = new HumanApprovalService(store, async () => true); const expiredApproval = await expired.issue(req, session, 1); await new Promise(resolve => setTimeout(resolve, 10)); await assert.rejects(() => new AuthorizedMutationGate(store).execute(req, expiredApproval.token, { manifest: req.mutationManifest, apply: async () => writeFile(file, 'expired') }), (e) => e instanceof ApprovalError && e.code === 'token_expired');
+  await assert.rejects(() => new AuthorizedMutationGate(store).execute(req, undefined, { manifest: req.mutationManifest, apply: async () => writeFile(file, 'missing') }), (e) => e instanceof ApprovalError && e.code === 'approval_required');
+  await assert.rejects(() => new AuthorizedMutationGate(store).execute(req, 'invalid-token', { manifest: req.mutationManifest, apply: async () => writeFile(file, 'invalid') }), (e) => e instanceof ApprovalError && e.code === 'invalid_token');
+  const failed = new HumanApprovalService(store, async () => true); await assert.rejects(() => failed.approveAndExecute(req, session, { manifest: req.mutationManifest, apply: async () => { throw new Error('disposable failure'); } }), /disposable failure/);
+  const successful = await failed.approveAndExecute(req, session, { manifest: req.mutationManifest, apply: async () => 'ok' }); assert.equal(successful.result, 'ok'); assert.equal('token' in successful, false); assert.equal(await readFile(file, 'utf8'), 'original');
+  const storeText = await readFile(store, 'utf8'); assert.equal(storeText.includes('invalid-token'), false);
 });

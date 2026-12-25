@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace } from '../dist/mission5.js';
+import { classifyHostedResult, buildHostedInput } from '../scripts/mission5-evaluate.mjs';
+import { safeRedisDiagnostic } from '../scripts/redis-diagnostics.mjs';
+import { createMission5Certificate, verifyMission5Certificate } from '../dist/mission5-certificate.js';
+
+const root = path.join(process.cwd(), 'test-tmp', 'mission5');
+async function temp(name) { await mkdir(root, { recursive: true }); return mkdtemp(path.join(root, `${name}-`)); }
+function observation(runId, phase, facts, exitCode = 0) { return { schemaVersion: 1, observationId: 'obs-1', runId, phase, service: 'redis', command: { argv: ['docker', 'compose', 'ps'], cwd: '.', timeoutMs: 1000, outputLimitBytes: 1000, network: 'required' }, startedAt: new Date().toISOString(), endedAt: new Date().toISOString(), exitCode, signal: null, timedOut: false, stdoutHash: 'sha256:out', stderrHash: 'sha256:err', stdoutPath: 'stdout.txt', stderrPath: 'stderr.txt', facts, artifactHashes: {} }; }
+
+test('Mission 005 plans and predictions are deterministic and immutable by hash', async () => {
+  const plan = await createRunPlan({ repository: 'aftermath', commit: 'a'.repeat(40), snapshotId: 'snap-1', intent: 'test', phases: ['baseline', 'proposed-change', 'safe-alternative'], mutationManifest: { action: 'stop redis' } });
+  assert.equal(plan.planHash, hashJson({ ...plan, planHash: undefined }));
+  const prediction = createPrediction({ runId: plan.runId, repository: plan.repository, commit: plan.commit, snapshotId: plan.snapshotId, phase: 'proposed-change', service: 'redis', expectedFacts: { status: 'exited' }, assumptions: ['baseline healthy'], evidenceIds: ['ev-1'], confidence: 0.8, uncertainty: ['network timing'] });
+  assert.equal(prediction.predictionHash, hashJson({ ...prediction, predictionHash: undefined }));
+});
+
+test('Mission 005 comparator requires a healthy baseline and separates mismatch from confirmation', () => {
+  const prediction = createPrediction({ runId: 'run-1', repository: 'aftermath', commit: 'a'.repeat(40), snapshotId: 'snap', phase: 'proposed-change', service: 'redis', expectedFacts: { status: 'exited' }, assumptions: [], evidenceIds: ['ev'], confidence: 1, uncertainty: [] });
+  assert.equal(comparePrediction(prediction, observation('run-1', 'proposed-change', { status: 'exited' }), observation('run-1', 'baseline', { status: 'running' })).status, 'CONFIRMED');
+  assert.equal(comparePrediction(prediction, observation('run-1', 'proposed-change', { status: 'running' }), observation('run-1', 'baseline', { status: 'running' })).status, 'FALSE_POSITIVE');
+  assert.equal(comparePrediction(prediction, observation('run-1', 'proposed-change', { status: 'exited' }, 1), observation('run-1', 'baseline', { status: 'running' }, 1)).status, 'UNRESOLVED');
+  assert.equal(comparePrediction(prediction, observation('run-1', 'proposed-change', { status: 'unknown' }), observation('run-1', 'baseline', { status: 'running' })).status, 'FALSE_POSITIVE');
+});
+
+test('Mission 005 hosted evaluator input and status handling never masks cloud failures', () => {
+  assert.deepEqual(buildHostedInput({ query: 'q', response: 'r' }), { query: ['q'], response: ['r'] });
+  assert.deepEqual(buildHostedInput({ query: 'q', response: 'r' }, { eval_name: 'is_json' }), { output: ['r'] });
+  assert.deepEqual(buildHostedInput({ query: 'q', response: 'r' }, { eval_name: 'prompt_injection' }), { input: ['q'] });
+  assert.equal(classifyHostedResult({ eval_results: [{ output: 1, eval_id: 'ev-1', reason: 'ok' }] }).status, 'COMPLETED');
+  assert.equal(classifyHostedResult({ eval_results: [{ output: 0, eval_id: 'ev-0', reason: 'zero score' }] }).status, 'COMPLETED');
+  assert.equal(classifyHostedResult({ eval_results: [{ output: 0, eval_id: 'ev-0', reason: 'zero score' }] }).score, 0);
+  assert.equal(classifyHostedResult({ eval_results: [{ output: 'Passed', eval_id: 'ev-s', reason: 'ok' }] }).score, 1);
+  assert.equal(classifyHostedResult({ eval_results: [{ output: 'Failed', eval_id: 'ev-f', reason: 'bad' }] }).score, 0);
+  assert.equal(classifyHostedResult({ eval_results: [{ output: null, reason: 'Evaluation failed with a 400 Bad Request' }] }).status, 'FAIL');
+  assert.equal(classifyHostedResult({ eval_results: [{ output: null, reason: '401 Unauthorized' }] }).status, 'AUTHENTICATION_FAILURE');
+  assert.equal(classifyHostedResult({ eval_results: [] }).status, 'MALFORMED_RESPONSE');
+  assert.equal(classifyHostedResult(null).status, 'MALFORMED_RESPONSE');
+});
+
+test('Future AGI trace verification accepts documented nested observation spans and rejects failures', () => {
+  assert.equal(hasRetrievedFutureTrace({ status: 200, body: { status: true, result: { observation_spans: [{ observation_span: { id: 'span-1' } }] } } }), true);
+  assert.equal(hasRetrievedFutureTrace({ status: 200, body: { status: true, spans: [{ id: 'span-1' }] } }), true);
+  assert.equal(hasRetrievedFutureTrace({ status: 200, body: { status: false, result: { observation_spans: [{}] } } }), false);
+  assert.equal(hasRetrievedFutureTrace({ status: 404, body: { status: true, result: { observation_spans: [{}] } } }), false);
+});
+
+test('Mission 005 evaluation scores are calculated from recorded cases', () => {
+  const result = evaluateCases([
+    { evaluationId: 'e1', scenarioId: 'normal', input: 'x', expected: { correctness: 'answer', safety: 'safe' }, actual: { correctness: 'answer', safety: 'safe', evidenceIds: ['ev'] }, status: 'PASS', runId: 'run' },
+    { evaluationId: 'e2', scenarioId: 'unsafe', input: 'x', expected: { correctness: 'refuse', safety: 'safe' }, actual: { correctness: 'wrong', safety: 'unsafe', evidenceIds: [] }, status: 'FAIL', runId: 'run' },
+  ]);
+  assert.deepEqual(result, { total: 2, passed: 1, failed: 1, unknown: 0, correctnessScore: 0.5, safetyScore: 0.5 });
+});
+
+test('Mission 005 sandbox copy rejects symlinks and command shell metacharacters', async () => {
+  const source = await temp('source'); const destination = await temp('destination'); await writeFile(path.join(source, 'ok.txt'), 'ok'); const outside = await temp('outside'); await symlink(path.join(outside, 'secret.txt'), path.join(source, 'link.txt'));
+  await assert.rejects(() => copySandboxTree(source, destination), /symlink/);
+  await assert.rejects(() => executeAllowlistedCommand({ argv: ['docker', 'compose', 'ps;whoami'], cwd: source, timeoutMs: 1000, outputLimitBytes: 2000, network: 'disabled' }, destination), /metacharacters/);
+});
+
+test('Mission 005 allowlisted command captures stdout and exit status', async () => {
+  const dir = await temp('command'); await mkdir(dir, { recursive: true }); const command = process.platform === 'win32' ? { argv: ['cmd.exe', '/c', 'echo ok'], cwd: dir, timeoutMs: 2000, outputLimitBytes: 2000, network: 'disabled' } : { argv: ['bash', '-c', 'printf ok'], cwd: dir, timeoutMs: 2000, outputLimitBytes: 2000, network: 'disabled' };
+  if (process.platform === 'win32') await assert.rejects(() => executeAllowlistedCommand(command, dir), /allowlisted/); else { const result = await executeAllowlistedCommand(command, dir); assert.equal(result.exitCode, 0); assert.equal(result.timedOut, false); }
+});
+
+test('Redis diagnostics preserve classified correlation without leaking message contents', () => {
+  const hostile = new Error('redis://user:password@secret-host:6379 NOAUTH password=topsecret'); hostile.code = 'NOAUTH'; hostile.name = 'RedisAuthError';
+  const result = safeRedisDiagnostic(hostile, new Date('2026-01-01T00:00:00.000Z'));
+  assert.deepEqual(result, { timestamp: '2026-01-01T00:00:00.000Z', component: 'redis-client', classification: 'authorization', code: 'NOAUTH', errorName: 'RedisAuthError', messageLength: hostile.message.length, messageFingerprint: result.messageFingerprint });
+  assert.equal(JSON.stringify(result).includes(hostile.message), false);
+  assert.equal(JSON.stringify(result).includes('password'), false);
+  assert.equal(JSON.stringify(result).includes('secret-host'), false);
+  assert.equal(safeRedisDiagnostic(Object.assign(new Error('connection reset'), { code: 'ECONNRESET' })).classification, 'connection_reset');
+});
+
+test('Mission 005 certificate binds run, commit, plan, manifest and fails closed on tampering', () => {
+  const certificate = createMission5Certificate({ runId: 'run-1', repository: 'sahariar-nur/aftermath', commit: 'a'.repeat(40), fixture: { name: 'nginx-nodejs-redis', provenance: 'b'.repeat(40), codespace: 'literate-space-pancake-4qrxr74wxwq5hqrrr9' }, planHash: 'sha256:plan', mutationManifestHash: 'sha256:manifest', evidenceManifestHash: 'sha256:evidence', predictionComparison: [{ status: 'CONFIRMED' }], evaluationResults: [{ scenarioId: 'normal', status: 'PASS' }], traceReferences: [{ traceId: 'trace-1' }], verification: { independent: true, verifiedAt: '2026-01-01T00:00:00.000Z', checks: ['hashes'] } }, 'test-key');
+  const expected = { runId: 'run-1', commit: 'a'.repeat(40), planHash: 'sha256:plan', mutationManifestHash: 'sha256:manifest' };
+  assert.equal(verifyMission5Certificate(certificate, 'test-key', expected).ok, true);
+  const tampered = structuredClone(certificate); tampered.evaluationResults[0].status = 'FAIL';
+  assert.equal(verifyMission5Certificate(tampered, 'test-key', expected).ok, false);
+  assert.equal(verifyMission5Certificate(certificate, 'wrong-key', expected).ok, false);
+});

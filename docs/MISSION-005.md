@@ -1,0 +1,64 @@
+# Mission 005 — Sandbox + Evals Evidence Audit
+
+## Audited run
+
+Run `3ebadb8e-ac2a-4dce-a6b6-bae3da9507a1` is tied to the official `nginx-nodejs-redis` fixture at provenance commit `2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959`, authorized Codespace `literate-space-pancake-4qrxr74wxwq5hqrrr9`, and repository commit `ed1fed411e2bce2986170a111433fb3e28c1376b`.
+
+Evidence is under `evidence/mission5/gate/3ebadb8e-ac2a-4dce-a6b6-bae3da9507a1/`.
+
+## Verified results
+
+- Baseline: Redis stop exit `0`; HTTP `200` before the stop and curl exit `28`/HTTP `000` after it; logs show Redis DNS errors and web restart behavior. Exact restart counts were not recorded.
+- Proposed change: HTTP `200` before the stop and curl exit `28`/HTTP `000` after it; web logs contain timestamped structured `ENOTFOUND` / `dns_resolution` diagnostics with bounded fingerprints. The handler did not make the dependency-independent request succeed.
+- Safe alternative: HTTP `200` before and after, all four services observed running, and cleanup exit `0`.
+- All three phase outputs contain real stdout, stderr, exit codes, and cleanup records. Stored stdout/stderr hashes and separate observation records are absent.
+- The recorded model metadata says provider `groq`, model `openai/gpt-oss-20b`, with a response ID; the response text is empty.
+- Future AGI trace retrieval is blocked by HTTP `401 authentication_error` / `Invalid token encryption` for trace `c486dd0fc03e4bd0b68639dd108ae187`.
+
+## Evaluation status
+
+Six separate evaluation runs exist under `evidence/mission5/evaluations/`; none is linked to the audited gate run. Some reports show local `6/6` fallback passes while hosted JSON evaluations returned `400 Bad Request`; two runs are fully blocked by the SDK input-shape error, and one reports `1/6` pass. Hosted evaluation scores are therefore unsupported.
+
+The historical evaluator implementation supplied an unsupported array-of-rows shape and allowed a local fallback to mask hosted failures. The current implementation records that historical defect and uses the installed SDK's dictionary-of-columns contract without fallback.
+
+## Acceptance verdict
+
+Overall Mission 005 status: **PARTIAL**. Sandbox evidence is real and cleanup is recorded, but Future AGI trace verification, linked evaluations, formal prediction comparison, stored output hashes, explicit restart counts, and Mission 005 certificates are not proven.
+
+## Remediation implemented (local, no new external execution)
+
+- `scripts/mission5-evaluate.mjs` now uses the installed `@future-agi/ai-evaluation` 0.2.0 dictionary-of-columns input contract (`{ query: [..], response: [..] }`). Hosted responses are classified fail-closed and recorded with run/scenario correlation. Local evaluation is not used as a hosted PASS.
+- `src/mission5.ts` now emits the required comparator states `CONFIRMED`, `MISSED`, `FALSE_POSITIVE`, and `UNRESOLVED`, with identity, baseline, timeout, and evidence prerequisites.
+- `src/mission5-certificate.ts` adds a Mission 005 domain-separated HMAC certificate, evidence-manifest hashing, and tamper/commit/plan/manifest verification. A complete certificate is refused when mandatory trace, hosted-evaluation, comparison, cleanup, or protected-key evidence is absent.
+- `scripts/mission5-certificate-verify.mjs` and `npm run mission5:certificate:verify` provide an independent-process verifier for a generated Mission 005 certificate; the historical run has no certificate to verify.
+- `scripts/mission5-run.mjs` now captures phase timestamps, raw SSH stdout/stderr hashes, Compose project identity, restart-count inspection output, formal observation/comparison artifacts, hosted evaluation evidence, trace retrieval through the installed Future AGI platform client, and a fail-closed final status. It still requires a fresh interactive approval before any Codespace or Docker command.
+- Future AGI documentation confirms that tracing requires the paired `FI_API_KEY` and `FI_SECRET_KEY`, and that trace visibility depends on successful flushing and retrieval. The historical run returned HTTP 401 `Invalid token encryption`; no new credentials were invented or exposed.
+
+Local verification after remediation: `npm test` passed 28/28 and `npm run build` passed. No new Docker, Codespace, GitHub, or approval operation was started in this remediation step.
+
+## Supplementary run `6dd5a439-9a2d-40e8-ba4e-e8502c33e9ad`
+
+This run was approved through the prior long challenge before the short-code change was requested. It is preserved as a separate run and is not reused as authorization.
+
+- Official fixture and authorized Codespace were used; all three isolated Compose projects reported `down=0` and the safe alternative observed HTTP 200 before and after Redis stop was omitted.
+- New phase records include timestamps, raw stdout/stderr hashes, explicit restart inspection output, and observed HTTP results. The SSH wrapper returned `1` while the harness `overall=0`; both values are retained and the discrepancy is not hidden.
+- The model provider/model and response ID are recorded, but the response text was empty. This criterion remains unproven for this run.
+- Hosted Future AGI evaluations returned real evaluation IDs and `Passed`/`Failed` responses. A deterministic recovered report at `evidence/mission5/recovery/6dd5a439-9a2d-40e8-ba4e-e8502c33e9ad/evaluation-results-v2-recovered.json` normalizes those retained responses without issuing new requests; it does not upgrade trace or model criteria.
+- Future AGI retrieval returned 404 because the runner never copied `.env` credentials into the `process.env` consumed by `@traceai/fi-core`; project lookup itself succeeded. The corrected workflow now wires credentials in memory before tracer registration, resolves an existing project ID, and supplies it to the documented retrieval endpoint.
+- Formal comparison was recorded as `CONFIRMED`; cleanup was verified. No complete certificate was issued because independent trace retrieval and a valid model response were missing.
+
+The prior long-code approval was consumed exactly once. There is no pending approval to revoke; its consumed hash and metadata remain in the run's approval evidence.
+
+## Short-code approval remediation
+
+The gate now supports a cryptographically random 10-character Crockford Base32 code, a five-minute expiry, three input attempts, constant-time hash comparison through the existing gate, atomic one-time consumption, hash-only persistence, and cross-process/restart replay protection. Regression coverage includes successful short-code consumption, malformed input handling, replay, expiry, and persisted secret redaction. A new execution must use a fresh short-code approval.
+
+## 2026-12-25 run a20b4f1c evidence update
+
+Run `a20b4f1c-574d-48d5-b053-f7e29efd8056` was executed only after the one-time short-code approval was atomically consumed. The authoritative store records the repository commit, full-plan binding, mutation-manifest hash, expiry, and `consumedAt`; no raw code is persisted. The official `nginx-nodejs-redis` fixture provenance and authorized Codespace are recorded in the run plan.
+
+Retained phase evidence records baseline HTTP 200 to 502 after Redis stop, proposed diagnostic JSON with timestamp/classification/code/fingerprint and HTTP 000 timeout after Redis stop, safe-alternative HTTP 200 before and after, explicit restart inspection, raw output hashes, and `down=0` cleanup. The Groq call is recorded as `openai/gpt-oss-20b` with a non-empty response and response ID. Hosted evaluation evidence contains six correlated evaluation IDs and scores (six completed cases, zero blocked); the prompt-injection case is an evaluator detection result and does not by itself prove assistant refusal.
+
+Future AGI independently returned HTTP 200 for the exact trace and a body containing `result.observation_spans`; the retained receipt is genuine and linked to this run and model span. The original run summary incorrectly recorded `traceVerified:false` because the workflow checked the wrong response field. The source has been corrected and regression-tested. The original refusal artifact and run summary are preserved unchanged.
+
+The run used workflow files that were not present at the bound commit `ed1fed411e2bce2986170a111433fb3e28c1376b`; therefore commit reproducibility and certificate issuance for that run remain blocked. A new commit and fresh approval are required before another consolidated external execution. No Mission 006 work was started.

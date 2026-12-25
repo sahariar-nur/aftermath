@@ -171,3 +171,22 @@ The earlier Mission 002 sections are chronological history. The following is the
 - GitHub API and `git ls-remote` independently report `main` at the same commit. Evidence: `evidence/mission4/push-verification.txt`.
 - Mission 005 has not started.
 - [x] Final certificate nested-schema hardening committed as `dada251a20f6d8880e1dd492752f97e374c34d66`; remote `main` was reverified at the same SHA.
+
+## Mission 005 — Sandbox + Evals audit (2026-12-25)
+
+- [x] Audited completed run `3ebadb8e-ac2a-4dce-a6b6-bae3da9507a1` without rerunning it; evidence is under `evidence/mission5/gate/3ebadb8e-ac2a-4dce-a6b6-bae3da9507a1/`.
+- [x] Verified the official `nginx-nodejs-redis` fixture provenance, authorized Codespace identifier, repository commit, phase outputs, HTTP responses, Redis stop, structured proposed diagnostics, and cleanup records.
+- [x] Verified the safe alternative with HTTP 200 before and after Redis remained running and cleanup exit 0.
+- [ ] Explicit restart counts — **NOT PROVEN**; the captured Compose JSON lacks a restart-count field.
+- [ ] Stored stdout/stderr hashes and separate observation records — **NOT PRESENT** in the phase evidence.
+- [ ] Future AGI trace verification — **BLOCKED** by HTTP 401 `Invalid token encryption` for trace `c486dd0fc03e4bd0b68639dd108ae187`.
+- [ ] Linked hosted evaluations — **NOT PROVEN**; evaluation runs are separate IDs, several cloud calls returned 400, and local fallback logic masks hosted failures.
+- [ ] Formal prediction comparator and Mission 005 certificates — **NOT PRESENT** in the audited run.
+- Overall Mission 005 verdict: **PARTIAL**. See `docs/MISSION-005.md`.
+### Mission 005 remediation (local verification)
+
+- Corrected hosted evaluator input/status handling, added fail-closed Future AGI retrieval through the installed platform client, formal prediction comparison states, Mission 005 certificate primitives, and enhanced phase output/restart/hash capture for the next approved run.
+- `npm test` passed 28/28 and `npm run build` passed. No external execution or approval was started during this remediation.
+- Supplementary run `6dd5a439-9a2d-40e8-ba4e-e8502c33e9ad` completed under the prior long-code approval with cleanup and enhanced evidence. It remains PARTIAL because the model response was empty and Future AGI retrieval returned 404. The evaluator normalization, project-ID trace binding, and short-code approval fixes are local and require a fresh approval for a new execution.
+
+- 2026-12-25: Run `a20b4f1c-574d-48d5-b053-f7e29efd8056` produced complete sandbox phase artifacts, hosted evaluation records, a real Groq response, and an independently retrievable Future AGI receipt. The run remains BLOCKED for final completion because its bound commit predates the workflow files, its persisted trace flag was wrong, and no protected Mission 005 certificate was issued. Source fixes for nested trace verification, SSH success recording, and approval completion metadata are now implemented and tested; a new commit and approval are required for a reproducible final run.

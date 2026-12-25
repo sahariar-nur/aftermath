@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { mkdir, readFile, realpath, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { JsonValue } from './mission4-types.js';
 
@@ -148,11 +148,40 @@ export type HumanAuthenticator = (session: HumanSession) => boolean | Promise<bo
 interface ApprovalRecord { approvalId: string; tokenHash: string; planHash: string; repositoryCommit: string; mutationManifestHash: string; expiresAt: string; approverIdentityReference: string; consumedAt: string | null; }
 export interface ApprovalReceipt { approvalId: string; token: string; expiresAt: string; approverIdentityReference: string; }
 export interface MutationOperation<T> { manifest: Json; apply: () => Promise<T>; }
+export interface ApprovalExecutionReceipt<T> { approvalId: string; expiresAt: string; approverIdentityReference: string; result: T; }
+export interface ShortCodeApprovalReceipt { approvalId: string; token: string; expiresAt: string; approverIdentityReference: string; }
 export class ApprovalError extends Error { constructor(public readonly code: string, message: string) { super(message); } }
-const locks = new Map<string, Promise<void>>();
 async function withFileLock<T>(file: string, operation: () => Promise<T>): Promise<T> {
-  const previous = locks.get(file) ?? Promise.resolve(); let release!: () => void; const current = new Promise<void>(resolve => { release = resolve; }); const queued = previous.then(() => current); locks.set(file, queued); await previous;
-  try { return await operation(); } finally { release(); if (locks.get(file) === queued) locks.delete(file); }
+  const lockDirectory = `${file}.lock`;
+  const ownerFile = path.join(lockDirectory, 'owner.json');
+  const ownerToken = randomUUID();
+  const started = Date.now();
+  await mkdir(path.dirname(file), { recursive: true });
+  while (true) {
+    try {
+      await mkdir(lockDirectory);
+      await writeFile(ownerFile, JSON.stringify({ pid: process.pid, token: ownerToken, createdAt: new Date().toISOString() }), { mode: 0o600 });
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw new ApprovalError('approval_store_unavailable', 'approval storage lock could not be acquired');
+      try {
+        const owner = JSON.parse(await readFile(ownerFile, 'utf8')) as { pid?: number };
+        let alive = false;
+        if (typeof owner.pid === 'number') { try { process.kill(owner.pid, 0); alive = true; } catch { alive = false; } }
+        if (!alive) await rm(lockDirectory, { recursive: true, force: true });
+      } catch (ownerError) {
+        if ((ownerError as NodeJS.ErrnoException).code !== 'ENOENT') throw new ApprovalError('approval_store_unavailable', 'approval storage lock could not be inspected');
+      }
+      if (Date.now() - started > 30_000) throw new ApprovalError('approval_store_unavailable', 'approval storage lock timed out');
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+  }
+  try { return await operation(); } finally {
+    try {
+      const owner = JSON.parse(await readFile(ownerFile, 'utf8')) as { token?: string };
+      if (owner.token === ownerToken) await rm(lockDirectory, { recursive: true, force: true });
+    } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+  }
 }
 async function readApprovals(file: string): Promise<ApprovalRecord[]> { try { return JSON.parse(await readFile(file, 'utf8')) as ApprovalRecord[]; } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []; throw e; } }
 async function writeApprovals(file: string, records: ApprovalRecord[]): Promise<void> { await mkdir(path.dirname(file), { recursive: true }); const temp = `${file}.${randomUUID()}.tmp`; await writeFile(temp, JSON.stringify(records, null, 2), { mode: 0o600 }); await rename(temp, file); }
@@ -167,6 +196,25 @@ export class HumanApprovalService {
     const record: ApprovalRecord = { approvalId: randomUUID(), tokenHash: sha256(token), planHash: hashes.planHash, repositoryCommit: hashes.repositoryCommit, mutationManifestHash: hashes.manifestHash, expiresAt: new Date(Date.now() + ttlMs).toISOString(), approverIdentityReference: `human:${sha256(session.identity).slice(0, 24)}`, consumedAt: null };
     await withFileLock(this.file, async () => { const records = await readApprovals(this.file); records.push(record); await writeApprovals(this.file, records); });
     return { approvalId: record.approvalId, token, expiresAt: record.expiresAt, approverIdentityReference: record.approverIdentityReference };
+  }
+  async approveAndExecute<T>(request: MutationRequest, session: HumanSession, operation: MutationOperation<T>, ttlMs = 300_000): Promise<ApprovalExecutionReceipt<T>> {
+    const approval = await this.issue(request, session, ttlMs);
+    const result = await new AuthorizedMutationGate(this.file).execute(request, approval.token, operation);
+    return { approvalId: approval.approvalId, expiresAt: approval.expiresAt, approverIdentityReference: approval.approverIdentityReference, result };
+  }
+  async issueShortCode(request: MutationRequest, session: HumanSession, ttlMs = 300_000): Promise<ShortCodeApprovalReceipt> {
+    if (!session.authenticated || session.role !== 'human' || !session.identity || !(await this.authenticateHuman(session))) throw new ApprovalError('human_approval_required', 'only an authenticated human may issue approval');
+    if (!Number.isInteger(ttlMs) || ttlMs < 1 || ttlMs > 86_400_000) throw new ApprovalError('invalid_expiry', 'approval expiry is outside the allowed range');
+    const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+    let code = '';
+    while (code.length < 10) { const bytes = randomBytes(10); for (const byte of bytes) { if (byte < 224) code += alphabet[byte % alphabet.length]; if (code.length === 10) break; } }
+    const hashes = requestHashes(request);
+    const record: ApprovalRecord = { approvalId: randomUUID(), tokenHash: sha256(code), planHash: hashes.planHash, repositoryCommit: hashes.repositoryCommit, mutationManifestHash: hashes.manifestHash, expiresAt: new Date(Date.now() + ttlMs).toISOString(), approverIdentityReference: `human:${sha256(session.identity).slice(0, 24)}`, consumedAt: null };
+    await withFileLock(this.file, async () => { const records = await readApprovals(this.file); records.push(record); await writeApprovals(this.file, records); });
+    return { approvalId: record.approvalId, token: code, expiresAt: record.expiresAt, approverIdentityReference: record.approverIdentityReference };
+  }
+  async invalidate(approvalId: string): Promise<void> {
+    await withFileLock(this.file, async () => { const records = await readApprovals(this.file); const record = records.find(item => item.approvalId === approvalId); if (record && !record.consumedAt) { record.consumedAt = new Date().toISOString(); await writeApprovals(this.file, records); } });
   }
 }
 

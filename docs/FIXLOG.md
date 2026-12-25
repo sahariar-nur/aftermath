@@ -116,8 +116,30 @@
 
 ### M004-002 — independent review hardening
 - Fixed the review findings in `src/mission4.ts`: evidence reads now resolve real paths and reject symlink escapes; human approval requires a trusted authentication adapter; certificates carry and revalidate structured claim payloads; unknown claim and certificate fields are rejected.
+
+### M005-AUDIT — completed sandbox and evaluation evidence review
+
+- **Verified:** run `3ebadb8e-ac2a-4dce-a6b6-bae3da9507a1` used the pinned official fixture and authorized Codespace identifier. Baseline and proposed phases returned HTTP 200 before Redis stopped and curl exit 28/HTTP 000 afterward. Proposed logs contain structured `ENOTFOUND` diagnostics. The safe alternative returned HTTP 200 before and after and cleanup exited 0.
+- **Verified:** raw phase stdout/stderr, exit codes, and cleanup output are present. Retained archive hashes match `archive-hashes.json`; the original fixture source remains unchanged.
+- **Not proven:** explicit restart counts, stored output hashes, linked evaluation scores, independently retrievable Future AGI trace, formal comparator output, and Mission 005 certificates.
+- **Known evaluation bug:** `scripts/mission5-evaluate.mjs` passes array-valued evaluator inputs that produce `400 Bad Request` / unsupported input-shape errors in hosted runs; local fallback status can report `PASS` despite a hosted failure. No fix was applied during this read-only audit.
+- **Verdict:** Mission 005 remains **PARTIAL**, not complete. Full details: `docs/MISSION-005.md`.
 - Added regression assertions in `test/mission4.test.js` for symlink escape and unknown claim fields.
 - Retest: `npm test` passed 18/18 with exit code 0 after the corrections.
 - Final review hardening also replaced locale-dependent canonical key sorting with an explicit code-point comparator and added nested certificate schema validation. `npm test` remained 18/18, exit 0.
 - Publication gate completed after local verification: the authorized private AFTERMATH repository was empty, the non-force `master:main` push created `main`, and remote SHA matched local `9ea6b9dedab19af4f474710efb27d225fc193b8c`. No other repository was accessed.
 - Final nested certificate evidence schema hardening was committed and pushed as `dada251a20f6d8880e1dd492752f97e374c34d66`; remote SHA matched.
+## 2026-12-25 — Mission 005 remediation
+
+- Root cause: historical evaluator used an unsupported array-of-rows payload and converted hosted errors into local PASS. Fix: dictionary-of-columns payload, explicit hosted status classification, correlated evidence, and no local fallback.
+- Root cause: Mission 005 had no formal comparator/certificate and remote phase records lacked raw output hashes/restart inspection. Fix: required comparator states, domain-separated HMAC certificate module, output hashes, timestamps, and Docker inspect restart capture in the next approved run.
+- Verification: `npm test` 28/28; `npm run build` passed. Future AGI credentials remain an external prerequisite; historical HTTP 401 is preserved.
+- Supplementary run `6dd5a439-9a2d-40e8-ba4e-e8502c33e9ad`: Future AGI API authentication succeeded for evaluations, but trace retrieval was 404 because the fallback project was not resolved to an existing project ID; model response text was empty. Corrected code now resolves and binds a real project ID, normalizes hosted string verdicts, refuses empty model responses, and uses a short Crockford code gate. New execution requires fresh human approval.
+- Trace root cause confirmed: `loadProjectEnv()` returned `.env` values without populating the in-memory `process.env` that `@traceai/fi-core` reads. Evaluations received explicit credentials and succeeded, while trace export had no authenticated credentials. Fix: copy only the required values into process memory before tracer registration; no raw values are persisted or logged.
+
+### M005-004 — a20 post-run root-cause findings
+
+- **Observed:** Future AGI receipt was HTTP 200 with `body.result.observation_spans`, but the run summary marked `traceVerified:false`; all phase records also recorded `sshExitCode:1` despite successful `execFile` resolution and inner `overall=0`.
+- **Root causes:** the trace verifier checked an obsolete response path; the SSH wrapper treated the absent `execFile` result code as failure; approval metadata was not finalized after execution; the workflow files were untracked at the approved commit.
+- **Fixes:** added nested receipt-shape verification and tests, record resolved SSH transport as zero, finalize approval metadata without raw tokens, and require a committed workflow plus a fresh approval for reproducible execution.
+- **Evidence:** `evidence/mission5/gate/a20b4f1c-574d-48d5-b053-f7e29efd8056/` and independent reviewer reports in the session history. Historical evidence remains unchanged.

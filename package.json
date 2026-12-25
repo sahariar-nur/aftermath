@@ -10,7 +10,9 @@
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.js",
     "start": "node dist/cli.js",
-    "certificate:verify": "npm run build && node scripts/certificate-verify.mjs"
+    "certificate:verify": "npm run build && node scripts/certificate-verify.mjs",
+    "mission5:certificate:verify": "npm run build && node scripts/mission5-certificate-verify.mjs",
+    "mission5": "npm run build && node scripts/mission5-run.mjs"
   },
   "dependencies": {
     "@traceai/fi-core": "1.4.2",
@@ -19,6 +21,8 @@
     "yaml": "^2.8.1"
   },
   "devDependencies": {
+    "@future-agi/ai-evaluation": "0.2.0",
+    "@future-agi/sdk": "^0.4.0",
     "@types/node": "^22.15.0",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3"
