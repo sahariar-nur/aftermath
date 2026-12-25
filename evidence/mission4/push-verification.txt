@@ -9,3 +9,6 @@ Local commit: 9ea6b9dedab19af4f474710efb27d225fc193b8c
 Remote main: 9ea6b9dedab19af4f474710efb27d225fc193b8c
 Remote branch protected: false
 No other repository was accessed.
+
+Final schema-hardening commit: dada251a20f6d8880e1dd492752f97e374c34d66
+Final remote main SHA after second non-force push: dada251a20f6d8880e1dd492752f97e374c34d66

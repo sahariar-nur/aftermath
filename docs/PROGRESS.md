@@ -170,3 +170,4 @@ The earlier Mission 002 sections are chronological history. The following is the
 - Local commit `9ea6b9dedab19af4f474710efb27d225fc193b8c` was pushed non-force to the exact authorized private repository `https://github.com/sahariar-nur/aftermath` after identity, privacy, empty-history, changed-file, and secret checks.
 - GitHub API and `git ls-remote` independently report `main` at the same commit. Evidence: `evidence/mission4/push-verification.txt`.
 - Mission 005 has not started.
+- [x] Final certificate nested-schema hardening committed as `dada251a20f6d8880e1dd492752f97e374c34d66`; remote `main` was reverified at the same SHA.
