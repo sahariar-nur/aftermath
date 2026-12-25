@@ -72,3 +72,15 @@ The first post-freeze launch failed closed before approval because the Groq reas
 ## Final failure remediation
 
 The previous completed run remains historical evidence. Its `HTTP_STATUS=000` result is a transport timeout (curl exit 28), not an HTTP response; it remains a recorded model miss. The corrected workflow distinguishes transport unavailability from HTTP status, supplies retrieved source evidence to the model, targets the proposed-change observation, and uses valid Future AGI contexts for missing-evidence and conflict scenarios. Local rehearsal is explicitly test-double based and is not hosted or Codespace evidence.
+## Final consolidated execution `0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0`
+
+This execution was approved once and consumed at `2026-12-25T15:08:21.867Z`, bound to commit `a99426cadb0d9420b1f19a110c272d40a2975cb1`, plan hash `sha256:77900b2ae8b617d41a310db96cb61b1b3ff8a467c67a600e2d6dbbabc5b6bb5f`, and mutation manifest hash `sha256:f8a802c5d39314470f704ecdce196f587786e26bb5aa77fb109524022b0d7d80`. It used the official `nginx-nodejs-redis` fixture provenance `2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959` and authorized Codespace `literate-space-pancake-4qrxr74wxwq5hqrr9`.
+
+- Real Groq call: `openai/gpt-oss-20b`, response ID retained at `model-prediction.json`; response text was `200`. Proposed phase observation was transport unavailable with curl exit 28, so model comparison is correctly `MISSED`; the certificate was refused. This is not relabeled as confirmation.
+- Hosted v3 evaluations: six cases completed, six scenario outcomes passed, zero blocked. Actual evaluation IDs, scores, reasons, run ID, and scenario IDs are retained in `evaluations/evaluation-results.json`.
+- Future AGI: receipt HTTP 200 and independent trace retrieval verified; see `future-agi/receipt.json`.
+- Phase observations: baseline HTTP 200 before Redis stop and HTTP 502 after; proposed HTTP 200 before and no HTTP response after Redis stop (curl 28); safe alternative HTTP 200 before and after. Compose `down` returned 0 in each phase.
+- Restart evidence discrepancy: baseline raw Docker inspection shows web1 and web2 restart counts changed from 0 to 4 after Redis stop. The structured observation currently records both as `false`. Proposed-change and safe-alternative inspection counts remained 0. The raw output is retained; the structured restart parser needs correction and cannot be treated as verified for baseline.
+- Docker resources were cleaned up, but an authorized Codespace state check reported `Available`. The consumed manifest did not include a Codespace-stop operation, so no stop command was issued.
+
+Overall result remains **BLOCKED**: model comparison is `MISSED`, baseline restart-count structured evidence contradicts raw inspection, and no Mission 005 certificate was issued. No additional execution or approval was started.

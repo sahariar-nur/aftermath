@@ -215,4 +215,12 @@ The earlier Mission 002 sections are chronological history. The following is the
 - [x] Fixed the missing-evidence scenario so API validation failure and legitimate groundedness failure are distinct.
 - [x] Fixed conflicting-data handling with explicit contradiction acknowledgement and a documented score threshold.
 - [x] Added regression tests and ran a six-scenario deterministic local rehearsal with `hostedOnly:true`.
-- [ ] Fresh hosted evidence for the corrected v3 scenarios still requires one new approved Mission 005 execution.
+- [x] Fresh hosted v3 evidence was collected in run `0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0` (6/6 scenario outcomes passed); final Mission 005 remains blocked by the model miss and restart-count evidence discrepancy.
+### Mission 005 final consolidated execution — 2026-12-25
+
+- Run `0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0` consumed one approval bound to commit `a99426cadb0d9420b1f19a110c272d40a2975cb1`; evidence is under `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/`.
+- Hosted v3 evaluations completed 6/6 and Future AGI receipt retrieval verified. Real baseline/proposed/safe observations and cleanup records are retained.
+- The Groq model returned HTTP 200, while the proposed-phase observation was transport unavailable (curl exit 28). Comparator status is `MISSED`; certificate issuance was refused.
+- Raw baseline Docker inspections show web1/web2 restart count 0 before Redis stop and 4 after; structured `observation.json` says not restarted. Preserve this discrepancy as a parser/evidence defect.
+- Codespace state was `Available` during read-only post-run verification. The approved mutation manifest did not include stopping the Codespace, so it was left untouched. No further approval or execution was initiated.
+- Final verdict: **BLOCKED** pending a separately scoped correction and fresh authorization for any external rerun.

@@ -194,4 +194,12 @@
 
 - Approval consumption `2026-12-25T14:07:46.139Z` converts to `2026-12-25 20:07:46.139` in Asia/Dhaka (UTC+06:00).
 - Phase timestamps run from `14:08:06Z` through `14:09:43Z`, and hosted evaluations ended at `14:10:20Z`; local observations show the same chronology. Codespace Docker logs explicitly use `+0000 UTC` and align with the laptop UTC records.
-- The local runtime reports timezone `Asia/Dhaka`; no historical timestamp was modified.- Model prediction evidence now records explicit `startedAt` and `endedAt` fields in addition to trace timestamps.
+- The local runtime reports timezone `Asia/Dhaka`; no historical timestamp was modified. Model prediction evidence now records explicit `startedAt` and `endedAt` fields in addition to trace timestamps.
+### M005-013 — final consolidated execution findings
+
+- One-time human approval was consumed for run `0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0`, bound to commit `a99426cadb0d9420b1f19a110c272d40a2975cb1`; all three authorized isolated Compose projects completed `down=0`.
+- Genuine Groq response was `200`; the proposed phase returned no HTTP status and curl exit 28. Model comparator correctly recorded `MISSED`. No certificate was issued.
+- Six hosted v3 evaluations completed with six scenario PASS outcomes, and the Future AGI trace was retrieved with HTTP 200.
+- Raw baseline container inspection records web1/web2 restart count 0 before Redis stop and 4 afterward. Structured facts incorrectly say they were not restarted. This unresolved parser discrepancy is a mandatory evidence defect.
+- A read-only Codespace check found the authorized Codespace in state `Available`. Stop was outside the consumed mutation manifest and was not attempted.
+- The original execution and all new evidence remain preserved. No new challenge or external execution was started.
