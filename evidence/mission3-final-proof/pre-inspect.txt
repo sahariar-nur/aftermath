@@ -1,0 +1,4 @@
+/aftermath-m3-proof-nginx-1 state=running restart=0 started=2026-12-25T09:13:12.50629143Z health=none
+/aftermath-m3-proof-redis-1 state=running restart=0 started=2026-12-25T09:13:11.338145367Z health=none
+/aftermath-m3-proof-web1-1 state=running restart=0 started=2026-12-25T09:13:12.155906602Z health=none
+/aftermath-m3-proof-web2-1 state=running restart=0 started=2026-12-25T09:13:11.93913917Z health=none

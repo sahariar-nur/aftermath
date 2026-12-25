@@ -1,0 +1,1 @@
+{"status":"REQUEST_SENT","model":"openai/gpt-oss-20b","responseIdPresent":true,"traceProject":"aftermath-mission-002","modelProvider":"groq","envPath":"D:\\AFTERMATH\\.env"}

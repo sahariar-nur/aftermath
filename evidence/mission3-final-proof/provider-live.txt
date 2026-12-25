@@ -1,0 +1,10 @@
+cwd=D:\AFTERMATH
+env_path=D:\AFTERMATH\.env
+FI_API_KEY=present
+FI_SECRET_KEY=present
+OPENAI_API_KEY=absent
+GROQ_API_KEY=present
+GEMINI_API_KEY=present
+{"provider":"groq","status":"PASS"}
+{"provider":"gemini","status":"PASS"}
+{"provider":"futureagi","status":"READY_FOR_TRACE","modelProvider":"groq"}

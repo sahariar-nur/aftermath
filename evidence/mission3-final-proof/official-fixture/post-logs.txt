@@ -1,0 +1,448 @@
+nginx-1  | 2026-12-25T09:15:06.705374500Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+nginx-1  | 2026-12-25T09:15:06.705556239Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+nginx-1  | 2026-12-25T09:15:06.716538550Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+nginx-1  | 2026-12-25T09:15:06.739695136Z 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
+nginx-1  | 2026-12-25T09:15:06.776854957Z 10-listen-on-ipv6-by-default.sh: info: /etc/nginx/conf.d/default.conf differs from the packaged version
+nginx-1  | 2026-12-25T09:15:06.776882699Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+nginx-1  | 2026-12-25T09:15:06.776887888Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+nginx-1  | 2026-12-25T09:15:06.784883440Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+nginx-1  | 2026-12-25T09:15:06.793353736Z /docker-entrypoint.sh: Configuration complete; ready for start up
+nginx-1  | 2026-12-25T09:15:06.812584859Z 2026/12/25 09:15:06 [notice] 1#1: using the "epoll" event method
+nginx-1  | 2026-12-25T09:15:06.812862627Z 2026/12/25 09:15:06 [notice] 1#1: nginx/1.30.9
+nginx-1  | 2026-12-25T09:15:06.812871313Z 2026/12/25 09:15:06 [notice] 1#1: built by gcc 15.2.0 (Alpine 15.2.0) 
+nginx-1  | 2026-12-25T09:15:06.812876122Z 2026/12/25 09:15:06 [notice] 1#1: OS: Linux 6.8.0-1073-azure
+nginx-1  | 2026-12-25T09:15:06.812880521Z 2026/12/25 09:15:06 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1024:524288
+nginx-1  | 2026-12-25T09:15:06.813210977Z 2026/12/25 09:15:06 [notice] 1#1: start worker processes
+nginx-1  | 2026-12-25T09:15:06.813892941Z 2026/12/25 09:15:06 [notice] 1#1: start worker process 28
+nginx-1  | 2026-12-25T09:15:06.815255482Z 2026/12/25 09:15:06 [notice] 1#1: start worker process 29
+nginx-1  | 2026-12-25T09:15:08.760174182Z 172.18.0.1 - - [25/Dec/2026:09:15:08 +0000] "GET / HTTP/1.1" 200 28 "-" "curl/8.5.0" "-"
+nginx-1  | 2026-12-25T09:15:08.770902941Z 172.18.0.1 - - [25/Dec/2026:09:15:08 +0000] "GET / HTTP/1.1" 200 28 "-" "curl/8.5.0" "-"
+nginx-1  | 2026-12-25T09:15:10.561032700Z 2026/12/25 09:15:10 [error] 28#28: *5 connect() failed (111: Connection refused) while connecting to upstream, client: 172.18.0.1, server: localhost, request: "GET / HTTP/1.1", upstream: "http://172.18.0.3:5000/", host: "localhost"
+nginx-1  | 2026-12-25T09:15:10.561063869Z 2026/12/25 09:15:10 [warn] 28#28: *5 upstream server temporarily disabled while connecting to upstream, client: 172.18.0.1, server: localhost, request: "GET / HTTP/1.1", upstream: "http://172.18.0.3:5000/", host: "localhost"
+nginx-1  | 2026-12-25T09:15:25.559285067Z 172.18.0.1 - - [25/Dec/2026:09:15:25 +0000] "GET / HTTP/1.1" 499 0 "-" "curl/8.5.0" "-"
+web1-1   | 2026-12-25T09:15:06.686854551Z 
+web1-1   | 2026-12-25T09:15:06.686895928Z > web@1.0.0 start
+web1-1   | 2026-12-25T09:15:06.686902170Z > node server.js
+web1-1   | 2026-12-25T09:15:06.686906668Z 
+web1-1   | 2026-12-25T09:15:06.959047897Z Web application is listening on port 5000
+web1-1   | 2026-12-25T09:15:09.598989552Z node:events:505
+web1-1   | 2026-12-25T09:15:09.599029787Z     throw er; // Unhandled 'error' event
+web1-1   | 2026-12-25T09:15:09.599037151Z     ^
+web1-1   | 2026-12-25T09:15:09.599050365Z 
+web1-1   | 2026-12-25T09:15:09.599056066Z Error: getaddrinfo ENOTFOUND redis
+web1-1   | 2026-12-25T09:15:09.599468826Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web1-1   | 2026-12-25T09:15:09.599477241Z Emitted 'error' event on RedisClient instance at:
+web1-1   | 2026-12-25T09:15:09.599483163Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web1-1   | 2026-12-25T09:15:09.599488953Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web1-1   | 2026-12-25T09:15:09.599495045Z     at Socket.emit (node:events:514:20)
+web1-1   | 2026-12-25T09:15:09.599500785Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web1-1   | 2026-12-25T09:15:09.599507949Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web1-1   | 2026-12-25T09:15:09.599514451Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web1-1   | 2026-12-25T09:15:09.599522376Z   errno: -3008,
+web1-1   | 2026-12-25T09:15:09.599527966Z   code: 'ENOTFOUND',
+web1-1   | 2026-12-25T09:15:09.599533536Z   syscall: 'getaddrinfo',
+web1-1   | 2026-12-25T09:15:09.599539107Z   hostname: 'redis'
+web1-1   | 2026-12-25T09:15:09.599544677Z }
+web1-1   | 2026-12-25T09:15:09.599550197Z 
+web1-1   | 2026-12-25T09:15:09.599555928Z Node.js v26.15.1
+web1-1   | 2026-12-25T09:15:10.720521639Z 
+web1-1   | 2026-12-25T09:15:10.720550823Z > web@1.0.0 start
+web1-1   | 2026-12-25T09:15:10.720559550Z > node server.js
+web1-1   | 2026-12-25T09:15:10.720566002Z 
+web1-1   | 2026-12-25T09:15:11.010198083Z Web application is listening on port 5000
+web1-1   | 2026-12-25T09:15:11.012667929Z node:events:505
+web1-1   | 2026-12-25T09:15:11.012681654Z     throw er; // Unhandled 'error' event
+web1-1   | 2026-12-25T09:15:11.012688177Z     ^
+web1-1   | 2026-12-25T09:15:11.012694268Z 
+web1-1   | 2026-12-25T09:15:11.012724053Z Error: getaddrinfo ENOTFOUND redis
+web1-1   | 2026-12-25T09:15:11.012731237Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web1-1   | 2026-12-25T09:15:11.012737188Z Emitted 'error' event on RedisClient instance at:
+web1-1   | 2026-12-25T09:15:11.012777263Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web1-1   | 2026-12-25T09:15:11.012785398Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web1-1   | 2026-12-25T09:15:11.012792401Z     at Socket.emit (node:events:514:20)
+web1-1   | 2026-12-25T09:15:11.012808521Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web1-1   | 2026-12-25T09:15:11.012813079Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web1-1   | 2026-12-25T09:15:11.012817358Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web1-1   | 2026-12-25T09:15:11.012821435Z   errno: -3008,
+web1-1   | 2026-12-25T09:15:11.012825753Z   code: 'ENOTFOUND',
+web1-1   | 2026-12-25T09:15:11.012829851Z   syscall: 'getaddrinfo',
+web1-1   | 2026-12-25T09:15:11.012833698Z   hostname: 'redis'
+web1-1   | 2026-12-25T09:15:11.012837595Z }
+web1-1   | 2026-12-25T09:15:11.012911433Z 
+web1-1   | 2026-12-25T09:15:11.012918025Z Node.js v26.15.1
+web1-1   | 2026-12-25T09:15:11.853540623Z 
+web1-1   | 2026-12-25T09:15:11.853566471Z > web@1.0.0 start
+web1-1   | 2026-12-25T09:15:11.853573745Z > node server.js
+web1-1   | 2026-12-25T09:15:11.853603520Z 
+web1-1   | 2026-12-25T09:15:12.137933218Z Web application is listening on port 5000
+web1-1   | 2026-12-25T09:15:12.140375343Z node:events:505
+web1-1   | 2026-12-25T09:15:12.140424715Z     throw er; // Unhandled 'error' event
+web1-1   | 2026-12-25T09:15:12.140432880Z     ^
+web1-1   | 2026-12-25T09:15:12.140439432Z 
+web1-1   | 2026-12-25T09:15:12.140446465Z Error: getaddrinfo ENOTFOUND redis
+web1-1   | 2026-12-25T09:15:12.140452977Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web1-1   | 2026-12-25T09:15:12.140459770Z Emitted 'error' event on RedisClient instance at:
+web1-1   | 2026-12-25T09:15:12.140466002Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web1-1   | 2026-12-25T09:15:12.140471913Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web1-1   | 2026-12-25T09:15:12.140496959Z     at Socket.emit (node:events:514:20)
+web1-1   | 2026-12-25T09:15:12.140503221Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web1-1   | 2026-12-25T09:15:12.140508641Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web1-1   | 2026-12-25T09:15:12.140513961Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web1-1   | 2026-12-25T09:15:12.140519892Z   errno: -3008,
+web1-1   | 2026-12-25T09:15:12.140526795Z   code: 'ENOTFOUND',
+web1-1   | 2026-12-25T09:15:12.140533748Z   syscall: 'getaddrinfo',
+web1-1   | 2026-12-25T09:15:12.140539389Z   hostname: 'redis'
+web1-1   | 2026-12-25T09:15:12.140545580Z }
+web1-1   | 2026-12-25T09:15:12.140641619Z 
+web1-1   | 2026-12-25T09:15:12.140651157Z Node.js v26.15.1
+web1-1   | 2026-12-25T09:15:13.208390287Z 
+web1-1   | 2026-12-25T09:15:13.208449959Z > web@1.0.0 start
+web1-1   | 2026-12-25T09:15:13.208460128Z > node server.js
+web1-1   | 2026-12-25T09:15:13.208467301Z 
+web1-1   | 2026-12-25T09:15:13.523237802Z Web application is listening on port 5000
+web1-1   | 2026-12-25T09:15:13.525503717Z node:events:505
+web1-1   | 2026-12-25T09:15:13.525524737Z     throw er; // Unhandled 'error' event
+web1-1   | 2026-12-25T09:15:13.525530377Z     ^
+web1-1   | 2026-12-25T09:15:13.525534515Z 
+web1-1   | 2026-12-25T09:15:13.525539033Z Error: getaddrinfo ENOTFOUND redis
+web1-1   | 2026-12-25T09:15:13.525543431Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web1-1   | 2026-12-25T09:15:13.525547880Z Emitted 'error' event on RedisClient instance at:
+web1-1   | 2026-12-25T09:15:13.525552418Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web1-1   | 2026-12-25T09:15:13.525556736Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web1-1   | 2026-12-25T09:15:13.525561315Z     at Socket.emit (node:events:514:20)
+web1-1   | 2026-12-25T09:15:13.525565292Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web1-1   | 2026-12-25T09:15:13.525569270Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web1-1   | 2026-12-25T09:15:13.525573207Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web1-1   | 2026-12-25T09:15:13.525577365Z   errno: -3008,
+web1-1   | 2026-12-25T09:15:13.525581442Z   code: 'ENOTFOUND',
+web1-1   | 2026-12-25T09:15:13.525585380Z   syscall: 'getaddrinfo',
+web1-1   | 2026-12-25T09:15:13.525589618Z   hostname: 'redis'
+web1-1   | 2026-12-25T09:15:13.525593936Z }
+web1-1   | 2026-12-25T09:15:13.525598064Z 
+web1-1   | 2026-12-25T09:15:13.525602311Z Node.js v26.15.1
+web1-1   | 2026-12-25T09:15:14.894378698Z 
+web1-1   | 2026-12-25T09:15:14.894408685Z > web@1.0.0 start
+web1-1   | 2026-12-25T09:15:14.894416749Z > node server.js
+web1-1   | 2026-12-25T09:15:14.894422961Z 
+web1-1   | 2026-12-25T09:15:15.210373322Z Web application is listening on port 5000
+web1-1   | 2026-12-25T09:15:15.212398018Z node:events:505
+web1-1   | 2026-12-25T09:15:15.212412234Z     throw er; // Unhandled 'error' event
+web1-1   | 2026-12-25T09:15:15.212418797Z     ^
+web1-1   | 2026-12-25T09:15:15.212424758Z 
+web1-1   | 2026-12-25T09:15:15.212430940Z Error: getaddrinfo ENOTFOUND redis
+web1-1   | 2026-12-25T09:15:15.212437091Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web1-1   | 2026-12-25T09:15:15.212443413Z Emitted 'error' event on RedisClient instance at:
+web1-1   | 2026-12-25T09:15:15.212448993Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web1-1   | 2026-12-25T09:15:15.212454744Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web1-1   | 2026-12-25T09:15:15.212461497Z     at Socket.emit (node:events:514:20)
+web1-1   | 2026-12-25T09:15:15.212467468Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web1-1   | 2026-12-25T09:15:15.212473449Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web1-1   | 2026-12-25T09:15:15.212478959Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web1-1   | 2026-12-25T09:15:15.212485000Z   errno: -3008,
+web1-1   | 2026-12-25T09:15:15.212497904Z   code: 'ENOTFOUND',
+web1-1   | 2026-12-25T09:15:15.212502233Z   syscall: 'getaddrinfo',
+web1-1   | 2026-12-25T09:15:15.212506470Z   hostname: 'redis'
+web1-1   | 2026-12-25T09:15:15.212510317Z }
+web1-1   | 2026-12-25T09:15:15.212513934Z 
+web1-1   | 2026-12-25T09:15:15.212517912Z Node.js v26.15.1
+web1-1   | 2026-12-25T09:15:17.411050449Z 
+web1-1   | 2026-12-25T09:15:17.411078431Z > web@1.0.0 start
+web1-1   | 2026-12-25T09:15:17.411111893Z > node server.js
+web1-1   | 2026-12-25T09:15:17.411119167Z 
+web1-1   | 2026-12-25T09:15:17.696665168Z Web application is listening on port 5000
+web1-1   | 2026-12-25T09:15:17.698057775Z node:events:505
+web1-1   | 2026-12-25T09:15:17.698074586Z     throw er; // Unhandled 'error' event
+web1-1   | 2026-12-25T09:15:17.698080988Z     ^
+web1-1   | 2026-12-25T09:15:17.698088402Z 
+web1-1   | 2026-12-25T09:15:17.698095736Z Error: getaddrinfo ENOTFOUND redis
+web1-1   | 2026-12-25T09:15:17.698102939Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web1-1   | 2026-12-25T09:15:17.698109682Z Emitted 'error' event on RedisClient instance at:
+web1-1   | 2026-12-25T09:15:17.698116154Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web1-1   | 2026-12-25T09:15:17.698123357Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web1-1   | 2026-12-25T09:15:17.698130190Z     at Socket.emit (node:events:514:20)
+web1-1   | 2026-12-25T09:15:17.698137303Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web1-1   | 2026-12-25T09:15:17.698143064Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web1-1   | 2026-12-25T09:15:17.698150939Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web1-1   | 2026-12-25T09:15:17.698156960Z   errno: -3008,
+web1-1   | 2026-12-25T09:15:17.698164634Z   code: 'ENOTFOUND',
+web1-1   | 2026-12-25T09:15:17.698178670Z   syscall: 'getaddrinfo',
+web1-1   | 2026-12-25T09:15:17.698184662Z   hostname: 'redis'
+web1-1   | 2026-12-25T09:15:17.698190602Z }
+web1-1   | 2026-12-25T09:15:17.698198387Z 
+web1-1   | 2026-12-25T09:15:17.698204408Z Node.js v26.15.1
+web1-1   | 2026-12-25T09:15:21.471991817Z 
+web1-1   | 2026-12-25T09:15:21.472042852Z > web@1.0.0 start
+web1-1   | 2026-12-25T09:15:21.472051728Z > node server.js
+web1-1   | 2026-12-25T09:15:21.472058491Z 
+web1-1   | 2026-12-25T09:15:21.765645515Z Web application is listening on port 5000
+web1-1   | 2026-12-25T09:15:21.766991165Z node:events:505
+web1-1   | 2026-12-25T09:15:21.767028685Z     throw er; // Unhandled 'error' event
+web1-1   | 2026-12-25T09:15:21.767035458Z     ^
+web1-1   | 2026-12-25T09:15:21.767041439Z 
+web1-1   | 2026-12-25T09:15:21.767051758Z Error: getaddrinfo ENOTFOUND redis
+web1-1   | 2026-12-25T09:15:21.767058120Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web1-1   | 2026-12-25T09:15:21.767077165Z Emitted 'error' event on RedisClient instance at:
+web1-1   | 2026-12-25T09:15:21.767152155Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web1-1   | 2026-12-25T09:15:21.767159249Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web1-1   | 2026-12-25T09:15:21.767164228Z     at Socket.emit (node:events:514:20)
+web1-1   | 2026-12-25T09:15:21.767168446Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web1-1   | 2026-12-25T09:15:21.767172423Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web1-1   | 2026-12-25T09:15:21.767176340Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web1-1   | 2026-12-25T09:15:21.767180518Z   errno: -3008,
+web1-1   | 2026-12-25T09:15:21.767184505Z   code: 'ENOTFOUND',
+web1-1   | 2026-12-25T09:15:21.767188252Z   syscall: 'getaddrinfo',
+web1-1   | 2026-12-25T09:15:21.767192290Z   hostname: 'redis'
+web1-1   | 2026-12-25T09:15:21.767196007Z }
+web1-1   | 2026-12-25T09:15:21.767200135Z 
+web1-1   | 2026-12-25T09:15:21.767204112Z Node.js v26.15.1
+redis-1  | 2026-12-25T09:15:05.839934258Z Starting Redis Server
+redis-1  | 2026-12-25T09:15:05.858093653Z 1:C 25 Dec 2026 09:15:05.856 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+redis-1  | 2026-12-25T09:15:05.858131403Z 1:C 25 Dec 2026 09:15:05.856 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+redis-1  | 2026-12-25T09:15:05.858137204Z 1:C 25 Dec 2026 09:15:05.856 * Redis version=8.12.2, bits=64, commit=00000000, modified=1, pid=1, just started
+redis-1  | 2026-12-25T09:15:05.858141983Z 1:C 25 Dec 2026 09:15:05.856 * Configuration loaded
+redis-1  | 2026-12-25T09:15:05.858145900Z 1:M 25 Dec 2026 09:15:05.857 * Increased maximum number of open files to 10032 (it was originally set to 1024).
+redis-1  | 2026-12-25T09:15:05.888346996Z 1:M 25 Dec 2026 09:15:05.888 * monotonic clock: X86 TSC @ 2445 ticks/us
+redis-1  | 2026-12-25T09:15:05.889731688Z 1:M 25 Dec 2026 09:15:05.889 * Running mode=standalone, port=6379.
+redis-1  | 2026-12-25T09:15:05.894977629Z 1:M 25 Dec 2026 09:15:05.893 * <bf> RedisBloom version 8.12.0 (Git=unknown)
+redis-1  | 2026-12-25T09:15:05.895017153Z 1:M 25 Dec 2026 09:15:05.893 * <bf> Registering configuration options: [
+redis-1  | 2026-12-25T09:15:05.895025929Z 1:M 25 Dec 2026 09:15:05.893 * <bf> 	{ bf-error-rate       :      0.01 }
+redis-1  | 2026-12-25T09:15:05.895031099Z 1:M 25 Dec 2026 09:15:05.894 * <bf> 	{ bf-initial-size     :       100 }
+redis-1  | 2026-12-25T09:15:05.895035657Z 1:M 25 Dec 2026 09:15:05.894 * <bf> 	{ bf-expansion-factor :         2 }
+redis-1  | 2026-12-25T09:15:05.895039845Z 1:M 25 Dec 2026 09:15:05.894 * <bf> 	{ cf-bucket-size      :         2 }
+redis-1  | 2026-12-25T09:15:05.895044634Z 1:M 25 Dec 2026 09:15:05.894 * <bf> 	{ cf-initial-size     :      1024 }
+redis-1  | 2026-12-25T09:15:05.895048842Z 1:M 25 Dec 2026 09:15:05.894 * <bf> 	{ cf-max-iterations   :        20 }
+redis-1  | 2026-12-25T09:15:05.895052829Z 1:M 25 Dec 2026 09:15:05.894 * <bf> 	{ cf-expansion-factor :         1 }
+redis-1  | 2026-12-25T09:15:05.895057669Z 1:M 25 Dec 2026 09:15:05.894 * <bf> 	{ cf-max-expansions   :        32 }
+redis-1  | 2026-12-25T09:15:05.895061626Z 1:M 25 Dec 2026 09:15:05.894 * <bf> ]
+redis-1  | 2026-12-25T09:15:05.895064331Z 1:M 25 Dec 2026 09:15:05.894 * Module 'bf' loaded from /usr/local/lib/redis/modules//redisbloom.so
+redis-1  | 2026-12-25T09:15:05.903082827Z 1:M 25 Dec 2026 09:15:05.902 * <search> search-workers default: 2 (min of MAX_WORKER_THREADS=16 and CPU cores)
+redis-1  | 2026-12-25T09:15:05.903320310Z 1:M 25 Dec 2026 09:15:05.903 * <search> Redis version found by RedisSearch : 8.12.2 - oss
+redis-1  | 2026-12-25T09:15:05.903402644Z 1:M 25 Dec 2026 09:15:05.903 * <search> RediSearch version 8.12.1 (Git=)
+redis-1  | 2026-12-25T09:15:05.903563464Z 1:M 25 Dec 2026 09:15:05.903 * <search> gc: ON, prefix min length: 2, min word length to stem: 4, prefix max expansions: 200, query timeout (ms): 500, timeout policy: return, oom policy: return, cursor read size: 1000, cursor max idle (ms): 300000, max doctable size: 1000000, max number of search results:  1000000, default scorer: BM25STD, 
+redis-1  | 2026-12-25T09:15:05.903747687Z 1:M 25 Dec 2026 09:15:05.903 * <search> Initialized thread pools!
+redis-1  | 2026-12-25T09:15:05.903756473Z 1:M 25 Dec 2026 09:15:05.903 * <search> Enabled workers threadpool of size 2
+redis-1  | 2026-12-25T09:15:05.905172682Z 1:M 25 Dec 2026 09:15:05.903 * <search> Subscribe to config changes
+redis-1  | 2026-12-25T09:15:05.905185426Z 1:M 25 Dec 2026 09:15:05.903 * <search> Subscribe to cluster slot migration events
+redis-1  | 2026-12-25T09:15:05.905190746Z 1:M 25 Dec 2026 09:15:05.903 * <search> Subscribe to cluster topology change events
+redis-1  | 2026-12-25T09:15:05.905195585Z 1:M 25 Dec 2026 09:15:05.903 * <search> Enabled role change notification
+redis-1  | 2026-12-25T09:15:05.905199833Z 1:M 25 Dec 2026 09:15:05.904 * <search> Cluster configuration: AUTO partitions, type: 0, coordinator timeout: 0ms
+redis-1  | 2026-12-25T09:15:05.905297017Z 1:M 25 Dec 2026 09:15:05.905 * Module 'search' loaded from /usr/local/lib/redis/modules//redisearch.so
+redis-1  | 2026-12-25T09:15:05.907087636Z 1:M 25 Dec 2026 09:15:05.906 * <timeseries> RedisTimeSeries version 81200, git_sha=
+redis-1  | 2026-12-25T09:15:05.907222455Z 1:M 25 Dec 2026 09:15:05.907 * <timeseries> Redis version found by RedisTimeSeries : 8.12.2 - oss
+redis-1  | 2026-12-25T09:15:05.907309019Z 1:M 25 Dec 2026 09:15:05.907 * <timeseries> Registering configuration options: [
+redis-1  | 2026-12-25T09:15:05.907417942Z 1:M 25 Dec 2026 09:15:05.907 * <timeseries> 	{ ts-compaction-policy   :              }
+redis-1  | 2026-12-25T09:15:05.907518036Z 1:M 25 Dec 2026 09:15:05.907 * <timeseries> 	{ ts-num-threads         :            3 }
+redis-1  | 2026-12-25T09:15:05.907604119Z 1:M 25 Dec 2026 09:15:05.907 * <timeseries> 	{ ts-libmr-protocol      :     INTERNAL }
+redis-1  | 2026-12-25T09:15:05.907671302Z 1:M 25 Dec 2026 09:15:05.907 * <timeseries> 	{ ts-retention-policy    :            0 }
+redis-1  | 2026-12-25T09:15:05.907776531Z 1:M 25 Dec 2026 09:15:05.907 * <timeseries> 	{ ts-duplicate-policy    :        block }
+redis-1  | 2026-12-25T09:15:05.907842512Z 1:M 25 Dec 2026 09:15:05.907 * <timeseries> 	{ ts-chunk-size-bytes    :         4096 }
+redis-1  | 2026-12-25T09:15:05.907924534Z 1:M 25 Dec 2026 09:15:05.907 * <timeseries> 	{ ts-encoding            :   compressed }
+redis-1  | 2026-12-25T09:15:05.908015917Z 1:M 25 Dec 2026 09:15:05.907 * <timeseries> 	{ ts-ignore-max-time-diff:            0 }
+redis-1  | 2026-12-25T09:15:05.909026522Z 1:M 25 Dec 2026 09:15:05.908 * <timeseries> 	{ ts-ignore-max-val-diff :     0.000000 }
+redis-1  | 2026-12-25T09:15:05.909038544Z 1:M 25 Dec 2026 09:15:05.908 * <timeseries> 	{ ts-topology-events     :         true }
+redis-1  | 2026-12-25T09:15:05.909043674Z 1:M 25 Dec 2026 09:15:05.908 * <timeseries> ]
+redis-1  | 2026-12-25T09:15:05.909048082Z 1:M 25 Dec 2026 09:15:05.908 * <timeseries> Detected redis oss (cluster-enabled=no)
+redis-1  | 2026-12-25T09:15:05.909052881Z 1:M 25 Dec 2026 09:15:05.908 * <timeseries> Subscribe to ASM events
+redis-1  | 2026-12-25T09:15:05.909068170Z 1:M 25 Dec 2026 09:15:05.908 * <timeseries> Subscribe to topology changes events
+redis-1  | 2026-12-25T09:15:05.909072748Z 1:M 25 Dec 2026 09:15:05.908 * <timeseries> Enabled diskless replication
+redis-1  | 2026-12-25T09:15:05.909077166Z 1:M 25 Dec 2026 09:15:05.908 * Module 'timeseries' loaded from /usr/local/lib/redis/modules//redistimeseries.so
+redis-1  | 2026-12-25T09:15:05.912082649Z 1:M 25 Dec 2026 09:15:05.910 * <ReJSON> Created new data type 'ReJSON-RL'
+redis-1  | 2026-12-25T09:15:05.912095543Z 1:M 25 Dec 2026 09:15:05.910 * <ReJSON> version: 81200 git sha: unknown branch: unknown
+redis-1  | 2026-12-25T09:15:05.912101174Z 1:M 25 Dec 2026 09:15:05.910 * <ReJSON> Exported RedisJSON_V1 API
+redis-1  | 2026-12-25T09:15:05.912106033Z 1:M 25 Dec 2026 09:15:05.910 * <ReJSON> Exported RedisJSON_V2 API
+redis-1  | 2026-12-25T09:15:05.912110511Z 1:M 25 Dec 2026 09:15:05.910 * <ReJSON> Exported RedisJSON_V3 API
+redis-1  | 2026-12-25T09:15:05.912114609Z 1:M 25 Dec 2026 09:15:05.910 * <ReJSON> Exported RedisJSON_V4 API
+redis-1  | 2026-12-25T09:15:05.912118767Z 1:M 25 Dec 2026 09:15:05.911 * <ReJSON> Exported RedisJSON_V5 API
+redis-1  | 2026-12-25T09:15:05.912122794Z 1:M 25 Dec 2026 09:15:05.911 * <ReJSON> Exported RedisJSON_V6 API
+redis-1  | 2026-12-25T09:15:05.912126711Z 1:M 25 Dec 2026 09:15:05.911 * <ReJSON> Exported RedisJSON_V7 API
+redis-1  | 2026-12-25T09:15:05.912130929Z 1:M 25 Dec 2026 09:15:05.911 * <ReJSON> Exported RedisJSON_V8 API
+redis-1  | 2026-12-25T09:15:05.912135398Z 1:M 25 Dec 2026 09:15:05.911 * <ReJSON> Exported RedisJSON_V9 API
+redis-1  | 2026-12-25T09:15:05.912139916Z 1:M 25 Dec 2026 09:15:05.911 * <ReJSON> Exported RedisJSON_V10 API
+redis-1  | 2026-12-25T09:15:05.912144404Z 1:M 25 Dec 2026 09:15:05.911 * <ReJSON> Enabled diskless replication
+redis-1  | 2026-12-25T09:15:05.912148783Z 1:M 25 Dec 2026 09:15:05.911 * <ReJSON> Initialized shared string cache, thread safe: true.
+redis-1  | 2026-12-25T09:15:05.912153571Z 1:M 25 Dec 2026 09:15:05.911 * Module 'ReJSON' loaded from /usr/local/lib/redis/modules//rejson.so
+redis-1  | 2026-12-25T09:15:05.912158030Z 1:M 25 Dec 2026 09:15:05.911 * <search> Acquired RedisJSON_V10 API
+redis-1  | 2026-12-25T09:15:05.912162188Z 1:M 25 Dec 2026 09:15:05.911 * Server initialized
+redis-1  | 2026-12-25T09:15:05.912166225Z 1:M 25 Dec 2026 09:15:05.911 * Ready to accept connections tcp
+redis-1  | 2026-12-25T09:15:05.912170132Z 1:M 25 Dec 2026 09:15:05.911 # WARNING: Redis does not require authentication and is not protected by network restrictions. Redis will accept connections from any IP address on any network interface.
+redis-1  | 2026-12-25T09:15:09.316914534Z 1:signal-handler (1798190109) Received SIGTERM scheduling shutdown...
+redis-1  | 2026-12-25T09:15:09.328134261Z 1:M 25 Dec 2026 09:15:09.328 * User requested shutdown...
+redis-1  | 2026-12-25T09:15:09.328150661Z 1:M 25 Dec 2026 09:15:09.328 * Saving the final RDB snapshot before exiting.
+redis-1  | 2026-12-25T09:15:09.328409694Z 1:M 25 Dec 2026 09:15:09.328 * BGSAVE done, 1 keys saved, 0 keys skipped, 107 bytes written.
+redis-1  | 2026-12-25T09:15:09.333065685Z 1:M 25 Dec 2026 09:15:09.332 * DB saved on disk
+redis-1  | 2026-12-25T09:15:09.333088147Z 1:M 25 Dec 2026 09:15:09.332 # Redis is now ready to exit, bye bye...
+web2-1   | 2026-12-25T09:15:06.320574798Z 
+web2-1   | 2026-12-25T09:15:06.320597059Z > web@1.0.0 start
+web2-1   | 2026-12-25T09:15:06.320602710Z > node server.js
+web2-1   | 2026-12-25T09:15:06.320607439Z 
+web2-1   | 2026-12-25T09:15:06.826831941Z Web application is listening on port 5000
+web2-1   | 2026-12-25T09:15:09.558085686Z node:events:505
+web2-1   | 2026-12-25T09:15:09.558112025Z     throw er; // Unhandled 'error' event
+web2-1   | 2026-12-25T09:15:09.558143143Z     ^
+web2-1   | 2026-12-25T09:15:09.558151919Z 
+web2-1   | 2026-12-25T09:15:09.558158101Z Error: getaddrinfo ENOTFOUND redis
+web2-1   | 2026-12-25T09:15:09.558163782Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web2-1   | 2026-12-25T09:15:09.558170474Z Emitted 'error' event on RedisClient instance at:
+web2-1   | 2026-12-25T09:15:09.558176265Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web2-1   | 2026-12-25T09:15:09.558182066Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web2-1   | 2026-12-25T09:15:09.558187887Z     at Socket.emit (node:events:514:20)
+web2-1   | 2026-12-25T09:15:09.558193447Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web2-1   | 2026-12-25T09:15:09.558198887Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web2-1   | 2026-12-25T09:15:09.558226148Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web2-1   | 2026-12-25T09:15:09.558232560Z   errno: -3008,
+web2-1   | 2026-12-25T09:15:09.558237950Z   code: 'ENOTFOUND',
+web2-1   | 2026-12-25T09:15:09.558244031Z   syscall: 'getaddrinfo',
+web2-1   | 2026-12-25T09:15:09.558249331Z   hostname: 'redis'
+web2-1   | 2026-12-25T09:15:09.558255002Z }
+web2-1   | 2026-12-25T09:15:09.558260322Z 
+web2-1   | 2026-12-25T09:15:09.558265822Z Node.js v26.15.1
+web2-1   | 2026-12-25T09:15:10.657630683Z 
+web2-1   | 2026-12-25T09:15:10.657658485Z > web@1.0.0 start
+web2-1   | 2026-12-25T09:15:10.657665968Z > node server.js
+web2-1   | 2026-12-25T09:15:10.657672731Z 
+web2-1   | 2026-12-25T09:15:10.955341566Z Web application is listening on port 5000
+web2-1   | 2026-12-25T09:15:10.957428670Z node:events:505
+web2-1   | 2026-12-25T09:15:10.957444731Z     throw er; // Unhandled 'error' event
+web2-1   | 2026-12-25T09:15:10.957452004Z     ^
+web2-1   | 2026-12-25T09:15:10.957458386Z 
+web2-1   | 2026-12-25T09:15:10.957474486Z Error: getaddrinfo ENOTFOUND redis
+web2-1   | 2026-12-25T09:15:10.957480537Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web2-1   | 2026-12-25T09:15:10.957486508Z Emitted 'error' event on RedisClient instance at:
+web2-1   | 2026-12-25T09:15:10.957492981Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web2-1   | 2026-12-25T09:15:10.957499573Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web2-1   | 2026-12-25T09:15:10.957506185Z     at Socket.emit (node:events:514:20)
+web2-1   | 2026-12-25T09:15:10.957526824Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web2-1   | 2026-12-25T09:15:10.957532294Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web2-1   | 2026-12-25T09:15:10.957536592Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web2-1   | 2026-12-25T09:15:10.957540960Z   errno: -3008,
+web2-1   | 2026-12-25T09:15:10.957545448Z   code: 'ENOTFOUND',
+web2-1   | 2026-12-25T09:15:10.957550949Z   syscall: 'getaddrinfo',
+web2-1   | 2026-12-25T09:15:10.957554705Z   hostname: 'redis'
+web2-1   | 2026-12-25T09:15:10.957558763Z }
+web2-1   | 2026-12-25T09:15:10.957563091Z 
+web2-1   | 2026-12-25T09:15:10.957567409Z Node.js v26.15.1
+web2-1   | 2026-12-25T09:15:11.753587997Z 
+web2-1   | 2026-12-25T09:15:11.753615408Z > web@1.0.0 start
+web2-1   | 2026-12-25T09:15:11.753623152Z > node server.js
+web2-1   | 2026-12-25T09:15:11.753630365Z 
+web2-1   | 2026-12-25T09:15:12.042123881Z Web application is listening on port 5000
+web2-1   | 2026-12-25T09:15:12.044056205Z node:events:505
+web2-1   | 2026-12-25T09:15:12.044071182Z     throw er; // Unhandled 'error' event
+web2-1   | 2026-12-25T09:15:12.044077985Z     ^
+web2-1   | 2026-12-25T09:15:12.044083896Z 
+web2-1   | 2026-12-25T09:15:12.044089637Z Error: getaddrinfo ENOTFOUND redis
+web2-1   | 2026-12-25T09:15:12.044095748Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web2-1   | 2026-12-25T09:15:12.044102331Z Emitted 'error' event on RedisClient instance at:
+web2-1   | 2026-12-25T09:15:12.044108963Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web2-1   | 2026-12-25T09:15:12.044115725Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web2-1   | 2026-12-25T09:15:12.044122298Z     at Socket.emit (node:events:514:20)
+web2-1   | 2026-12-25T09:15:12.044128540Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web2-1   | 2026-12-25T09:15:12.044134791Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web2-1   | 2026-12-25T09:15:12.044141043Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web2-1   | 2026-12-25T09:15:12.044147525Z   errno: -3008,
+web2-1   | 2026-12-25T09:15:12.044153186Z   code: 'ENOTFOUND',
+web2-1   | 2026-12-25T09:15:12.044158605Z   syscall: 'getaddrinfo',
+web2-1   | 2026-12-25T09:15:12.044164076Z   hostname: 'redis'
+web2-1   | 2026-12-25T09:15:12.044170347Z }
+web2-1   | 2026-12-25T09:15:12.044284310Z 
+web2-1   | 2026-12-25T09:15:12.044294269Z Node.js v26.15.1
+web2-1   | 2026-12-25T09:15:13.018691218Z 
+web2-1   | 2026-12-25T09:15:13.018716195Z > web@1.0.0 start
+web2-1   | 2026-12-25T09:15:13.018723098Z > node server.js
+web2-1   | 2026-12-25T09:15:13.018729450Z 
+web2-1   | 2026-12-25T09:15:13.320160443Z Web application is listening on port 5000
+web2-1   | 2026-12-25T09:15:13.322255710Z node:events:505
+web2-1   | 2026-12-25T09:15:13.322289143Z     throw er; // Unhandled 'error' event
+web2-1   | 2026-12-25T09:15:13.322295304Z     ^
+web2-1   | 2026-12-25T09:15:13.322300825Z 
+web2-1   | 2026-12-25T09:15:13.322305363Z Error: getaddrinfo ENOTFOUND redis
+web2-1   | 2026-12-25T09:15:13.322309952Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web2-1   | 2026-12-25T09:15:13.322314310Z Emitted 'error' event on RedisClient instance at:
+web2-1   | 2026-12-25T09:15:13.322318758Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web2-1   | 2026-12-25T09:15:13.322323276Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web2-1   | 2026-12-25T09:15:13.322328386Z     at Socket.emit (node:events:514:20)
+web2-1   | 2026-12-25T09:15:13.322335169Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web2-1   | 2026-12-25T09:15:13.322339717Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web2-1   | 2026-12-25T09:15:13.322344235Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web2-1   | 2026-12-25T09:15:13.322348774Z   errno: -3008,
+web2-1   | 2026-12-25T09:15:13.322352771Z   code: 'ENOTFOUND',
+web2-1   | 2026-12-25T09:15:13.322357240Z   syscall: 'getaddrinfo',
+web2-1   | 2026-12-25T09:15:13.322361157Z   hostname: 'redis'
+web2-1   | 2026-12-25T09:15:13.322365225Z }
+web2-1   | 2026-12-25T09:15:13.322451446Z 
+web2-1   | 2026-12-25T09:15:13.322475591Z Node.js v26.15.1
+web2-1   | 2026-12-25T09:15:14.661127176Z 
+web2-1   | 2026-12-25T09:15:14.661151251Z > web@1.0.0 start
+web2-1   | 2026-12-25T09:15:14.661158835Z > node server.js
+web2-1   | 2026-12-25T09:15:14.661166309Z 
+web2-1   | 2026-12-25T09:15:14.957081927Z Web application is listening on port 5000
+web2-1   | 2026-12-25T09:15:15.002264590Z node:events:505
+web2-1   | 2026-12-25T09:15:15.002286641Z     throw er; // Unhandled 'error' event
+web2-1   | 2026-12-25T09:15:15.002293204Z     ^
+web2-1   | 2026-12-25T09:15:15.002298674Z 
+web2-1   | 2026-12-25T09:15:15.002304575Z Error: getaddrinfo ENOTFOUND redis
+web2-1   | 2026-12-25T09:15:15.002310436Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web2-1   | 2026-12-25T09:15:15.002316557Z Emitted 'error' event on RedisClient instance at:
+web2-1   | 2026-12-25T09:15:15.002323179Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web2-1   | 2026-12-25T09:15:15.002329541Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web2-1   | 2026-12-25T09:15:15.002336144Z     at Socket.emit (node:events:514:20)
+web2-1   | 2026-12-25T09:15:15.002342666Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web2-1   | 2026-12-25T09:15:15.002348997Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web2-1   | 2026-12-25T09:15:15.002355359Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web2-1   | 2026-12-25T09:15:15.002362022Z   errno: -3008,
+web2-1   | 2026-12-25T09:15:15.002381669Z   code: 'ENOTFOUND',
+web2-1   | 2026-12-25T09:15:15.002386798Z   syscall: 'getaddrinfo',
+web2-1   | 2026-12-25T09:15:15.002391527Z   hostname: 'redis'
+web2-1   | 2026-12-25T09:15:15.002395695Z }
+web2-1   | 2026-12-25T09:15:15.002718216Z 
+web2-1   | 2026-12-25T09:15:15.002727273Z Node.js v26.15.1
+web2-1   | 2026-12-25T09:15:17.154622464Z 
+web2-1   | 2026-12-25T09:15:17.154643343Z > web@1.0.0 start
+web2-1   | 2026-12-25T09:15:17.154651017Z > node server.js
+web2-1   | 2026-12-25T09:15:17.154657539Z 
+web2-1   | 2026-12-25T09:15:17.441845751Z Web application is listening on port 5000
+web2-1   | 2026-12-25T09:15:17.443651819Z node:events:505
+web2-1   | 2026-12-25T09:15:17.443666165Z     throw er; // Unhandled 'error' event
+web2-1   | 2026-12-25T09:15:17.443672728Z     ^
+web2-1   | 2026-12-25T09:15:17.443678298Z 
+web2-1   | 2026-12-25T09:15:17.443684660Z Error: getaddrinfo ENOTFOUND redis
+web2-1   | 2026-12-25T09:15:17.443691062Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web2-1   | 2026-12-25T09:15:17.443696933Z Emitted 'error' event on RedisClient instance at:
+web2-1   | 2026-12-25T09:15:17.443703465Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web2-1   | 2026-12-25T09:15:17.443710157Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web2-1   | 2026-12-25T09:15:17.443716970Z     at Socket.emit (node:events:514:20)
+web2-1   | 2026-12-25T09:15:17.443722921Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web2-1   | 2026-12-25T09:15:17.443729263Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web2-1   | 2026-12-25T09:15:17.443735234Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web2-1   | 2026-12-25T09:15:17.443740865Z   errno: -3008,
+web2-1   | 2026-12-25T09:15:17.443746616Z   code: 'ENOTFOUND',
+web2-1   | 2026-12-25T09:15:17.443751975Z   syscall: 'getaddrinfo',
+web2-1   | 2026-12-25T09:15:17.443757676Z   hostname: 'redis'
+web2-1   | 2026-12-25T09:15:17.443763417Z }
+web2-1   | 2026-12-25T09:15:17.443880054Z 
+web2-1   | 2026-12-25T09:15:17.443890183Z Node.js v26.15.1
+web2-1   | 2026-12-25T09:15:21.204637412Z 
+web2-1   | 2026-12-25T09:15:21.204659473Z > web@1.0.0 start
+web2-1   | 2026-12-25T09:15:21.204667318Z > node server.js
+web2-1   | 2026-12-25T09:15:21.204673830Z 
+web2-1   | 2026-12-25T09:15:21.513625892Z Web application is listening on port 5000
+web2-1   | 2026-12-25T09:15:21.515551213Z node:events:505
+web2-1   | 2026-12-25T09:15:21.515567272Z     throw er; // Unhandled 'error' event
+web2-1   | 2026-12-25T09:15:21.515574035Z     ^
+web2-1   | 2026-12-25T09:15:21.515579946Z 
+web2-1   | 2026-12-25T09:15:21.515586408Z Error: getaddrinfo ENOTFOUND redis
+web2-1   | 2026-12-25T09:15:21.515592299Z     at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)
+web2-1   | 2026-12-25T09:15:21.515613729Z Emitted 'error' event on RedisClient instance at:
+web2-1   | 2026-12-25T09:15:21.515618498Z     at RedisClient.on_error (/usr/src/app/node_modules/redis/index.js:342:14)
+web2-1   | 2026-12-25T09:15:21.515623147Z     at Socket.<anonymous> (/usr/src/app/node_modules/redis/index.js:223:14)
+web2-1   | 2026-12-25T09:15:21.515627945Z     at Socket.emit (node:events:514:20)
+web2-1   | 2026-12-25T09:15:21.515631763Z     at emitErrorNT (node:internal/streams/destroy:170:8)
+web2-1   | 2026-12-25T09:15:21.515635850Z     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+web2-1   | 2026-12-25T09:15:21.515639838Z     at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+web2-1   | 2026-12-25T09:15:21.515644346Z   errno: -3008,
+web2-1   | 2026-12-25T09:15:21.515648414Z   code: 'ENOTFOUND',
+web2-1   | 2026-12-25T09:15:21.515652041Z   syscall: 'getaddrinfo',
+web2-1   | 2026-12-25T09:15:21.515655697Z   hostname: 'redis'
+web2-1   | 2026-12-25T09:15:21.515659424Z }
+web2-1   | 2026-12-25T09:15:21.515673470Z 
+web2-1   | 2026-12-25T09:15:21.515677618Z Node.js v26.15.1

@@ -124,3 +124,16 @@ The earlier Mission 002 sections are chronological history. The following is the
 - [x] Post-cleanup service ports were independently checked and recorded as no listeners in `service-state-after-stop.txt`.
 - [x] Expanded regression suite passes 13/13.
 - [ ] Mission 004 not started.
+
+## Mission 003 final proof-gate audit
+
+- [x] Commit ancestry verified: `182ab4f` → `19ee7cc` → `a24a7c3`; current local work remains related and unpushed.
+- [x] Graph artifacts verified directly: `graphify-out/graph.json` contains 154 nodes and 224 links; report matches.
+- [x] Existing Mission 003 tests rerun: `npm test` exit `0`, 13/13 passed.
+- [x] Exact official fixture provenance verified locally at Awesome Compose commit `2fee7d3`; no unauthorized GitHub repository was accessed.
+- [x] Exact fixture executed in the authorized Codespace; only required files were transferred to `/tmp/aftermath-m3-proof`, excluding `.git`, `.env`, credentials, and `node_modules`.
+- [x] Official fixture evidence copied to `evidence/mission3-final-proof/official-fixture/`.
+- [x] Pre-stop HTTP `200 OK`; Redis stop exit `0`; web1/web2 restart count changed `0 → 1`; nginx remained `0`; post-stop curl exit `28` with timestamped Redis DNS/client errors in logs.
+- [x] Codespace stopped after evidence collection; final shutdown verification was requested.
+- [ ] Live model call associated with the exact Codespace run and independently verified Future AGI receipt for graph/evidence/impact tool traces — **NOT VERIFIED**. Mission 004 cannot begin under the proof-gate rule.
+- [x] Separate laptop-side live provider check recorded in `evidence/mission3-final-proof/provider-live.txt`; Groq and Gemini returned `PASS`, and `futureagi-trace.mjs` returned a real response ID for model `openai/gpt-oss-20b`. This is not claimed as the missing same-run tool-trace receipt.

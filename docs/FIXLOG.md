@@ -87,3 +87,11 @@
 - **Agent result:** graph, file evidence, and impact tools were called; prediction and operational trace were recorded; only the isolated Redis process was terminated. Redis `PONG` was confirmed before shutdown, post-stop `redis-cli PING` returned connection refused, and HTTP changed to `503 Service Unavailable` while web1/web2/nginx remained running.
 - **Verification:** final observation validation passed with a dedicated HTTP evidence ID. Artifacts are under `evidence/mission3-real-agent/`; `npm test` passes 13/13 after the file-evidence correction.
 - **Follow-up:** after cleanup, ports 8101, 8102, and 8180 were independently checked and recorded as `NO_LISTENER` in `service-state-after-stop.txt`.
+
+### M003-003 — official Awesome Compose proof-gate audit
+
+- **Audit:** local fixture provenance is the existing `docker/awesome-compose` checkout at `2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959`; the exact fixture ran in the authorized Codespace `literate-space-pancake-4qrxr74wxwq5hqrr9` under `/tmp/aftermath-m3-proof`.
+- **Observed:** readiness rerun produced HTTP `200 OK`; pre-stop restart counts were all `0`; Redis stop exited `0`; post-stop Redis was `Exited (0)`, web1/web2 restarted once, nginx remained running; post-stop curl exited `28` after a real timeout. Logs contain repeated `getaddrinfo ENOTFOUND redis` and unhandled Redis client errors.
+- **Evidence:** `evidence/mission3-final-proof/official-fixture/`.
+- **Remaining gate:** live model execution associated with this exact run and verified Future AGI receipt for graph/evidence/impact tool traces are not established. Mission 004 remains unstarted.
+- **Separate live check:** laptop-side Groq/Gemini calls and a Future AGI-instrumented Groq model call passed and were saved in `evidence/mission3-final-proof/provider-live.txt` and `futureagi-live.txt`; they are not misrepresented as same-run tool-trace proof.

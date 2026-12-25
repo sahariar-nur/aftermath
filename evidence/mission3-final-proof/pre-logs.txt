@@ -1,0 +1,37 @@
+nginx-1  | 2026-12-25T09:13:13.262601358Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+nginx-1  | 2026-12-25T09:13:13.262661541Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+nginx-1  | 2026-12-25T09:13:13.269922454Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+nginx-1  | 2026-12-25T09:13:13.439515765Z 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
+nginx-1  | 2026-12-25T09:13:14.462334401Z 10-listen-on-ipv6-by-default.sh: info: /etc/nginx/conf.d/default.conf differs from the packaged version
+nginx-1  | 2026-12-25T09:13:14.462524816Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+nginx-1  | 2026-12-25T09:13:14.545367723Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+nginx-1  | 2026-12-25T09:13:14.550837494Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+nginx-1  | 2026-12-25T09:13:14.552702340Z /docker-entrypoint.sh: Configuration complete; ready for start up
+nginx-1  | 2026-12-25T09:13:14.905713437Z 2026/12/25 09:13:14 [notice] 1#1: using the "epoll" event method
+nginx-1  | 2026-12-25T09:13:14.905729578Z 2026/12/25 09:13:14 [notice] 1#1: nginx/1.30.9
+nginx-1  | 2026-12-25T09:13:14.905734106Z 2026/12/25 09:13:14 [notice] 1#1: built by gcc 15.2.0 (Alpine 15.2.0) 
+nginx-1  | 2026-12-25T09:13:14.905738003Z 2026/12/25 09:13:14 [notice] 1#1: OS: Linux 6.8.0-1073-azure
+nginx-1  | 2026-12-25T09:13:14.905742502Z 2026/12/25 09:13:14 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1024:524288
+nginx-1  | 2026-12-25T09:13:14.907083452Z 2026/12/25 09:13:14 [notice] 1#1: start worker processes
+nginx-1  | 2026-12-25T09:13:14.908440153Z 2026/12/25 09:13:14 [notice] 1#1: start worker process 29
+nginx-1  | 2026-12-25T09:13:14.909390094Z 2026/12/25 09:13:14 [notice] 1#1: start worker process 30
+redis-1  | 2026-12-25T09:13:12.196988688Z Starting Redis Server
+redis-1  | 2026-12-25T09:13:12.996738809Z 1:C 25 Dec 2026 09:13:12.995 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+redis-1  | 2026-12-25T09:13:12.996768264Z 1:C 25 Dec 2026 09:13:12.995 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+redis-1  | 2026-12-25T09:13:12.996773052Z 1:C 25 Dec 2026 09:13:12.995 * Redis version=8.12.2, bits=64, commit=00000000, modified=1, pid=1, just started
+redis-1  | 2026-12-25T09:13:12.996777611Z 1:C 25 Dec 2026 09:13:12.995 * Configuration loaded
+redis-1  | 2026-12-25T09:13:12.996781518Z 1:M 25 Dec 2026 09:13:12.996 * Increased maximum number of open files to 10032 (it was originally set to 1024).
+redis-1  | 2026-12-25T09:13:13.028883096Z 1:M 25 Dec 2026 09:13:13.028 * monotonic clock: X86 TSC @ 2445 ticks/us
+redis-1  | 2026-12-25T09:13:13.042668848Z 1:M 25 Dec 2026 09:13:13.042 * Running mode=standalone, port=6379.
+redis-1  | 2026-12-25T09:13:13.221468358Z 1:M 25 Dec 2026 09:13:13.206 * <bf> RedisBloom version 8.12.0 (Git=unknown)
+redis-1  | 2026-12-25T09:13:13.221491090Z 1:M 25 Dec 2026 09:13:13.208 * <bf> Registering configuration options: [
+redis-1  | 2026-12-25T09:13:13.221495879Z 1:M 25 Dec 2026 09:13:13.208 * <bf> 	{ bf-error-rate       :      0.01 }
+redis-1  | 2026-12-25T09:13:13.221500077Z 1:M 25 Dec 2026 09:13:13.208 * <bf> 	{ bf-initial-size     :       100 }
+redis-1  | 2026-12-25T09:13:13.221504134Z 1:M 25 Dec 2026 09:13:13.208 * <bf> 	{ bf-expansion-factor :         2 }
+redis-1  | 2026-12-25T09:13:13.221507881Z 1:M 25 Dec 2026 09:13:13.208 * <bf> 	{ cf-bucket-size      :         2 }
+redis-1  | 2026-12-25T09:13:13.221511839Z 1:M 25 Dec 2026 09:13:13.208 * <bf> 	{ cf-initial-size     :      1024 }
+redis-1  | 2026-12-25T09:13:13.221515636Z 1:M 25 Dec 2026 09:13:13.208 * <bf> 	{ cf-max-iterations   :        20 }
+redis-1  | 2026-12-25T09:13:13.221519433Z 1:M 25 Dec 2026 09:13:13.208 * <bf> 	{ cf-expansion-factor :         1 }
+redis-1  | 2026-12-25T09:13:13.221523270Z 1:M 25 Dec 2026 09:13:13.208 * <bf> 	{ cf-max-expansions   :        32 }
+redis-1  | 2026-12-25T09:13:13.221527197Z 1:M 25 Dec 2026 09:13:13.208 * <bf> ]
+redis-1  | 2026-12-25T09:13:13.221530964Z 1:M 25 Dec 2026 09:13:13.208 * Module 'bf' loaded from /usr/local/lib/redis/modules//redisbloom.so

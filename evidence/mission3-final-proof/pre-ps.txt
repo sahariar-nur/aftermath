@@ -1,0 +1,5 @@
+NAME                         IMAGE                      COMMAND                  SERVICE   CREATED         STATUS                  PORTS
+aftermath-m3-proof-nginx-1   aftermath-m3-proof-nginx   "/docker-entrypoint.…"   nginx     1 second ago    Up Less than a second   0.0.0.0:80->80/tcp, [::]:80->80/tcp
+aftermath-m3-proof-redis-1   redis:alpine               "docker-entrypoint.s…"   redis     2 seconds ago   Up 1 second             0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp
+aftermath-m3-proof-web1-1    aftermath-m3-proof-web1    "docker-entrypoint.s…"   web1      2 seconds ago   Up Less than a second   0.0.0.0:81->5000/tcp, [::]:81->5000/tcp
+aftermath-m3-proof-web2-1    aftermath-m3-proof-web2    "docker-entrypoint.s…"   web2      2 seconds ago   Up Less than a second   0.0.0.0:82->5000/tcp, [::]:82->5000/tcp
