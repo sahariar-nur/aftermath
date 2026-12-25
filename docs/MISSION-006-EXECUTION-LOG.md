@@ -70,7 +70,7 @@ The preparation rows above are historical snapshots. This table is the authorita
 | Dependencies | PARTIAL, mitigated | `artifacts/mission-006/dependency-review.md`; `artifacts/mission-006/pnpm-audit-post-override.json` | One high Zod advisory remains; no compatible fix |
 | Genuine hosted evaluation | COMPLETE | `artifacts/mission-006/hosted-eval/m6-hosted-20261225192319-dd822f5b/evaluation.json` | Independent review pending |
 
-Current checkpoint: working tree contains the remediation source, tests, and lock changes plus pre-existing ignored Mission 005 evidence. Remote remains `9b98abb65296dc18fe9546b2f61c5c52b6523cfb` until the verified remediation commit is pushed through typed push-only approval.
+Current checkpoint: working tree contains the remediation source, tests, and lock changes plus pre-existing ignored Mission 005 evidence. Remote now independently verifies `3e74ff6d32864fe1bdff4f5ab9b752cbbe09d315` after typed push-only approval.
 
 ### Verification record — 2026-12-25
 
@@ -80,3 +80,8 @@ Current checkpoint: working tree contains the remediation source, tests, and loc
 - `git diff --check`: PASS.
 
 Independent review caveat: the current Node filesystem API hardens final-component races with exclusive no-follow creation and verifies parent identity, but cannot make a multi-component parent-path check atomic on every Windows filesystem. The residual parent replacement race is disclosed as PARTIAL; no unsupported PASS claim is made.
+
+
+## Final independent review result — 2026-12-25
+
+The independent reviewer verified 50/50 tests, the hosted Groq 3/3 evaluation, zero moderate and one documented high dependency advisory, and the typed remote push. The final security result is PARTIAL because portable Node path APIs still leave a parent-directory replacement window between verification and open on Windows. This limitation is preserved as a known blocker; no PASS claim is made.

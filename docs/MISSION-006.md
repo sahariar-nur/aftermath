@@ -80,3 +80,8 @@ Security remediation is PASS pending independent review. Dependency status remai
 
 Security status remains PARTIAL at final review because Node's portable path APIs cannot atomically bind every parent directory component between realpath verification and open on Windows. The implementation fails closed for symlink/final-target races and records this residual parent-swap limitation honestly.
 
+
+
+## Official final result
+
+**PARTIAL.** All runtime, hosted evaluation, approval, lock identity, dependency mitigation, clean-clone, push, and Codespace gates have evidence. Closure is blocked only by the residual portable-filesystem parent-directory TOCTOU window and the one high Zod advisory without a compatible fix. Mission 007 was not started.
