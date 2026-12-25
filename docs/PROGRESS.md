@@ -240,3 +240,11 @@ The earlier Mission 002 sections are chronological history. The following is the
 - Read-only lookup found only legacy project `aftermath-mission-002` (`81bf0ff2-b913-4a4e-8c16-c95d09baf3c0`).
 - Official API semantics require a created project UUID before the existing trace can be reassigned. This is the remaining authorization boundary; no external mutation was attempted.
 - The authorized Codespace `literate-space-pancake-4qrxr74wxwq5hqrr9` remains `Available`. No other Codespace or repository was accessed.
+
+### 2026-12-25 — Future AGI reassignment recovery blocked
+
+- Preserved consumed approval and run evidence for `ebb41551-5da0-46ee-b911-2375a3c8e3a5`.
+- Confirmed canonical project creation succeeded (`aftermath-mission-005`, `fb81baeb-153c-4a81-b50a-88dba9831cd5`).
+- Captured two authorized PUT 404 failures with sanitized request metadata and no trace mutation. GET still returns the original trace under the legacy project; Codespace is `Shutdown`.
+- Added durable closeout checkpoints and verified 34/34 tests plus Mission 005 preflight. PATCH was not attempted because the consumed manifest authorizes PUT only.
+- Current Mission 005 status: **BLOCKED** on Future AGI historical-trace update compatibility. No new approval challenge or Mission 006 work was started.

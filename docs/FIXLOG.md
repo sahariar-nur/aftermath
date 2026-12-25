@@ -217,3 +217,12 @@
 - Researched official Future AGI APIs: project creation returns the UUID needed by trace reassignment; trace update requires `project` UUID; trace read accepts `project_id`.
 - Set local Future AGI defaults to `aftermath-mission-005` and committed them. No remote project, trace, or Codespace was changed.
 - A single final approval plan must bind create-if-absent, returned UUID capture, trace PUT/GET verification, Codespace stop, and stopped-state verification. The UUID cannot be pre-known because the project does not exist.
+
+### M005-016 — Future AGI trace reassignment 404 investigation
+
+- Run `ebb41551-5da0-46ee-b911-2375a3c8e3a5` consumed its approval once; the approval record and failed execution state remain under `evidence/mission5/closeout/ebb41551-5da0-46ee-b911-2375a3c8e3a5/approval/`.
+- Exactly one canonical project now exists: `aftermath-mission-005`, UUID `fb81baeb-153c-4a81-b50a-88dba9831cd5`. The earlier conditional creation succeeded.
+- GET without a project filter and GET with the legacy project UUID both return HTTP 200 for the original trace. The canonical-project GET returns HTTP 404 because reassignment did not occur. The trace has `project_version:null`, so the project-filtered list endpoint returns HTTP 400 requiring `project_version_id`.
+- Two approved PUT attempts returned HTTP 404 `No Trace matches the given query`: one used the API-returned hyphenated UUID and all documented writable fields; the bounded retry used the stored compact ID and the documented minimal `{project}` body. Evidence is retained in the run directory's trace-update checkpoint and failure files.
+- The installed SDK is `@future-agi/sdk 0.4.0`. IDs, target UUID, SDK transport, and body shape do not explain the failure; this is an unresolved provider/API compatibility defect for this historical trace. PATCH is documented separately but outside the consumed manifest and was not attempted.
+- Closeout now persists project-resolution and trace-update attempt/success/failure checkpoints. `npm test` passes 34/34 and Mission 005 preflight passes with `externalOperations:false` at commit `6ad88e87f0128820b0e1269696b600c968371e1b`.
