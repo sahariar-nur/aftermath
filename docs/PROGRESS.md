@@ -110,5 +110,16 @@ The earlier Mission 002 sections are chronological history. The following is the
 - [x] Implemented read-only planner/tool contracts, strict claim validation, commit-bound memory, Gemini/Groq fallback adapter, and operational trace in `src/mission3.ts`.
 - [x] Added deterministic adversarial tests in `test/mission3.test.js`; `npm test` passes 13/13.
 - [x] Mission 002 evidence remains preserved; no other GitHub repository was accessed and no push occurred.
-- [ ] Real controlled Mission 003 Redis agent run — **BLOCKED**: local Docker is unavailable and the authorized Codespace is shut down; it was not restarted.
-- [ ] Mission 003 final gate remains **INCOMPLETE** until the real controlled agent run is authorized and available.
+- [x] Real controlled Mission 003 Redis agent run completed through the D:-only WSL user-space Redis alternative; evidence is under `evidence/mission3-real-agent/`.
+- [x] Mission 003 real-run gate cleared; final documentation and regression verification remain recorded below.
+
+## Mission 003 real acceptance run
+
+- [x] Exhausted local runtime checks: Docker/Podman/nerdctl/host Redis absent; WSL Ubuntu available.
+- [x] Used a D:-only WSL user-space Redis extraction; Redis 8.0.5 `PONG` verified on isolated port 6389.
+- [x] Real agent lifecycle completed: understand, plan, graph/evidence/impact retrieval, prediction, isolated Redis stop, observation retrieval, strict validation, and trace recording.
+- [x] Redis stopped only in the disposable fixture; post-stop `redis-cli` returned connection refused; proxy returned HTTP 503; web1/web2/nginx remained running.
+- [x] Final HTTP claim cited a dedicated file-evidence ID and validated successfully.
+- [x] Evidence saved under `evidence/mission3-real-agent/`.
+- [x] Expanded regression suite passes 13/13.
+- [ ] Mission 004 not started.

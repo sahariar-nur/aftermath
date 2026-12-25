@@ -79,3 +79,10 @@
 
 - **Implementation:** added `src/mission3.ts` and `test/mission3.test.js` with read-only tools, strict evidence-cited response validation, commit-bound memory, deterministic Gemini/Groq fallback, timeout/rate-limit classification, and operational traces.
 - **Verification:** `npm test` passes 13/13. The real Mission 003 Redis agent-run gate is **BLOCKED**, not simulated, because local Docker is unavailable and the authorized Codespace remains shut down.
+
+### M003-002 — real Redis agent run through WSL user-space alternative
+
+- **Obstacle:** Docker, Podman, nerdctl, host Redis, and WSL Redis/Node tools were unavailable; the authorized Codespace could not be reused because GitHub CLI was logged out and `gh codespace ssh` returned exit `4`.
+- **Alternative:** downloaded official Ubuntu Redis packages into `D:\AFTERMATH\tools\redis-wsl`, extracted only the required binaries/libraries, and ran an isolated Redis 8.0.5 process on port 6389. No system package installation occurred.
+- **Agent result:** graph, file evidence, and impact tools were called; prediction and operational trace were recorded; only the isolated Redis process was terminated. Redis `PONG` was confirmed before shutdown, post-stop `redis-cli PING` returned connection refused, and HTTP changed to `503 Service Unavailable` while web1/web2/nginx remained running.
+- **Verification:** final observation validation passed with a dedicated HTTP evidence ID. Artifacts are under `evidence/mission3-real-agent/`; `npm test` passes 13/13 after the file-evidence correction.

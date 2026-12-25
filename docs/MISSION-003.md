@@ -13,6 +13,12 @@
 
 ## Verification
 
-`npm test` passes 13/13, including deterministic provider mocks, citation/schema failures, stale memory, unauthorized tool arguments, and operational trace checks.
+`npm test` passes 13/13, including deterministic Gemini/Groq success, Groq fallback, both provider timeouts, rate limits, malformed responses, citation/schema failures, prompt-injection text, stale memory, unauthorized tool arguments, and operational trace checks.
 
-The required real Mission 003 Redis agent run is **BLOCKED**: local Docker is unavailable and the only authorized Codespace is shut down; restarting it was explicitly restricted. The saved Mission 002 evidence remains a real controlled Redis run, but it is not claimed as a Mission 003 agent execution.
+## Real controlled agent run
+
+Docker, Podman, nerdctl, and host Redis were absent. WSL Ubuntu was available but had no Redis or Node runtime. Official Ubuntu Redis packages were downloaded and extracted under `D:\AFTERMATH\tools\redis-wsl` without system installation. Redis 8.0.5 returned `PONG` on isolated port 6389.
+
+The agent lifecycle called graph, file-evidence, and impact tools, persisted a prediction, stopped only the isolated Redis process, retrieved observations through read-only tools, and validated the observation response against its HTTP evidence ID. Redis shutdown produced connection refusal and the proxy returned HTTP 503 while web1/web2/nginx processes remained running.
+
+Evidence: `evidence/mission3-real-agent/{agent-plan.jsonl,agent-observation.json,final-agent-observation.json,agent-trace.jsonl,prediction-comparison.json,redis-ping-running.txt,redis-ping-after-stop.txt,after-stop-http-final.txt}`.

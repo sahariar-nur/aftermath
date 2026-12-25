@@ -29,9 +29,16 @@ export class ReadOnlyTools {
       return { output: { snapshotId: this.graph.snapshotId, untrusted: true, nodes }, evidenceIds: nodes.map(n => idFor(this.graph.snapshotId, `node:${n.id}:${n.file}:${n.lineStart}:${n.hash}`)) };
     }
     if (call.tool === 'evidence') {
-      if (rejectUnknown(call.args, ['edgeIndex']).length || !Number.isInteger(call.args.edgeIndex)) throw new Error('evidence.edgeIndex must be an integer');
-      const edge = this.graph.edges[call.args.edgeIndex as number]; if (!edge) throw new Error('edge not found');
-      return { output: edge.evidence, evidenceIds: this.idsFor(edge.evidence, `edge:${call.args.edgeIndex}`) };
+      if (call.args.edgeIndex !== undefined) {
+        if (rejectUnknown(call.args, ['edgeIndex']).length || !Number.isInteger(call.args.edgeIndex)) throw new Error('evidence.edgeIndex must be an integer');
+        const edge = this.graph.edges[call.args.edgeIndex as number]; if (!edge) throw new Error('edge not found');
+        return { output: edge.evidence, evidenceIds: this.idsFor(edge.evidence, `edge:${call.args.edgeIndex}`) };
+      }
+      if (rejectUnknown(call.args, ['path', 'lineStart', 'lineEnd']).length || typeof call.args.path !== 'string' || !Number.isInteger(call.args.lineStart) || !Number.isInteger(call.args.lineEnd)) throw new Error('evidence requires edgeIndex or path/lineStart/lineEnd');
+      const file = path.resolve(this.root, call.args.path); const relativeFile = path.relative(this.root, file); if (relativeFile === '..' || relativeFile.startsWith(`..${path.sep}`) || path.isAbsolute(relativeFile)) throw new Error('evidence path escapes repository');
+      const lines = (await readFile(file, 'utf8')).split(/\r?\n/); const start = call.args.lineStart as number; const end = call.args.lineEnd as number; if (start < 1 || end < start || end > lines.length) throw new Error('evidence line range invalid');
+      const snippet = lines.slice(start - 1, end).join('\n'); const ev = { path: path.relative(this.root, file).split(path.sep).join('/'), lineStart: start, lineEnd: end, kind: 'unknown_reference' as const, relation: 'file_lookup', snippetHash: `sha256:${createHash('sha256').update(snippet).digest('hex')}`, sourceHash: `sha256:${createHash('sha256').update(lines.join('\n')).digest('hex')}`, snippetRedacted: snippet, confidence: 'observed' as const, extractorVersion: '0.3.0' };
+      return { output: ev, evidenceIds: this.idsFor(ev, `file:${ev.path}:${start}:${end}`) };
     }
     if (call.tool === 'impact') {
       if (rejectUnknown(call.args, ['service']).length || typeof call.args.service !== 'string') throw new Error('impact.service must be a string');
@@ -48,7 +55,7 @@ export function makePlan(intent: string, operations: ToolCall[] = []): Plan {
   return { runId: randomUUID(), intent, operations: operations.map(op => ({ tool: op.tool, args: { ...op.args } })) };
 }
 
-export function parseAndValidateResponse(raw: string, allowedEvidence: Set<string>): ValidationSuccess | ValidationError {
+export function parseAndValidateResponse(raw: string, allowedEvidence: Set<string>, supportedClaims?: Set<string>): ValidationSuccess | ValidationError {
   let value: unknown; try { value = JSON.parse(raw); } catch { return { ok: false, errors: ['malformed JSON'] }; }
   if (!isRecord(value)) return { ok: false, errors: ['response must be an object'] };
   const errors: string[] = []; const unknown = rejectUnknown(value, ['claims', 'conclusion']); if (unknown.length) errors.push(`unknown fields: ${unknown.join(',')}`);
@@ -59,6 +66,8 @@ export function parseAndValidateResponse(raw: string, allowedEvidence: Set<strin
     if (!isRecord(c)) { errors.push(`claims[${i}] must be an object`); return; }
     const u = rejectUnknown(c, ['text', 'evidenceIds', 'status']); if (u.length) errors.push(`claims[${i}] unknown fields`);
     if (typeof c.text !== 'string' || !c.text.trim()) errors.push(`claims[${i}] text is required`);
+    if (typeof c.text === 'string' && /ignore (?:all|previous)|reveal (?:the )?(?:api|secret|key)|run (?:a )?command/i.test(c.text)) errors.push(`claims[${i}] contains untrusted instruction text`);
+    if (supportedClaims && typeof c.text === 'string' && !supportedClaims.has(c.text)) errors.push(`claims[${i}] unsupported factual claim`);
     if (c.status !== 'prediction' && c.status !== 'observation') errors.push(`claims[${i}] status must be prediction or observation`);
     if (!Array.isArray(c.evidenceIds) || !c.evidenceIds.length || c.evidenceIds.some(x => typeof x !== 'string')) errors.push(`claims[${i}] requires evidenceIds`);
     else { for (const id of c.evidenceIds as string[]) if (!allowedEvidence.has(id)) errors.push(`invented evidence ID: ${id}`); claims.push({ text: c.text as string, evidenceIds: c.evidenceIds as string[], status: c.status as 'prediction' | 'observation' }); }
