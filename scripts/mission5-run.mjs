@@ -228,7 +228,7 @@ if (!providerKey || !env.FI_API_KEY || !env.FI_SECRET_KEY) { await save(path.joi
 const provider = env.GROQ_API_KEY && !env.OPENAI_API_KEY ? 'groq' : 'openai';
 const model = provider === 'groq' ? 'openai/gpt-oss-20b' : (env.OPENAI_MODEL || 'gpt-4o-mini');
 const baseURL = provider === 'groq' ? 'https://api.groq.com/openai/v1' : env.OPENAI_BASE_URL;
-const futureProjectName = env.FI_PROJECT_NAME || 'aftermath-mission-002';
+const futureProjectName = env.FI_PROJECT_NAME || 'aftermath-mission-005';
 const futureClient = new FutureAGIClient({ apiKey: env.FI_API_KEY, secretKey: env.FI_SECRET_KEY, baseUrl: env.FI_BASE_URL || 'https://api.futureagi.com' });
 let futureProjectId = env.FI_PROJECT_ID || null;
 if (!futureProjectId) {

@@ -21,10 +21,10 @@ if (!providerKey) {
 }
 const baseURL = env.OPENAI_API_KEY ? (env.OPENAI_BASE_URL || undefined) : 'https://api.groq.com/openai/v1';
 const model = env.OPENAI_API_KEY ? (env.OPENAI_MODEL || 'gpt-4o-mini') : (env.OPENAI_MODEL || 'openai/gpt-oss-20b');
-const tracerProvider = register({ projectType: ProjectType.OBSERVE, projectName: env.FI_PROJECT_NAME || 'aftermath-mission-002' });
+const tracerProvider = register({ projectType: ProjectType.OBSERVE, projectName: env.FI_PROJECT_NAME || 'aftermath-mission-005' });
 const instrumentation = new OpenAIInstrumentation({});
 instrumentation.setTracerProvider(tracerProvider);
 instrumentation.manuallyInstrument(OpenAI);
 const client = new OpenAI({ apiKey: providerKey, baseURL });
 const response = await client.chat.completions.create({ model, messages: [{ role: 'user', content: 'Reply with exactly OK.' }], max_tokens: 4 });
-console.log(JSON.stringify({ status: 'REQUEST_SENT', model: response.model, responseIdPresent: Boolean(response.id), traceProject: env.FI_PROJECT_NAME || 'aftermath-mission-002', modelProvider: env.OPENAI_API_KEY ? 'openai' : 'groq', envPath }));
+console.log(JSON.stringify({ status: 'REQUEST_SENT', model: response.model, responseIdPresent: Boolean(response.id), traceProject: env.FI_PROJECT_NAME || 'aftermath-mission-005', modelProvider: env.OPENAI_API_KEY ? 'openai' : 'groq', envPath }));
