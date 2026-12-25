@@ -248,3 +248,9 @@ The earlier Mission 002 sections are chronological history. The following is the
 - Captured two authorized PUT 404 failures with sanitized request metadata and no trace mutation. GET still returns the original trace under the legacy project; Codespace is `Shutdown`.
 - Added durable closeout checkpoints and verified 34/34 tests plus Mission 005 preflight. PATCH was not attempted because the consumed manifest authorizes PUT only.
 - Current Mission 005 status: **BLOCKED** on Future AGI historical-trace update compatibility. No new approval challenge or Mission 006 work was started.
+
+### Contract reconciliation — 2026-12-25
+
+- Original Mission 005 repository contract requires genuine trace retrieval and run/model correlation, not a specific Future AGI project name. The original trace meets that original requirement under `aftermath-mission-002`.
+- Canonical `aftermath-mission-005` attribution was introduced later and remains a separately disclosed, provider-blocked enhancement. No historical trace was replaced or relabeled.
+- Prepared, but did not send, a sanitized Future AGI support report. No new approval, API mutation, sandbox run, evaluation, or Codespace action occurred.

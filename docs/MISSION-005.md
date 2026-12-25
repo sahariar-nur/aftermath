@@ -108,3 +108,9 @@ Overall acceptance remains **PARTIAL/BLOCKED** for Mission 005 because the trace
 Run `ebb41551-5da0-46ee-b911-2375a3c8e3a5` consumed its approval once. Conditional project creation completed and the canonical project is `aftermath-mission-005` (`fb81baeb-153c-4a81-b50a-88dba9831cd5`). The original trace remains in the legacy project and is retrievable with HTTP 200.
 
 Two approved PUT attempts returned HTTP 404 `No Trace matches the given query`; no trace update or Codespace mutation completed. Exact request metadata and sanitized responses are retained under `evidence/mission5/closeout/ebb41551-5da0-46ee-b911-2375a3c8e3a5/`. PATCH is a separate documented operation outside the consumed manifest, so the workflow stopped without attempting it. Mission 005 remains **BLOCKED** on Future AGI historical-trace reassignment compatibility.
+
+### Contract reconciliation
+
+The repository's original Mission 005 plan defines the trace requirement as genuine trace/evidence retrieval and correlation; it does not require a project name. The original run's trace satisfies that requirement: HTTP 200 retrieval, exact run correlation, and the `mission5.model.prediction` span are retained in `future-agi/receipt.json`. Canonical project naming was introduced later in commit `4115d0767bf6b22ef3fedac95e356372da470780` and became a later closeout requirement. It remains an unsatisfied, explicitly disclosed enhancement rather than an original sandbox/evals contract failure.
+
+The contract comparison and sanitized provider support report are retained at `evidence/mission5/contract-reconciliation-2026-12-25.json` and `evidence/mission5/futureagi-support-report-2026-12-25.md`. The report is prepared but not sent. Overall status remains **BLOCKED/PARTIAL** until the later canonical-attribution requirement is either supported by Future AGI or explicitly accepted as a deviation.

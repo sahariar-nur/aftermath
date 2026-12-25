@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "mission": "Mission 005",
+  "capturedAt": "2026-12-25T16:30:00Z",
+  "status": "CONTRACT_RECONCILED_PROVIDER_BLOCKED",
+  "repositoryContract": {
+    "source": "docs/PLAN.md",
+    "mission5Scope": "Baseline, changed, and alternative runs capture stdout, stderr, exit code, hashes; comparator labels confirmed/missed/false-positive",
+    "canonicalProjectRequired": false
+  },
+  "originalTraceRequirement": {
+    "required": true,
+    "requirements": [
+      "genuine Future AGI trace receipt",
+      "independent retrieval",
+      "run and model-span correlation",
+      "no fabricated trace or substitute"
+    ],
+    "evidence": "evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/future-agi/receipt.json"
+  },
+  "laterEnhancement": {
+    "canonicalProjectName": "aftermath-mission-005",
+    "introducedByCommit": "4115d0767bf6b22ef3fedac95e356372da470780",
+    "introducedAfterOriginalExecution": true,
+    "laterCloseoutPromptsTreatAsMandatory": true,
+    "status": "UNSATISFIED_PROVIDER_BLOCKED"
+  },
+  "originalTraceEvidence": {
+    "traceId": "a7c32e53ee7840a883c5d8619f948bb1",
+    "apiReturnedId": "a7c32e53-ee78-40a8-83c5-d8619f948bb1",
+    "projectName": "aftermath-mission-002",
+    "projectId": "81bf0ff2-b913-4a4e-8c16-c95d09baf3c0",
+    "httpStatus": 200,
+    "runCorrelation": true,
+    "modelSpan": "mission5.model.prediction",
+    "provider": "groq",
+    "model": "openai/gpt-oss-20b"
+  },
+  "accountScope": {
+    "baseUrl": "https://api.futureagi.com",
+    "canonicalProjectExistsExactlyOnce": true,
+    "canonicalProjectId": "fb81baeb-153c-4a81-b50a-88dba9831cd5",
+    "canonicalAndLegacyOrganizationMatch": true,
+    "canonicalAndLegacyWorkspaceMatch": true,
+    "credentialsExposed": false
+  },
+  "providerFailure": {
+    "sdk": "@future-agi/sdk 0.4.0",
+    "putAttempts": 2,
+    "fullBodyStatus": 404,
+    "minimalBodyStatus": 404,
+    "response": "No Trace matches the given query.",
+    "traceContentsChanged": false,
+    "patchAttempted": false,
+    "reasonPatchNotAttempted": "Previous consumed manifest authorized PUT only"
+  },
+  "officialReferences": [
+    "https://docs.futureagi.com/reference/rest/futureagi/tracer/tracer_trace_update",
+    "https://docs.futureagi.com/reference/rest/futureagi/tracer/tracer_trace_partial_update",
+    "https://docs.futureagi.com/reference/rest/futureagi/tracer/tracer_trace_read",
+    "https://docs.futureagi.com/reference/typescript/future-agi-sdk/platform/TracesResource"
+  ]
+}

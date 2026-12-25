@@ -226,3 +226,10 @@
 - Two approved PUT attempts returned HTTP 404 `No Trace matches the given query`: one used the API-returned hyphenated UUID and all documented writable fields; the bounded retry used the stored compact ID and the documented minimal `{project}` body. Evidence is retained in the run directory's trace-update checkpoint and failure files.
 - The installed SDK is `@future-agi/sdk 0.4.0`. IDs, target UUID, SDK transport, and body shape do not explain the failure; this is an unresolved provider/API compatibility defect for this historical trace. PATCH is documented separately but outside the consumed manifest and was not attempted.
 - Closeout now persists project-resolution and trace-update attempt/success/failure checkpoints. `npm test` passes 34/34 and Mission 005 preflight passes with `externalOperations:false` at commit `6ad88e87f0128820b0e1269696b600c968371e1b`.
+
+### M005-017 — Original contract versus later canonical attribution
+
+- `docs/PLAN.md` defines Mission 005 as sandbox baseline/changed/alternative evidence plus comparator classifications. The original trace gate required a genuine, independently retrievable, run-correlated Future AGI trace; it did not name `aftermath-mission-005` as a mandatory project.
+- Commit `4115d0767bf6b22ef3fedac95e356372da470780` later changed the local tracing default from `aftermath-mission-002` to `aftermath-mission-005`. Later closeout instructions made that naming requirement explicit. It is preserved as a later unsatisfied requirement, not silently waived.
+- The original trace evidence is authentic and independently retrievable under the legacy project. The canonical project exists exactly once, but provider PUT reassignment returned 404 for both full and minimal documented bodies. PATCH was not tested because it was outside the consumed PUT-only manifest.
+- A sanitized support report was prepared at `evidence/mission5/futureagi-support-report-2026-12-25.md`; it was not sent. Contract reconciliation is at `evidence/mission5/contract-reconciliation-2026-12-25.json`.
