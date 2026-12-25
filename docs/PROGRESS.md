@@ -233,3 +233,10 @@ The earlier Mission 002 sections are chronological history. The following is the
 - Future AGI retrieval is genuine and run-correlated, but the receipt uses project `aftermath-mission-002` because no Mission 005 project name was configured. This remains an attribution limitation.
 - The authorized Codespace remains `Available`; stopping it is a new external action and was not performed without approval.
 - Overall Mission 005 verdict remains **PARTIAL/BLOCKED**, not PASS.
+
+### Final two-blocker read-only investigation
+
+- `aftermath-mission-005` is now the local Future AGI project default, but the project does not yet exist remotely.
+- Read-only lookup found only legacy project `aftermath-mission-002` (`81bf0ff2-b913-4a4e-8c16-c95d09baf3c0`).
+- Official API semantics require a created project UUID before the existing trace can be reassigned. This is the remaining authorization boundary; no external mutation was attempted.
+- The authorized Codespace `literate-space-pancake-4qrxr74wxwq5hqrr9` remains `Available`. No other Codespace or repository was accessed.

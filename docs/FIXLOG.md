@@ -210,3 +210,10 @@
 - Corrected certificate recovery to bind the authoritative mutation manifest hash from approval metadata, include restart reconciliation and trace attribution, and disclose `MISSED` model results without relabeling them.
 - `npm test` passes 34/34 and Mission 005 preflight passes locally. Recovered certificate v3 verifies independently; tampered certificate verification fails.
 - Trace retrieval is genuine and run-correlated but recorded under the legacy project `aftermath-mission-002`; no Mission 005-specific project attribution is claimed. Codespace shutdown remains a separate approval-gated action.
+
+### M005-015 — final attribution/shutdown read-only investigation
+
+- Verified the exact trace ID, legacy project UUID, run/model span correlation, and Codespace identity/state without mutation.
+- Researched official Future AGI APIs: project creation returns the UUID needed by trace reassignment; trace update requires `project` UUID; trace read accepts `project_id`.
+- Set local Future AGI defaults to `aftermath-mission-005` and committed them. No remote project, trace, or Codespace was changed.
+- A single final approval plan must bind create-if-absent, returned UUID capture, trace PUT/GET verification, Codespace stop, and stopped-state verification. The UUID cannot be pre-known because the project does not exist.
