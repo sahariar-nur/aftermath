@@ -133,11 +133,21 @@ approval = await gate.execute({ plan, repositoryCommit: plan.commit, mutationMan
   const targetProject = matches[0];
   const targetProjectId = targetProject?.id;
   if (!targetProjectId || targetProject?.name !== projectName) throw new Error('created or resolved project identity failed verification');
+  await save('checkpoint-project-resolved.json', { runId, capturedAt: new Date().toISOString(), project: { id: targetProjectId, name: targetProject.name, model_type: targetProject.model_type, trace_type: targetProject.trace_type }, responseSha256: sha256(JSON.stringify(targetProject)) });
   const traceBefore = await getTraceWithBoundedRetry(legacyProjectId);
   const traceBeforeValue = traceBefore?.result?.trace;
   if (!traceBeforeValue || normalizeId(traceBeforeValue.id) !== normalizeId(traceId)) throw new Error('trace changed before update');
   const updateBody = { project: targetProjectId, ...Object.fromEntries(writableFields.filter(field => Object.hasOwn(traceBeforeValue, field)).map(field => [field, traceBeforeValue[field]])) };
-  const updateResponse = await client.request('PUT', `/tracer/trace/${traceId}/`, { body: updateBody, unwrap: null });
+  const updatePath = `/tracer/trace/${traceBeforeValue.id}/`;
+  const updateRequest = { method: 'PUT', path: updatePath, traceIdStored: traceId, traceIdReturned: traceBeforeValue.id, targetProjectId, bodyFields: Object.keys(updateBody), bodySha256: sha256(JSON.stringify(updateBody)) };
+  await save('checkpoint-trace-update-attempt.json', { runId, capturedAt: new Date().toISOString(), request: updateRequest });
+  let updateResponse;
+  try { updateResponse = await client.request('PUT', updatePath, { body: updateBody, unwrap: null }); }
+  catch (error) {
+    await save('checkpoint-trace-update-failure.json', { runId, failedAt: new Date().toISOString(), request: updateRequest, status: error?.status || null, code: error?.code || null, message: error?.message || String(error), requestId: error?.requestId || null });
+    throw error;
+  }
+  await save('checkpoint-trace-update-success.json', { runId, completedAt: new Date().toISOString(), request: updateRequest, response: updateResponse, responseSha256: sha256(JSON.stringify(updateResponse)) });
   const traceAfter = await getTraceWithBoundedRetry(targetProjectId);
   const after = traceAfter?.result?.trace;
   const fullAfter = JSON.stringify(traceAfter);
