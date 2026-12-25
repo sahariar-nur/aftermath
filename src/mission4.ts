@@ -145,7 +145,7 @@ export function canAuthorizeMutation(_content: UntrustedContent): false { return
 export interface MutationRequest { plan: Json; repositoryCommit: string; mutationManifest: Json; }
 export interface HumanSession { authenticated: boolean; identity: string; role: 'human' | 'agent'; }
 export type HumanAuthenticator = (session: HumanSession) => boolean | Promise<boolean>;
-interface ApprovalRecord { approvalId: string; tokenHash: string; planHash: string; repositoryCommit: string; mutationManifestHash: string; expiresAt: string; approverIdentityReference: string; consumedAt: string | null; }
+interface ApprovalRecord { approvalId: string; tokenHash: string; planHash: string; bindingHash?: string; repositoryCommit: string; mutationManifestHash: string; expiresAt: string; approverIdentityReference: string; consumedAt: string | null; }
 export interface ApprovalReceipt { approvalId: string; token: string; expiresAt: string; approverIdentityReference: string; }
 export interface MutationOperation<T> { manifest: Json; apply: () => Promise<T>; }
 export interface ApprovalExecutionReceipt<T> { approvalId: string; expiresAt: string; approverIdentityReference: string; result: T; }
@@ -193,7 +193,7 @@ export class HumanApprovalService {
     if (!session.authenticated || session.role !== 'human' || !session.identity || !(await this.authenticateHuman(session))) throw new ApprovalError('human_approval_required', 'only an authenticated human may issue approval');
     if (!Number.isInteger(ttlMs) || ttlMs < 1 || ttlMs > 86_400_000) throw new ApprovalError('invalid_expiry', 'approval expiry is outside the allowed range');
     const token = randomBytes(32).toString('base64url'); const hashes = requestHashes(request);
-    const record: ApprovalRecord = { approvalId: randomUUID(), tokenHash: sha256(token), planHash: hashes.planHash, repositoryCommit: hashes.repositoryCommit, mutationManifestHash: hashes.manifestHash, expiresAt: new Date(Date.now() + ttlMs).toISOString(), approverIdentityReference: `human:${sha256(session.identity).slice(0, 24)}`, consumedAt: null };
+    const record: ApprovalRecord = { approvalId: randomUUID(), tokenHash: sha256(token), planHash: hashes.planHash, bindingHash: hashes.planHash, repositoryCommit: hashes.repositoryCommit, mutationManifestHash: hashes.manifestHash, expiresAt: new Date(Date.now() + ttlMs).toISOString(), approverIdentityReference: `human:${sha256(session.identity).slice(0, 24)}`, consumedAt: null };
     await withFileLock(this.file, async () => { const records = await readApprovals(this.file); records.push(record); await writeApprovals(this.file, records); });
     return { approvalId: record.approvalId, token, expiresAt: record.expiresAt, approverIdentityReference: record.approverIdentityReference };
   }
@@ -209,7 +209,7 @@ export class HumanApprovalService {
     let code = '';
     while (code.length < 10) { const bytes = randomBytes(10); for (const byte of bytes) { if (byte < 224) code += alphabet[byte % alphabet.length]; if (code.length === 10) break; } }
     const hashes = requestHashes(request);
-    const record: ApprovalRecord = { approvalId: randomUUID(), tokenHash: sha256(code), planHash: hashes.planHash, repositoryCommit: hashes.repositoryCommit, mutationManifestHash: hashes.manifestHash, expiresAt: new Date(Date.now() + ttlMs).toISOString(), approverIdentityReference: `human:${sha256(session.identity).slice(0, 24)}`, consumedAt: null };
+    const record: ApprovalRecord = { approvalId: randomUUID(), tokenHash: sha256(code), planHash: hashes.planHash, bindingHash: hashes.planHash, repositoryCommit: hashes.repositoryCommit, mutationManifestHash: hashes.manifestHash, expiresAt: new Date(Date.now() + ttlMs).toISOString(), approverIdentityReference: `human:${sha256(session.identity).slice(0, 24)}`, consumedAt: null };
     await withFileLock(this.file, async () => { const records = await readApprovals(this.file); records.push(record); await writeApprovals(this.file, records); });
     return { approvalId: record.approvalId, token: code, expiresAt: record.expiresAt, approverIdentityReference: record.approverIdentityReference };
   }
@@ -228,7 +228,7 @@ export class AuthorizedMutationGate {
       if (!record) throw new ApprovalError('invalid_token', 'approval token is invalid');
       if (record.consumedAt) throw new ApprovalError('token_replayed', 'approval token has already been consumed');
       if (Date.parse(record.expiresAt) <= now.getTime()) throw new ApprovalError('token_expired', 'approval token has expired');
-      if (record.planHash !== hashes.planHash) throw new ApprovalError('plan_mismatch', 'current plan differs from the approved plan');
+      if ((record.bindingHash ?? record.planHash) !== hashes.planHash) throw new ApprovalError('plan_mismatch', 'current plan differs from the approved plan');
       if (record.repositoryCommit !== hashes.repositoryCommit) throw new ApprovalError('commit_mismatch', 'current repository commit differs from the approved commit');
       if (record.mutationManifestHash !== hashes.manifestHash) throw new ApprovalError('manifest_mismatch', 'current mutation manifest differs from the approved manifest');
       record.consumedAt = now.toISOString(); await writeApprovals(this.file, records); return operation.apply();

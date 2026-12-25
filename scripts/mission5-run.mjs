@@ -203,6 +203,12 @@ const rootResult = await tracer.startActiveSpan('aftermath.mission5.root', async
   if (!approvedResult) { await service.invalidate(shortApproval.approvalId); throw lastApprovalError || new Error('human approval was not captured'); }
   const approved = { approvalId: shortApproval.approvalId, approverIdentityReference: shortApproval.approverIdentityReference, expiresAt: shortApproval.expiresAt, result: approvedResult };
   await save(path.join(out, 'approval', 'approval-metadata.json'), { status: 'APPROVED_EXECUTING', approvalId: approved.approvalId, approverIdentityReference: approved.approverIdentityReference, expiresAt: approved.expiresAt, planHash: plan.planHash, bindingHash, mutationManifestHash });
+  const approvalRecords = JSON.parse(await readFile(store, 'utf8'));
+  const consumed = Array.isArray(approvalRecords) ? approvalRecords.find(item => item.approvalId === approved.approvalId) : null;
+  const approvalCompletion = { status: 'APPROVED_EXECUTED', approvalId: approved.approvalId, approverIdentityReference: approved.approverIdentityReference, expiresAt: approved.expiresAt, consumedAt: consumed?.consumedAt ?? null, repositoryCommit: commit, planHash: plan.planHash, bindingHash, mutationManifestHash };
+  await save(path.join(out, 'approval', 'approval-metadata.json'), approvalCompletion);
+  const pendingSession = JSON.parse(await readFile(path.join(out, 'approval', 'pending-session.json'), 'utf8'));
+  await save(path.join(out, 'approval', 'pending-session.json'), { ...pendingSession, status: 'APPROVED_EXECUTED', consumedAt: consumed?.consumedAt ?? null });
   const { baseline, proposedResult, alternative } = approved.result;
   await tracerProvider.forceFlush?.();
   const receipt = await traceReceipt(rootSpan.spanContext().traceId, env, futureProjectId);
@@ -228,11 +234,6 @@ const rootResult = await tracer.startActiveSpan('aftermath.mission5.root', async
   } else {
     await save(path.join(out, 'certificates', 'refusal.json'), { status: 'BLOCKED', reason: 'mandatory trace, hosted evaluations, comparison, cleanup, or protected certificate key unavailable', runId, traceVerified, hostedEvaluationBlocked: evaluationReport.blocked, hostedEvaluationFailed: evaluationReport.failed, comparisonStatus: comparison.status, cleanupVerified, certificateKeyConfigured: Boolean(env.MISSION5_CERTIFICATE_KEY) });
   }
-  const approvalRecords = JSON.parse(await readFile(store, 'utf8'));
-  const consumed = Array.isArray(approvalRecords) ? approvalRecords.find(item => item.approvalId === approved.approvalId) : null;
-  await save(path.join(out, 'approval', 'approval-metadata.json'), { status: 'APPROVED_EXECUTED', approvalId: approved.approvalId, approverIdentityReference: approved.approverIdentityReference, expiresAt: approved.expiresAt, consumedAt: consumed?.consumedAt ?? null, repositoryCommit: commit, planHash: plan.planHash, bindingHash, mutationManifestHash });
-  const pending = JSON.parse(await readFile(path.join(out, 'approval', 'pending-session.json'), 'utf8'));
-  await save(path.join(out, 'approval', 'pending-session.json'), { ...pending, status: 'APPROVED_EXECUTED', consumedAt: consumed?.consumedAt ?? null });
   rootSpan.end();
   return { runId, modelResult, baseline, proposedResult, alternative, prediction, traceId: rootSpan.spanContext().traceId, futureProjectName, futureProjectId, receipt, comparison, evaluationReport, traceVerified, cleanupVerified };
 });
