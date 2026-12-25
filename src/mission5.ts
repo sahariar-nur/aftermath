@@ -139,6 +139,18 @@ export function normalizeCapturedHttpOutcome(rawStatus: number | null, curlExitC
   if (rawStatus === null || rawStatus === 0 || (curlExitCode !== null && curlExitCode !== 0)) return { status: null, transport: 'unavailable' };
   return { status: rawStatus, transport: 'response' };
 }
+export function parseRestartCounts(stdout: string, section: 'pre' | 'post'): Record<string, number | null> {
+  const text = String(stdout ?? '');
+  const startMarker = section === 'pre' ? '---PRE_RESTARTS' : '---POST_RESTARTS';
+  const endMarker = section === 'pre' ? '---PRE_LOGS' : '---POST_LOGS';
+  const start = text.indexOf(startMarker);
+  if (start < 0) return { web1: null, web2: null, nginx: null, redis: null };
+  const end = text.indexOf(endMarker, start + startMarker.length);
+  const chunk = text.slice(start, end < 0 ? text.length : end);
+  const result: Record<string, number | null> = { web1: null, web2: null, nginx: null, redis: null };
+  for (const match of chunk.matchAll(/-(web1|web2|nginx|redis)-\d+\s+restart=(\d+)/g)) result[match[1]] = Number(match[2]);
+  return result;
+}
 export function compareModelHttpPrediction(text: string, observed: number | null | HttpOutcomeObservation): { status: ModelComparisonStatus; reasons: string[] } {
   const observation: HttpOutcomeObservation = typeof observed === 'number' || observed === null
     ? { status: observed, transport: observed === null ? 'unavailable' : 'response' }

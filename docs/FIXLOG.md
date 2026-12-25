@@ -203,3 +203,10 @@
 - Raw baseline container inspection records web1/web2 restart count 0 before Redis stop and 4 afterward. Structured facts incorrectly say they were not restarted. This unresolved parser discrepancy is a mandatory evidence defect.
 - A read-only Codespace check found the authorized Codespace in state `Available`. Stop was outside the consumed mutation manifest and was not attempted.
 - The original execution and all new evidence remain preserved. No new challenge or external execution was started.
+
+### M005-014 — evidence reconciliation and certificate policy
+
+- Fixed restart parsing to use bounded `PRE_RESTARTS`/`POST_RESTARTS` sections and added regression coverage. Existing raw evidence establishes baseline web1/web2 restart `0 → 4`; no raw artifact was rewritten.
+- Corrected certificate recovery to bind the authoritative mutation manifest hash from approval metadata, include restart reconciliation and trace attribution, and disclose `MISSED` model results without relabeling them.
+- `npm test` passes 34/34 and Mission 005 preflight passes locally. Recovered certificate v3 verifies independently; tampered certificate verification fails.
+- Trace retrieval is genuine and run-correlated but recorded under the legacy project `aftermath-mission-002`; no Mission 005-specific project attribution is claimed. Codespace shutdown remains a separate approval-gated action.

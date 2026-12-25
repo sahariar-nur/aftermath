@@ -84,3 +84,13 @@ This execution was approved once and consumed at `2026-12-25T15:08:21.867Z`, bou
 - Docker resources were cleaned up, but an authorized Codespace state check reported `Available`. The consumed manifest did not include a Codespace-stop operation, so no stop command was issued.
 
 Overall result remains **BLOCKED**: model comparison is `MISSED`, baseline restart-count structured evidence contradicts raw inspection, and no Mission 005 certificate was issued. No additional execution or approval was started.
+
+## Evidence reconciliation and recovered certificate
+
+A read-only independent review confirmed the latest run's raw evidence. `baseline/remote-output.json` contains section-bounded Docker inspection output showing web1/web2 restart counts `0` before Redis stop and `4` afterward; the prior structured booleans were wrong because the parser matched the first `PRE_RESTARTS` line. The original file remains unchanged. Corrected evidence is in `supplementary/restart-reconciliation.json`.
+
+The model comparison remains `MISSED` because Groq returned `200` while the proposed request had no HTTP response and curl exit `28`. Mission 005 requires an honest comparator classification; it does not require every prediction to be correct. The certificate policy now discloses `MISSED` and certifies provenance/integrity without relabeling the outcome.
+
+A recovered certificate was generated from retained evidence and independently verified at `certificates/mission5-certificate-recovered-v3.json` and `certificates/verification-recovered-v3.json`. It includes the original phase evidence, evaluation results, trace reference, restart reconciliation, and the truthful `MISSED` classification. The trace is HTTP 200 and run-correlated, but its recorded project is `aftermath-mission-002` because `FI_PROJECT_NAME` was unset; this attribution limitation is recorded in `supplementary/trace-attribution.json`.
+
+Overall acceptance remains **PARTIAL/BLOCKED** for Mission 005 because the trace project attribution is not Mission 005-specific and the authorized Codespace is still `Available`; no unapproved shutdown was attempted. No sandbox or hosted rerun was performed.

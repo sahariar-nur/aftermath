@@ -8,7 +8,7 @@ export interface Mission5Certificate {
   schemaVersion: 1; certificateId: string; runId: string; repository: string; commit: string;
   fixture: { name: string; provenance: string; codespace: string };
   planHash: string; mutationManifestHash: string; evidenceManifestHash: string;
-  predictionComparison: unknown; evaluationResults: unknown; traceReferences: unknown;
+  predictionComparison: unknown; evaluationResults: unknown; traceReferences: unknown; restartEvidence: unknown;
   verification: { independent: boolean; verifiedAt: string; checks: string[] };
   createdAt: string; integrity: { domain: string; payloadHash: string; signature: string };
 }
@@ -30,7 +30,7 @@ export function verifyMission5Certificate(certificate: unknown, key: string | Bu
   const errors: string[] = [];
   if (!certificate || typeof certificate !== 'object' || Array.isArray(certificate)) return { ok: false, errors: ['certificate is not an object'] };
   const value = certificate as Record<string, unknown>;
-  for (const field of ['runId', 'repository', 'commit', 'planHash', 'mutationManifestHash', 'evidenceManifestHash', 'predictionComparison', 'evaluationResults', 'traceReferences', 'verification', 'createdAt', 'integrity']) if (!(field in value)) errors.push(`missing ${field}`);
+  for (const field of ['runId', 'repository', 'commit', 'planHash', 'mutationManifestHash', 'evidenceManifestHash', 'predictionComparison', 'evaluationResults', 'traceReferences', 'restartEvidence', 'verification', 'createdAt', 'integrity']) if (!(field in value)) errors.push(`missing ${field}`);
   if (value.runId !== expected.runId) errors.push('run ID mismatch');
   if (value.commit !== expected.commit) errors.push('repository commit mismatch');
   if (value.planHash !== expected.planHash) errors.push('plan hash mismatch');

@@ -224,3 +224,12 @@ The earlier Mission 002 sections are chronological history. The following is the
 - Raw baseline Docker inspections show web1/web2 restart count 0 before Redis stop and 4 after; structured `observation.json` says not restarted. Preserve this discrepancy as a parser/evidence defect.
 - Codespace state was `Available` during read-only post-run verification. The approved mutation manifest did not include stopping the Codespace, so it was left untouched. No further approval or execution was initiated.
 - Final verdict: **BLOCKED** pending a separately scoped correction and fresh authorization for any external rerun.
+
+### Evidence reconciliation and certificate recovery
+
+- Independent review completed for run `0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0`.
+- Raw baseline inspection was reconciled as web1/web2 restart `0 → 4`; the original structured observation remains preserved and the corrected supplementary artifact is authoritative for restart counts.
+- Certificate policy was corrected so a truthful `MISSED` prediction is disclosed rather than treated as evidence corruption. Recovered certificate v3 independently verifies successfully; a tampered certificate fails verification.
+- Future AGI retrieval is genuine and run-correlated, but the receipt uses project `aftermath-mission-002` because no Mission 005 project name was configured. This remains an attribution limitation.
+- The authorized Codespace remains `Available`; stopping it is a new external action and was not performed without approval.
+- Overall Mission 005 verdict remains **PARTIAL/BLOCKED**, not PASS.

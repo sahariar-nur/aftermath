@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText, compareModelHttpPrediction, normalizeCapturedHttpOutcome } from '../dist/mission5.js';
+import { canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText, compareModelHttpPrediction, normalizeCapturedHttpOutcome, parseRestartCounts } from '../dist/mission5.js';
 import { classifyHostedResult, classifyScenarioResult, classifyEvaluationError, buildHostedInput } from '../scripts/mission5-evaluate.mjs';
 import { safeRedisDiagnostic } from '../scripts/redis-diagnostics.mjs';
 import { createMission5Certificate, verifyMission5Certificate } from '../dist/mission5-certificate.js';
@@ -66,6 +66,7 @@ test('model HTTP predictions compare against captured observations', () => {
   assert.deepEqual(normalizeCapturedHttpOutcome(502, 0), { status: 502, transport: 'response' });
 });
 
+test('restart counts are parsed from the correct pre/post inspection sections', () => { const raw = '---PRE_RESTARTS\\n/foo-web1-1 restart=0\\n/foo-web2-1 restart=0\\n---PRE_LOGS\\n---POST_RESTARTS\\n/foo-web1-1 restart=4\\n/foo-web2-1 restart=4\\n---POST_LOGS'; assert.deepEqual(parseRestartCounts(raw, 'pre'), { web1: 0, web2: 0, nginx: null, redis: null }); assert.deepEqual(parseRestartCounts(raw, 'post'), { web1: 4, web2: 4, nginx: null, redis: null }); });
 test('model parsing rejects truncation, empty, and verbose reasoning fallbacks', () => {
   assert.equal(extractConciseModelText({ choices: [{ finish_reason: 'stop', message: { content: 'Redis failure will return 503.' } }] }), 'Redis failure will return 503.');
   assert.throws(() => extractConciseModelText({ choices: [{ finish_reason: 'length', message: { content: 'partial' } }] }), /truncated/);
@@ -108,7 +109,7 @@ test('Redis diagnostics preserve classified correlation without leaking message 
 });
 
 test('Mission 005 certificate binds run, commit, plan, manifest and fails closed on tampering', () => {
-  const certificate = createMission5Certificate({ runId: 'run-1', repository: 'sahariar-nur/aftermath', commit: 'a'.repeat(40), fixture: { name: 'nginx-nodejs-redis', provenance: 'b'.repeat(40), codespace: 'literate-space-pancake-4qrxr74wxwq5hqrrr9' }, planHash: 'sha256:plan', mutationManifestHash: 'sha256:manifest', evidenceManifestHash: 'sha256:evidence', predictionComparison: [{ status: 'CONFIRMED' }], evaluationResults: [{ scenarioId: 'normal', status: 'PASS' }], traceReferences: [{ traceId: 'trace-1' }], verification: { independent: true, verifiedAt: '2026-01-01T00:00:00.000Z', checks: ['hashes'] } }, 'test-key');
+  const certificate = createMission5Certificate({ runId: 'run-1', repository: 'sahariar-nur/aftermath', commit: 'a'.repeat(40), fixture: { name: 'nginx-nodejs-redis', provenance: 'b'.repeat(40), codespace: 'literate-space-pancake-4qrxr74wxwq5hqrrr9' }, planHash: 'sha256:plan', mutationManifestHash: 'sha256:manifest', evidenceManifestHash: 'sha256:evidence', predictionComparison: [{ status: 'CONFIRMED' }], evaluationResults: [{ scenarioId: 'normal', status: 'PASS' }], traceReferences: [{ traceId: 'trace-1' }], restartEvidence: { status: 'reconciled' }, verification: { independent: true, verifiedAt: '2026-01-01T00:00:00.000Z', checks: ['hashes'] } }, 'test-key');
   const expected = { runId: 'run-1', commit: 'a'.repeat(40), planHash: 'sha256:plan', mutationManifestHash: 'sha256:manifest' };
   assert.equal(verifyMission5Certificate(certificate, 'test-key', expected).ok, true);
   const tampered = structuredClone(certificate); tampered.evaluationResults[0].status = 'FAIL';
