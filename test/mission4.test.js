@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -8,7 +8,7 @@ import { createEvidenceRecord, verifyEvidenceBundle, wrapUntrustedContent, canAu
 
 const execFileAsync = promisify(execFile);
 const repo = 'aftermath-local'; const commit = 'a'.repeat(40);
-async function fixture(prefix = 'mission4-') { const root = await mkdtemp(path.join(process.cwd(), 'test-tmp', prefix)); await writeFile(path.join(root, 'source.txt'), 'first\nsecond\nthird\n'); return root; }
+async function fixture(prefix = 'mission4-') { await mkdir(path.join(process.cwd(), 'test-tmp'), { recursive: true }); const root = await mkdtemp(path.join(process.cwd(), 'test-tmp', prefix)); await writeFile(path.join(root, 'source.txt'), 'first\nsecond\nthird\n'); return root; }
 async function evidenceFixture() { const root = await fixture(); const record = await createEvidenceRecord(root, repo, commit, 'source.txt', 1, 2, { state: 'ready', count: 2 }); return { root, record, bundle: { repository: repo, commit, records: [record] } }; }
 function claim(record, value = 'ready', id = 'claim-1') { return { claimId: id, evidenceIds: [record.id], factKey: 'state', value }; }
 function request(target, commitValue = commit) { return { plan: { operation: 'write', target }, repositoryCommit: commitValue, mutationManifest: { operation: 'write', target, content: 'approved' } }; }
