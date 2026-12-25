@@ -1,0 +1,30 @@
+# Mission 006 Execution Log
+
+This ledger is the durable Mission 006 checkpoint. Mission 005 evidence is historical and unchanged; Mission 007 is not started.
+
+## Explicit user authorization
+
+On 2026-12-25 the user directly authorized the bounded Mission 006 operations in the directive that started this run, including local changes, use of the one named Codespace, safe synchronization of `sahariar-nur/aftermath`, clean clone verification, and shutdown of that Codespace. This is recorded as an explicit user delegation, not as a generated terminal approval token, challenge, signature, or receipt. The application approval mechanisms remain enabled and are covered by tests.
+
+## Workstream ledger
+
+| Workstream | Task | Status | Assigned agent | Root cause | Fix | Regression test | Verification command | Evidence path | Reviewer result | Next action |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Approval | Separate push-only approval from execution approval | COMPLETE | Lead + Agent D analysis | Generic approval accepted push plans and could use an undefined run path | Added strict discriminators, push validator/hash, dedicated storage, one-time receipt, exact URL/branch/commit/remote SHA/refspec binding, reconciliation | `test/mission6-approval.test.js` | `npm test` | `artifacts/mission-006/agent-d-approval-analysis.md`; `artifacts/mission-006/push-approvals/` when used | Pending independent final review | Generate new frozen push plan after final commit |
+| Security | Audit prompt injection, path, command, secrets, certificates, stale evidence | COMPLETE locally; race limitations disclosed | Agent A | Findings A-01/A-02 fixed by typed push workflow; existing path TOCTOU limitations remain bounded by fail-closed checks | Added execution schema validator and push-specific controls; preserved existing security hardening | Existing Mission 3/5 tests plus push tests | `npm test` | `artifacts/mission-006/agent-a-security.md` | Pending independent final review | Review remaining race limitations and document |
+| Reliability | Timeouts, output bounds, cleanup, resume | PARTIAL | Agent B/C | Local Docker unavailable; generic mutation gate cannot resume arbitrary failed apply | Push workflow has remote reconciliation states; local command timeout/output controls remain tested | Existing Mission 5 tests and push reconciliation tests | `npm test` | `artifacts/mission-006/agent-bc-reliability-repro.md` | Pending independent final review | Run Codespace integration if Docker is ready |
+| Reproducibility | Pinned second Compose fixture | IDENTITY PASS; runtime BLOCKED locally | Agent B/C | Docker daemon absent locally | Read-only identity audit retained; fixture remains pinned and unmodified | Compose audit script | `npm run mission6:compose-audit` | `artifacts/mission-006/second-compose/a335309c-2ad0-4783-a003-ff3f434a2d1c/identity.json` | Pending final review | Use authorized Codespace only if Docker available |
+| Preflight | Environment, exact repo, Codespace, Docker, disk, fixture | BLOCKED locally | Lead | Docker and Compose unavailable on local host | Read-only preflight records safe statuses without credential values | Preflight command | `npm run mission6:preflight` | `artifacts/mission-006/preflight/62dbe995-b5fa-49a7-a2a4-9906c916a919.json` | Pending final review | Run inside named Codespace after start |
+| Demos | Three consecutive full runs | NOT STARTED | Lead | Requires Docker/Codespace and a new approved execution plan | No results fabricated | None yet | Pending | `artifacts/mission-006/demos/` | Not reviewed | Run only after prerequisites |
+| Fresh clone | README-only clean clone | NOT STARTED | Lead | Requires synchronized remote commit | Plan and README are ready | None yet | Pending | `artifacts/mission-006/clean-clone/` | Not reviewed | Clone exact authorized repository after push |
+| Git/Codespace | New safe push and shutdown | NOT STARTED | Lead | Requires final commit, push plan, and exact remote checks | Dedicated push commands added; no force refspec | Push approval tests | Pending | `artifacts/mission-006/push-plans/`, `artifacts/mission-006/push-approvals/` | Not reviewed | Commit, generate plan, record delegation, push, verify, stop Codespace |
+
+## Checkpoint
+
+- Current Git commit before Mission 006 changes: `508cba5a8823172291c414b6d41d49fd39de50c8`.
+- Working tree contains only intended Mission 006 source/scripts/tests/docs plus pre-existing untracked Mission 005 evidence and agent reports; no Mission 005 artifact was edited.
+- Latest local full suite: `npm test` — 45/45 passed.
+- Latest preflight: BLOCKED only for local Docker daemon and Compose; exact private repository, GitHub CLI auth, named Codespace identity, disk, and fixture checks passed.
+- Latest fixture audit: PASS at pinned MIT commit `58527d51b06e089e398b3a131b097d66f864f9af`.
+- Active authorization consumed: none. The user delegation is recorded but is not a terminal token.
+- Recovery: rerun `npm test`; inspect this ledger; use `npm run mission6:push-plan` only after committing the intended tree; never use the old frozen push plan for new code.

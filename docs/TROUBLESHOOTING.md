@@ -40,3 +40,18 @@ The original Mission 005 trace remains accepted under `aftermath-mission-002`. T
 ## Security and evidence failures
 
 Path traversal, symlink escapes, shell interpreters, inline scripting, output overflow, stale evidence, certificate tampering, and nested secret-shaped metadata must fail closed. Diagnostics may include classification, timestamp, exit code, and bounded fingerprints without credentials, headers, tokens, or raw secret-bearing messages.
+
+## Push-only approval schema mismatch
+
+- **Symptom:** Passing a `kind: push-only` plan to `mission6:approve` previously produced an execution-shaped request with missing fields.
+- **Verified cause:** The generic CLI had no plan discriminator and derived its manifest from execution-only fields.
+- **Recovery:** Use `npm run mission6:push-approve -- --plan <new-push-plan.json>` and the dedicated `mission6:push-execute` command. Generate a new plan after every code commit. The old frozen plan remains historical evidence.
+- **Verification:** `validateMission6PushPlan` checks exact repository identity, `origin`, `main`, commit, expected previous remote SHA, exact non-force refspec, and plan hash. `verifyMission6PushReceipt` checks receipt integrity.
+- **Never:** pass push plans to generic Mission 006 approval, fabricate execution fields, use a force refspec, or resume when remote differs from both approved SHAs.
+
+## Push interruption and reconciliation
+
+- **Symptom:** A push process exits after approval consumption or before writing its completion receipt.
+- **Diagnosis:** Run `git ls-remote origin refs/heads/main` and compare only with the approved commit and expected previous SHA.
+- **Recovery:** If remote equals the target, record completion after independent verification. If it equals the expected previous SHA, resume the exact approved push. If it differs from both, stop and create a new plan; never overwrite remote work.
+- **Never:** replay a consumed approval blindly or use `--force` / `--force-with-lease`.

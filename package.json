@@ -3,9 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "bin": {
-    "aftermath": "dist/cli.js"
-  },
+  "bin": { "aftermath": "dist/cli.js" },
   "scripts": {
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.js",
@@ -15,9 +13,12 @@
     "mission5": "npm run build && node scripts/mission5-run.mjs",
     "mission5:preflight": "npm run build && node scripts/mission5-preflight.mjs",
     "mission6:preflight": "npm run build && node scripts/mission6-preflight.mjs",
-    "mission6:compose-audit": "npm run build && node scripts/mission6-compose-audit.mjs"
-    ,"mission6:plan": "npm run build && node scripts/mission6-plan.mjs"
-    ,"mission6:approve": "npm run build && node scripts/mission6-approve.mjs"
+    "mission6:compose-audit": "npm run build && node scripts/mission6-compose-audit.mjs",
+    "mission6:plan": "npm run build && node scripts/mission6-plan.mjs",
+    "mission6:approve": "npm run build && node scripts/mission6-approve.mjs",
+    "mission6:push-plan": "npm run build && node scripts/mission6-push-plan.mjs",
+    "mission6:push-approve": "npm run build && node scripts/mission6-push-approve.mjs",
+    "mission6:push-execute": "npm run build && node scripts/mission6-push-execute.mjs"
   },
   "dependencies": {
     "@traceai/fi-core": "1.4.2",

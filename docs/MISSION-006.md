@@ -40,3 +40,18 @@ The real second-project Compose run, three consecutive full demo runs, fresh-clo
 | Three consecutive demo runs | BLOCKED pending approval and remote Docker | No runs are fabricated. |
 | Fresh clone | BLOCKED pending explicit clone operation approval | No credentials or unrelated repositories accessed. |
 | Final push and Codespace shutdown | BLOCKED pending final approval | No external mutation performed. |
+
+## Mission 006 execution update — 2026-12-25
+
+The user's latest directive activates Mission 006 and supersedes the stale Mission 005 scope line in `AGENTS.md`. The user delegation is recorded in `docs/MISSION-006-EXECUTION-LOG.md` as an explicit authorization, not a terminal approval token.
+
+### Typed push approval
+
+`src/mission6-approval.ts` now separates `push-only` plans from `mission6-execution` plans. Push plans are validated strictly and bound to the authorized repository, `origin/main`, source commit, expected previous remote SHA, and exact non-force refspec. Push approvals use `artifacts/mission-006/push-approvals/<plan-key>/`, consume atomically, write a hash-protected receipt, and expose completed/resume/unknown reconciliation. `mission6:approve` rejects push plans; `mission6:push-approve` and `mission6:push-execute` are the dedicated commands.
+
+### Current verification
+
+- `npm test`: **45/45 PASS**.
+- Pinned second fixture identity: **PASS**, MIT commit `58527d51b06e089e398b3a131b097d66f864f9af`.
+- Local Mission 006 preflight: **BLOCKED** only for unavailable local Docker daemon and Compose; credential values were not printed.
+- Three demos, real second fixture runtime, clean clone, remote push, and Codespace shutdown remain pending until the final commit and authorized Codespace workflow are complete. No result is fabricated.

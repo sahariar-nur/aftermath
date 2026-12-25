@@ -268,3 +268,11 @@
 - **Root cause:** `HumanApprovalService` hashed the complete plan including its self-referential `planHash` field, while the Mission 006 producer and verifier hash the plan body without that field.
 - **Fix:** approval request hashing now excludes `planHash`, aligning issuance and consumption with the frozen-plan hash contract. The prior consumed record is preserved and invalid for execution because its binding does not match the approved plan.
 - **Verification:** regression coverage confirms the stored approval binding equals the frozen plan hash and the gate consumes only that matching binding; `npm test` passes 41/41.
+
+### M006-005 — typed push-only approval workflow
+
+- **Finding:** The frozen push-only plan could not safely pass through the generic Mission 006 execution approval path; it lacked execution fields and the generic manifest omitted repository URL, branch, and expected remote SHA.
+- **Fix:** Added `src/mission6-approval.ts` with strict push validation, canonical plan hashing, dedicated durable storage, hash-only short-code records, explicit-user-delegation records, atomic one-time consumption, hash-protected receipts, and remote reconciliation. Added `validateMission6ExecutionPlan` and made the generic approval CLI reject push plans.
+- **Regression tests:** `test/mission6-approval.test.js` covers schema separation, missing/unknown fields, wrong repository/branch/commit/expected SHA, tampered hash, replay, concurrent consumption, explicit delegation, receipt integrity, and completed/resume/unknown reconciliation.
+- **Verification:** `npm test` passed 45/45; `npm run mission6:compose-audit` passed for the pinned MIT fixture; `npm run mission6:preflight` recorded local Docker/Compose as BLOCKED without printing credentials.
+- **Historical preservation:** `artifacts/mission-006/push-plans/e660f81a-c001-442e-b38e-62589d02c3c3.json` was not modified or reused.

@@ -271,3 +271,11 @@ Evidence index: `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/`, 
 - The pinned independent Compose fixture is `fixtures/docker-multi-container-demo` at MIT commit `58527d51b06e089e398b3a131b097d66f864f9af`.
 - Local Docker is unavailable and the authorized Codespace is Shutdown. No external operation was performed.
 - `npm test` passes 39/39. Real second-project execution, three consecutive demos, fresh clone, Codespace startup/shutdown, and push remain approval-gated.
+
+### Mission 006 approval schema and current checkpoint — 2026-12-25
+
+- Added a typed `mission6-execution` schema and a separate `push-only` schema. Generic `mission6:approve` now rejects push plans; `mission6:push-approve` uses a dedicated storage root and receipt.
+- Push approvals bind exact repository, branch, commit, expected previous remote SHA, and non-force refspec. The receipt is hash-protected and reconciliation distinguishes completed, resumable, and unknown remote states.
+- Recorded the explicit user delegation honestly as a user authorization, not a terminal token. Short-code approval remains available and replay/expiry/concurrent-consumption tests remain active.
+- `npm test` passes 45/45. Local preflight remains BLOCKED only because Docker and Compose are unavailable. The pinned MIT fixture identity audit passes.
+- Durable ledger: `docs/MISSION-006-EXECUTION-LOG.md`; agent reviews: `artifacts/mission-006/agent-a-security.md`, `artifacts/mission-006/agent-bc-reliability-repro.md`, `artifacts/mission-006/agent-d-approval-analysis.md`.

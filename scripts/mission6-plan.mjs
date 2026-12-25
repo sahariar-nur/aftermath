@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { mission6PlanHash } from '../dist/mission6.js';
 
 const exec = promisify(execFile); const root = path.resolve('.'); const commit = (await exec('git', ['rev-parse', 'HEAD'], { cwd: root })).stdout.trim(); const runId = randomUUID();
-const base = { schemaVersion: 1, mission: '006', runId, repository: 'sahariar-nur/aftermath', commit, authorizedCodespace: 'literate-space-pancake-4qrxr74wxwq5hqrr9', fixture: { name: 'docker-multi-container-demo', repository: 'https://github.com/ArtemRivnyi/docker-multi-container-demo.git', license: 'MIT', commit: '58527d51b06e089e398b3a131b097d66f864f9af' }, operations: [
+const base = { schemaVersion: 1, mission: '006', kind: 'mission6-execution', runId, repository: 'sahariar-nur/aftermath', commit, authorizedCodespace: 'literate-space-pancake-4qrxr74wxwq5hqrr9', fixture: { name: 'docker-multi-container-demo', repository: 'https://github.com/ArtemRivnyi/docker-multi-container-demo.git', license: 'MIT', commit: '58527d51b06e089e398b3a131b097d66f864f9af' }, operations: [
   'start and verify only the authorized Codespace',
   'run Mission 006 preflight inside the authorized Codespace',
   'run the independent Compose fixture with a reviewed isolated override and bounded resources',
