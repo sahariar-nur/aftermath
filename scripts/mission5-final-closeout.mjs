@@ -113,7 +113,10 @@ approval = await gate.execute({ plan, repositoryCommit: plan.commit, mutationMan
       matches = retryList?.result?.projects || [];
       if (matches.length !== 1) throw error;
     }
-    if (projectResponse) matches = [projectResponse?.result || projectResponse?.body || projectResponse];
+    if (projectResponse) {
+      const confirmList = await client.request('GET', `/tracer/project/?name=${encodeURIComponent(projectName)}`, { unwrap: null });
+      matches = confirmList?.result?.projects || [];
+    }
   }
   const targetProject = matches[0];
   const targetProjectId = targetProject?.id;
