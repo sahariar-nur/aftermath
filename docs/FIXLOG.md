@@ -143,3 +143,10 @@
 - **Root causes:** the trace verifier checked an obsolete response path; the SSH wrapper treated the absent `execFile` result code as failure; approval metadata was not finalized after execution; the workflow files were untracked at the approved commit.
 - **Fixes:** added nested receipt-shape verification and tests, record resolved SSH transport as zero, finalize approval metadata without raw tokens, and require a committed workflow plus a fresh approval for reproducible execution.
 - **Evidence:** `evidence/mission5/gate/a20b4f1c-574d-48d5-b053-f7e29efd8056/` and independent reviewer reports in the session history. Historical evidence remains unchanged.
+
+### M005-005 — approval-loop lifecycle root cause and fix
+
+- **Root cause:** `scripts/mission5-run.mjs` generated `randomUUID()` and a new evidence directory on every process start. It had no durable idempotency or completed-run lookup, so a retry, shell restart, expired prompt, or already-completed run always reached `issueShortCode()` again. The atomic gate was working; the parent orchestration discarded lifecycle state.
+- **Fix:** the runner now discovers the latest Mission 005 gate session before creating a run. A completed run returns `ALREADY_COMPLETED`, an expired session returns `BLOCKED_APPROVAL_EXPIRED` without issuing a challenge, and an active session can be resumed by run ID. A fresh run requires explicit `MISSION5_NEW_RUN=1`, preventing accidental approval regeneration.
+- **Preflight:** `npm run mission5:preflight` performs local-only workflow, receipt-shape, readiness-policy, and deterministic test checks. It performs no Docker, Codespace, hosted mutation, or approval operation.
+- **Evidence:** historical approval records remain under `evidence/mission5/gate/`; run `a3cdaff5-351b-41a8-a96e-5a3b6451ff65` is the latest completed run before this lifecycle fix. No raw approval code is exposed.

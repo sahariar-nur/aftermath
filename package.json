@@ -12,7 +12,8 @@
     "start": "node dist/cli.js",
     "certificate:verify": "npm run build && node scripts/certificate-verify.mjs",
     "mission5:certificate:verify": "npm run build && node scripts/mission5-certificate-verify.mjs",
-    "mission5": "npm run build && node scripts/mission5-run.mjs"
+    "mission5": "npm run build && node scripts/mission5-run.mjs",
+    "mission5:preflight": "npm run build && node scripts/mission5-preflight.mjs"
   },
   "dependencies": {
     "@traceai/fi-core": "1.4.2",

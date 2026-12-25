@@ -1,0 +1,20 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { hasRetrievedFutureTrace, phaseHttpSuccessPolicy } from '../dist/mission5.js';
+
+const exec = promisify(execFile);
+const root = path.resolve('.');
+const checks = [];
+const check = (name, ok, evidence) => checks.push({ name, status: ok ? 'PASS' : 'FAIL', evidence });
+const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
+check('one-command workflow is declared', pkg.scripts?.mission5 === 'npm run build && node scripts/mission5-run.mjs', 'package.json');
+check('approval loop guard is present', (await readFile(path.join(root, 'scripts/mission5-run.mjs'), 'utf8')).includes('BLOCKED_APPROVAL_EXPIRED') && (await readFile(path.join(root, 'scripts/mission5-run.mjs'), 'utf8')).includes('ALREADY_COMPLETED'), 'scripts/mission5-run.mjs');
+check('nested Future AGI receipt is accepted', hasRetrievedFutureTrace({ status: 200, body: { status: true, result: { observation_spans: [{}] } } }), 'src/mission5.ts');
+check('safe-alternative requires HTTP readiness', phaseHttpSuccessPolicy(false).postRedisRequired === true, 'src/mission5.ts');
+const testResult = await exec(process.execPath, ['--test', 'test/mission5.test.js'], { cwd: root, maxBuffer: 5 * 1024 * 1024 }).then(() => true).catch(() => false);
+check('Mission 005 deterministic tests pass', testResult, 'test/mission5.test.js');
+const status = checks.every(item => item.status === 'PASS') ? 'PASS' : 'BLOCKED';
+console.log(JSON.stringify({ status, mode: 'LOCAL_PREFLIGHT_ONLY', externalOperations: false, checks }, null, 2));
+if (status !== 'PASS') process.exitCode = 2;

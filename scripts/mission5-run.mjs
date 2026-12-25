@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { execFile as execFileCallback } from 'node:child_process';
 import { spawn } from 'node:child_process';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import readline from 'node:readline/promises';
@@ -27,7 +27,35 @@ const gh = path.join(root, 'tools', 'gh', 'bin', process.platform === 'win32' ? 
 const codespace = 'literate-space-pancake-4qrxr74wxwq5hqrr9';
 const fixture = path.join(root, 'fixtures', 'awesome-compose', 'nginx-nodejs-redis');
 const provenance = '2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959';
-const runId = randomUUID();
+const evidenceRoot = path.join(root, 'evidence', 'mission5', 'gate');
+const explicitRunId = process.env.MISSION5_RUN_ID;
+const forceNewRun = process.env.MISSION5_NEW_RUN === '1';
+async function resolveRun() {
+  if (explicitRunId) return { runId: explicitRunId, mode: 'resume' };
+  if (forceNewRun) return { runId: randomUUID(), mode: 'new' };
+  let entries = [];
+  try { entries = await readdir(evidenceRoot, { withFileTypes: true }); } catch (error) { if (error?.code !== 'ENOENT') throw error; }
+  const candidates = [];
+  for (const entry of entries.filter(item => item.isDirectory())) {
+    const dir = path.join(evidenceRoot, entry.name);
+    try {
+      const pending = JSON.parse(await readFile(path.join(dir, 'approval', 'pending-session.json'), 'utf8'));
+      const summaryExists = await readFile(path.join(dir, 'run-summary.json'), 'utf8').then(() => true).catch(() => false);
+      candidates.push({ runId: entry.name, pending, summaryExists });
+    } catch { /* unrelated evidence is ignored */ }
+  }
+  candidates.sort((a, b) => Date.parse(b.pending?.plan?.createdAt || 0) - Date.parse(a.pending?.plan?.createdAt || 0));
+  const latest = candidates[0];
+  if (!latest) return { runId: randomUUID(), mode: 'new' };
+  if (latest.summaryExists || latest.pending?.status === 'APPROVED_EXECUTED') return { runId: latest.runId, mode: 'completed' };
+  if (latest.pending?.status === 'PENDING_HUMAN_INPUT' && Date.parse(latest.pending.approvalExpiry) <= Date.now()) return { runId: latest.runId, mode: 'expired' };
+  if (latest.pending?.status === 'PENDING_HUMAN_INPUT' || latest.pending?.status === 'APPROVED_EXECUTING') return { runId: latest.runId, mode: 'resume' };
+  return { runId: randomUUID(), mode: 'new' };
+}
+const resolvedRun = await resolveRun();
+if (resolvedRun.mode === 'completed') { console.log(JSON.stringify({ status: 'ALREADY_COMPLETED', runId: resolvedRun.runId, evidence: path.join('evidence', 'mission5', 'gate', resolvedRun.runId) })); process.exit(0); }
+if (resolvedRun.mode === 'expired') { console.error(JSON.stringify({ status: 'BLOCKED_APPROVAL_EXPIRED', runId: resolvedRun.runId, reason: 'existing approval expired; set MISSION5_NEW_RUN=1 only after preflight and fresh human approval is intentionally required' })); process.exit(2); }
+const runId = resolvedRun.runId;
 const out = path.join(root, 'evidence', 'mission5', 'gate', runId);
 const execGh = (args, options = {}) => execFile(gh, args, { cwd: root, maxBuffer: 20 * 1024 * 1024, ...options });
 const save = async (file, value) => { await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, typeof value === 'string' ? value : JSON.stringify(value, null, 2), { mode: 0o600 }); };
