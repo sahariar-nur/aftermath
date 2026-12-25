@@ -21,9 +21,9 @@ On 2026-12-25 the user directly authorized the bounded Mission 006 operations in
 
 ## Checkpoint
 
-- Current Git commit before Mission 006 changes: `508cba5a8823172291c414b6d41d49fd39de50c8`.
+- Implementation checkpoint before the crash-recovery fix: `07de524a9ab5d7d6d2487e125b5a09ebdea8c14a`.
 - Working tree contains only intended Mission 006 source/scripts/tests/docs plus pre-existing untracked Mission 005 evidence and agent reports; no Mission 005 artifact was edited.
-- Latest local full suite: `npm test` — 45/45 passed.
+- Latest local full suite: `npm test` — 46/46 passed.
 - Latest preflight: BLOCKED only for local Docker daemon and Compose; exact private repository, GitHub CLI auth, named Codespace identity, disk, and fixture checks passed.
 - Latest fixture audit: PASS at pinned MIT commit `58527d51b06e089e398b3a131b097d66f864f9af`.
 - Active authorization consumed: none. The user delegation is recorded but is not a terminal token.

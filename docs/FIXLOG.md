@@ -274,5 +274,14 @@
 - **Finding:** The frozen push-only plan could not safely pass through the generic Mission 006 execution approval path; it lacked execution fields and the generic manifest omitted repository URL, branch, and expected remote SHA.
 - **Fix:** Added `src/mission6-approval.ts` with strict push validation, canonical plan hashing, dedicated durable storage, hash-only short-code records, explicit-user-delegation records, atomic one-time consumption, hash-protected receipts, and remote reconciliation. Added `validateMission6ExecutionPlan` and made the generic approval CLI reject push plans.
 - **Regression tests:** `test/mission6-approval.test.js` covers schema separation, missing/unknown fields, wrong repository/branch/commit/expected SHA, tampered hash, replay, concurrent consumption, explicit delegation, receipt integrity, and completed/resume/unknown reconciliation.
-- **Verification:** `npm test` passed 45/45; `npm run mission6:compose-audit` passed for the pinned MIT fixture; `npm run mission6:preflight` recorded local Docker/Compose as BLOCKED without printing credentials.
+- **Verification:** `npm test` passed 46/46; `npm run mission6:compose-audit` passed for the pinned MIT fixture; `npm run mission6:preflight` recorded local Docker/Compose as BLOCKED without printing credentials.
 - **Historical preservation:** `artifacts/mission-006/push-plans/e660f81a-c001-442e-b38e-62589d02c3c3.json` was not modified or reused.
+
+### M006-006 — crash-safe push receipt recovery
+
+- **Finding:** independent review identified a crash window between consumed-record persistence and receipt creation, plus a non-atomic completion write.
+- **Fix:** receipt creation now uses an atomic temp-file rename; consumption is recoverable in either half-written state, while a completed receipt still rejects replay. Completion verifies the receipt and updates it atomically.
+- **Regression:** 	est/mission6-approval.test.js simulates a consumed record without a receipt and proves recovery plus replay rejection.
+- **Verification:** 
+pm test passed 46/46.
+

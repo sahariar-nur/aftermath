@@ -51,7 +51,7 @@ The user's latest directive activates Mission 006 and supersedes the stale Missi
 
 ### Current verification
 
-- `npm test`: **45/45 PASS**.
+- `npm test`: **46/46 PASS**.
 - Pinned second fixture identity: **PASS**, MIT commit `58527d51b06e089e398b3a131b097d66f864f9af`.
 - Local Mission 006 preflight: **BLOCKED** only for unavailable local Docker daemon and Compose; credential values were not printed.
 - Three demos, real second fixture runtime, clean clone, remote push, and Codespace shutdown remain pending until the final commit and authorized Codespace workflow are complete. No result is fabricated.

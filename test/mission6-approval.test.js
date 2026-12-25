@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { validateMission6ExecutionPlan, mission6PlanHash } from '../dist/mission6.js';
 import { mission6PushPlanHash, validateMission6PushPlan, Mission6PushApprovalService, verifyMission6PushReceipt, reconcileMission6PushRemote, pushApprovalRoot } from '../dist/mission6-approval.js';
 import { canonicalJson, sha256 } from '../dist/mission5.js';
@@ -41,4 +41,11 @@ test('concurrent consumption is one-time and delegated authorization is explicit
 test('push reconciliation distinguishes completed, resumable, and unknown states', () => {
   const p = plan(); const pending = { schemaVersion: 1, status: 'AUTHORIZED_CONSUMED_PENDING_PUSH', approvalId: 'a', authorizationType: 'explicit-user-directive', approverIdentityReference: 'human:x', consumedAt: '2026-12-25T00:00:00.000Z', expiresAt: '2026-12-25T01:00:00.000Z', repository: p.repository, remote: p.remote, branch: p.branch, commit: p.commit, expectedPreviousRemoteSha: p.expectedPreviousRemoteSha, allowedMutation: p.allowedMutation, planHash: p.planHash }; const withHash = { ...pending, receiptHash: undefined }; delete withHash.receiptHash; const receipt = { ...pending, receiptHash: sha256(canonicalJson(withHash)) };
   assert.equal(reconcileMission6PushRemote(p, p.commit, receipt), 'COMPLETED'); assert.equal(reconcileMission6PushRemote(p, p.expectedPreviousRemoteSha, receipt), 'RESUME_APPROVED'); assert.equal(reconcileMission6PushRemote(p, '3'.repeat(40), receipt), 'UNKNOWN_STOP');
+});
+
+test('crash recovery reconstructs a consumed receipt without permitting replay', async () => {
+  const root = await temp(); const p = plan(); const approvalRoot = pushApprovalRoot(root, p); const service = new Mission6PushApprovalService(approvalRoot); const issued = await service.issueExplicitDelegation(p, 'explicit-user-directive');
+  const store = path.join(approvalRoot, 'approval-store.json'); const records = JSON.parse(await readFile(store, 'utf8')); records[0].consumedAt = '2026-12-25T00:00:00.000Z'; await writeFile(store, JSON.stringify(records, null, 2));
+  const recovered = await service.consume(p, issued.approvalId); assert.equal(recovered.status, 'AUTHORIZED_CONSUMED_PENDING_PUSH'); assert.equal(verifyMission6PushReceipt(recovered, p), true);
+  await assert.rejects(() => service.consume(p, issued.approvalId), /already been consumed/);
 });
