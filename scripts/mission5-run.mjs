@@ -44,7 +44,9 @@ async function resolveRun() {
       const approvalConsumed = Array.isArray(approvals) && approvals.some(item => item && item.consumedAt);
       const summaryExists = await readFile(path.join(dir, 'run-summary.json'), 'utf8').then(() => true).catch(() => false);
       candidates.push({ runId: entry.name, pending, summaryExists, approvalConsumed });
-    } catch { /* unrelated evidence is ignored */ }
+    } catch (error) {
+      if (/^[0-9a-f-]{36}$/i.test(entry.name)) throw new Error(Mission 005 lifecycle evidence is unreadable for run );
+    }
   }
   candidates.sort((a, b) => Date.parse(b.pending?.plan?.createdAt || 0) - Date.parse(a.pending?.plan?.createdAt || 0));
   const latest = candidates[0];
