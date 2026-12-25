@@ -287,3 +287,7 @@ A fresh clone revealed that some test helpers assumed an ignored `test-tmp` pare
 ### Mission 006 runtime evidence — 2026-12-25
 
 The authorized Codespace runtime is complete and shut down. The second fixture ran at its pinned commit with an isolated override. The initial no-build harness failure is preserved; the corrected three-run sequence has three unique run IDs, 200 baseline responses, transport-unavailable observations after Redis stop, 200 recovery responses, and cleanup exit 0. See `docs/MISSION-006-EXECUTION-LOG.md` and the evidence paths listed there.
+
+### Final Mission 006 status update — 2026-12-25
+
+Core hardening, typed approval, pinned second fixture runtime, three deterministic consecutive runs, clean-clone setup, remote synchronization, and Codespace shutdown are complete with retained evidence. Remaining disclosed limitations are the dependency advisories and the absence of a new hosted LLM prediction run; the historical Mission 005 model `MISSED` remains preserved unchanged.

@@ -63,3 +63,7 @@ The clean-clone test exposed and fixed a self-contained test setup defect: Missi
 ### Runtime and demo evidence
 
 The named Codespace was used only for the pinned second fixture, then stopped and verified `Shutdown`. Three consecutive deterministic fixture runs are retained with unique IDs, raw outputs, comparator summaries, and cleanup results. The deterministic predictor is labeled separately from the historical Mission 005 model; the historical `MISSED` remains unchanged.
+
+### Final status and known limitations
+
+Mission 006 runtime and synchronization evidence are complete. The clean-clone npm audit found 12 moderate and 2 high advisories; these remain open and are not silently fixed. The three new evaluations use a deterministic fixture predictor and do not claim a new hosted LLM call. Mission 005 historical predictions and comparator artifacts remain unchanged.

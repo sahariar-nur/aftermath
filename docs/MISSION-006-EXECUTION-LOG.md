@@ -41,3 +41,9 @@ On 2026-12-25 the user directly authorized the bounded Mission 006 operations in
 - Second fixture runtime: `artifacts/mission-006/demos/codespace-three-runs-20261225-v3-direct-api.txt`; summary: `artifacts/mission-006/demos/three-run-summary.json`.
 - Three run IDs: `m6-demo-v3-20261225T185424Z-1`, `m6-demo-v3-20261225T185517Z-2`, `m6-demo-v3-20261225T185609Z-3`. Each recorded baseline 200, post-Redis-stop transport-unavailable (curl exit 28), recovery 200, cleanup 0.
 - The first `--no-build` attempt failed due project-specific image naming and is preserved at `artifacts/mission-006/demos/codespace-three-runs-20261225-failure.txt`; it is not counted as a successful run.
+
+### Final checkpoint before documentation sync
+
+- Source and runtime commit: `8b8a2860a10286025ba25634c574541dc1bfb881`.
+- Final push plan for the documentation sync will bind the resulting commit to remote `8b8a2860a10286025ba25634c574541dc1bfb881` as its expected previous SHA.
+- Dependency evidence: `artifacts/mission-006/npm-audit-clean-clone.json` reports 12 moderate and 2 high advisories. No remediation was applied because it would change dependency behavior outside Mission 006 scope.

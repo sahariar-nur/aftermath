@@ -299,3 +299,10 @@ pm test passed 46/46.
 - A first demo harness attempt using `--no-build` failed because project-specific API image names were absent; the failure is preserved at `artifacts/mission-006/demos/codespace-three-runs-20261225-failure.txt`. The corrected harness used `--build` per isolated project.
 - Three consecutive fresh demo runs completed with baseline HTTP 200, Redis-stop transport timeout (curl exit 28 / no response), recovery HTTP 200, and cleanup exit 0. Run IDs and timestamps are in `artifacts/mission-006/demos/three-run-summary.json` and raw output `artifacts/mission-006/demos/codespace-three-runs-20261225-v3-direct-api.txt`.
 - All fixture containers, volumes, and networks were removed. The Codespace was stopped and independently verified `Shutdown`; lifecycle evidence is `artifacts/mission-006/codespace-lifecycle.json`.
+
+### M006-009 — final synchronization and dependency audit disclosure
+
+- Final runtime evidence was produced before the final documentation-only synchronization commit. The source tree remains at commit `8b8a2860a10286025ba25634c574541dc1bfb881`; the next commit carries only these evidence updates.
+- Clean clone at `8b8a2860a10286025ba25634c574541dc1bfb881` passed README setup, build, and 46/46 tests. Its isolated `npm audit` returned 14 advisories (12 moderate, 2 high); no automatic upgrade or weakening was performed.
+- Local `npm audit` is unavailable without a lockfile because this repository uses `pnpm-lock.yaml`; the clean-clone npm audit result is the retained dependency evidence.
+- The deterministic three-run comparator is confirmed for the pinned second fixture. It is explicitly labeled `deterministic-fixture-predictor-v1`; no new hosted LLM prediction is claimed.
