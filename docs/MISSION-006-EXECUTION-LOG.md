@@ -47,3 +47,14 @@ On 2026-12-25 the user directly authorized the bounded Mission 006 operations in
 - Source and runtime commit: `8b8a2860a10286025ba25634c574541dc1bfb881`.
 - Final push plan for the documentation sync will bind the resulting commit to remote `8b8a2860a10286025ba25634c574541dc1bfb881` as its expected previous SHA.
 - Dependency evidence: `artifacts/mission-006/npm-audit-clean-clone.json` reports 12 moderate and 2 high advisories. No remediation was applied because it would change dependency behavior outside Mission 006 scope.
+
+## Final reconciliation — 2026-12-25
+
+This section supersedes the earlier preparation statuses in the initial table.
+
+- Final local and remote commit: `5f37e61742aeef784c04f3b37c4e389b513ddbde`; independent `git ls-remote origin refs/heads/main` matches it.
+- Final full suite: `npm test` — 46/46 PASS. Final exact-remote clean clone at this commit passed README-only setup, build, and 46/46 tests; see `artifacts/mission-006/clean-clone-final.txt`.
+- Typed push approval and final consumed receipt: `artifacts/mission-006/push-approvals/1886af6e-3059-41bb-b5b1-cbcbe9aad6aa/approval-consumed.json`. The old frozen plan `e660f81a-c001-442e-b38e-62589d02c3c3` remains unchanged and was not reused.
+- Second fixture runtime and three consecutive deterministic runs: PASS; see `artifacts/mission-006/demos/three-run-summary.json` and raw output. The deterministic predictor is not represented as a hosted LLM evaluation.
+- Codespace `literate-space-pancake-4qrxr74wxwq5hqrr9` was used, cleaned, stopped, and independently verified `Shutdown`; see `artifacts/mission-006/codespace-lifecycle.json`.
+- Remaining known limitations: 12 moderate and 2 high npm advisories in the clean-clone audit, no new hosted LLM prediction, and the Agent A disclosed TOCTOU/PID-only lock limitations in the existing general-purpose code. These are recorded as PARTIAL rather than hidden.
