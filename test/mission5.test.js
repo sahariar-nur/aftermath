@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText, compareModelHttpPrediction, normalizeCapturedHttpOutcome, parseRestartCounts } from '../dist/mission5.js';
+import { appendOutputChunk, canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText, compareModelHttpPrediction, normalizeCapturedHttpOutcome, parseRestartCounts } from '../dist/mission5.js';
 import { classifyHostedResult, classifyScenarioResult, classifyEvaluationError, buildHostedInput } from '../scripts/mission5-evaluate.mjs';
 import { safeRedisDiagnostic } from '../scripts/redis-diagnostics.mjs';
 import { createMission5Certificate, verifyMission5Certificate } from '../dist/mission5-certificate.js';
@@ -24,6 +24,7 @@ test('Mission 005 comparator requires a healthy baseline and separates mismatch 
   assert.equal(comparePrediction(prediction, observation('run-1', 'proposed-change', { status: 'running' }), observation('run-1', 'baseline', { status: 'running' })).status, 'FALSE_POSITIVE');
   assert.equal(comparePrediction(prediction, observation('run-1', 'proposed-change', { status: 'exited' }, 1), observation('run-1', 'baseline', { status: 'running' }, 1)).status, 'UNRESOLVED');
   assert.equal(comparePrediction(prediction, observation('run-1', 'proposed-change', { status: 'unknown' }), observation('run-1', 'baseline', { status: 'running' })).status, 'FALSE_POSITIVE');
+  const incomplete = observation('run-1', 'proposed-change', { status: 'exited' }); incomplete.facts.outputTruncated = true; assert.equal(comparePrediction(prediction, incomplete, observation('run-1', 'baseline', { status: 'running' })).status, 'UNRESOLVED');
 });
 
 test('Mission 005 hosted evaluator input and status handling never masks cloud failures', () => {
@@ -62,6 +63,7 @@ test('model HTTP predictions compare against captured observations', () => {
   assert.equal(compareModelHttpPrediction('dependency failure expected.', null).status, 'UNRESOLVED');
   assert.equal(compareModelHttpPrediction('NO_HTTP_RESPONSE is expected.', { status: null, transport: 'unavailable' }).status, 'CONFIRMED');
   assert.equal(compareModelHttpPrediction('HTTP 503 is expected.', { status: null, transport: 'unavailable' }).status, 'MISSED');
+  assert.equal(compareModelHttpPrediction('UNRESOLVED', { status: null, transport: 'unavailable' }).status, 'UNRESOLVED');
   assert.deepEqual(normalizeCapturedHttpOutcome(0, 28), { status: null, transport: 'unavailable' });
   assert.deepEqual(normalizeCapturedHttpOutcome(502, 0), { status: 502, transport: 'response' });
 });
@@ -91,11 +93,33 @@ test('Mission 005 sandbox copy rejects symlinks and command shell metacharacters
   const source = await temp('source'); const destination = await temp('destination'); await writeFile(path.join(source, 'ok.txt'), 'ok'); const outside = await temp('outside'); await symlink(path.join(outside, 'secret.txt'), path.join(source, 'link.txt'));
   await assert.rejects(() => copySandboxTree(source, destination), /symlink/);
   await assert.rejects(() => executeAllowlistedCommand({ argv: ['docker', 'compose', 'ps;whoami'], cwd: source, timeoutMs: 1000, outputLimitBytes: 2000, network: 'disabled' }, destination), /metacharacters/);
+  const cleanSource = await temp('clean-source'); await writeFile(path.join(cleanSource, 'ok.txt'), 'ok'); await mkdir(path.join(cleanSource, 'nested')); await writeFile(path.join(cleanSource, 'nested', 'file.txt'), 'ok'); const linkedDestination = await temp('linked-destination'); const linkedOutside = await temp('linked-outside'); await symlink(linkedOutside, path.join(linkedDestination, 'nested')); await assert.rejects(() => copySandboxTree(cleanSource, linkedDestination), /destination escapes/);
 });
 
-test('Mission 005 allowlisted command captures stdout and exit status', async () => {
-  const dir = await temp('command'); await mkdir(dir, { recursive: true }); const command = process.platform === 'win32' ? { argv: ['cmd.exe', '/c', 'echo ok'], cwd: dir, timeoutMs: 2000, outputLimitBytes: 2000, network: 'disabled' } : { argv: ['bash', '-c', 'printf ok'], cwd: dir, timeoutMs: 2000, outputLimitBytes: 2000, network: 'disabled' };
-  if (process.platform === 'win32') await assert.rejects(() => executeAllowlistedCommand(command, dir), /allowlisted/); else { const result = await executeAllowlistedCommand(command, dir); assert.equal(result.exitCode, 0); assert.equal(result.timedOut, false); }
+test('Mission 005 rejects unsupported shell and interpreter commands', async () => {
+  const dir = await temp('command'); await assert.rejects(() => executeAllowlistedCommand({ argv: ['bash', '-c', 'printf injected'], cwd: dir, timeoutMs: 1000, outputLimitBytes: 2000, network: 'disabled' }, dir), /allowlisted/); await assert.rejects(() => executeAllowlistedCommand({ argv: ['node', 'emit.mjs'], cwd: dir, timeoutMs: 1000, outputLimitBytes: 2000, network: 'disabled' }, dir), /allowlisted/);
+});
+
+test('Mission 006 rejects shell interpreters and inline scripting', async () => {
+  const dir = await temp('command-injection');
+  await assert.rejects(() => executeAllowlistedCommand({ argv: ['bash', '-c', 'printf injected'], cwd: dir, timeoutMs: 1000, outputLimitBytes: 2000, network: 'disabled' }, dir), /allowlisted/);
+  await assert.rejects(() => executeAllowlistedCommand({ argv: ['node', '--eval', 'process.stdout.write("injected")'], cwd: dir, timeoutMs: 1000, outputLimitBytes: 2000, network: 'disabled' }, dir), /allowlisted/);
+});
+
+test('Mission 006 rejects Docker mutation flags and unknown operations', async () => {
+  const dir = await temp('docker-command-policy');
+  await assert.rejects(() => executeAllowlistedCommand({ argv: ['docker', 'run', '--privileged', '-v', 'C:/:/host', 'image'], cwd: dir, timeoutMs: 1000, outputLimitBytes: 2000, network: 'required' }, dir), /Docker operation is not allowlisted/);
+  await assert.rejects(() => executeAllowlistedCommand({ argv: ['docker', 'compose', 'down', '-v'], cwd: dir, timeoutMs: 1000, outputLimitBytes: 2000, network: 'required' }, dir), /Docker operation is not allowlisted/);
+});
+
+test('Mission 006 rejects command cwd and output outside the authorized root', async () => {
+  const rootDir = await temp('authorized-root'); const outside = await temp('outside-root'); await writeFile(path.join(rootDir, 'emit.mjs'), "process.stdout.write('ok');");
+  await assert.rejects(() => executeAllowlistedCommand({ argv: ['docker', 'version'], cwd: outside, timeoutMs: 1000, outputLimitBytes: 2000, network: 'disabled' }, rootDir, { authorizedRoot: rootDir }), /authorized root/);
+  await assert.rejects(() => executeAllowlistedCommand({ argv: ['docker', 'version'], cwd: rootDir, timeoutMs: 1000, outputLimitBytes: 2000, network: 'disabled' }, outside, { authorizedRoot: rootDir }), /authorized root/);
+});
+
+test('Mission 006 marks output overflow incomplete', () => {
+  const chunks = []; assert.deepEqual(appendOutputChunk(chunks, Buffer.from('x'.repeat(5000)), 1024), { truncated: true }); assert.equal(Buffer.concat(chunks).length, 1024); assert.deepEqual(appendOutputChunk(chunks, Buffer.from('x'), 1024), { truncated: true });
 });
 
 test('Redis diagnostics preserve classified correlation without leaking message contents', () => {

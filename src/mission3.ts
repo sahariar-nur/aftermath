@@ -96,4 +96,10 @@ export async function callProviders(prompt: string, config: ProviderConfig): Pro
   return { attempts };
 }
 
-export class AgentTrace { private seq = 0; readonly runId = randomUUID(); constructor(private readonly file: string) {} async record(kind: 'plan' | 'tool' | 'model', status: 'planned' | 'ok' | 'error', metadata: Record<string, unknown>) { const unsafe = Object.keys(metadata).find(k => /(key|secret|token|password|credential)/i.test(k)); if (unsafe) throw new Error('sensitive trace metadata is not allowed'); await mkdir(path.dirname(this.file), { recursive: true }); await appendFile(this.file, JSON.stringify({ runId: this.runId, sequence: ++this.seq, kind, planned: status === 'planned', status, timestamp: new Date().toISOString(), durationMs: 0, errorClass: status === 'error' ? String(metadata.errorClass ?? 'unknown') : undefined, metadata }) + '\n'); } }
+function containsSensitiveTraceData(value: unknown, key = '', seen = new WeakSet<object>()): boolean {
+  if (/(key|secret|token|password|credential|authorization|cookie)/i.test(key)) return true;
+  if (typeof value === 'string' && /(?:bearer\s+|(?:sk|gho|xox[baprs])-)[A-Za-z0-9._-]{8,}/i.test(value)) return true;
+  if (value && typeof value === 'object') { if (seen.has(value)) return true; seen.add(value); if (Array.isArray(value)) return value.some(item => containsSensitiveTraceData(item, '', seen)); return Object.entries(value).some(([childKey, childValue]) => containsSensitiveTraceData(childValue, childKey, seen)); }
+  return false;
+}
+export class AgentTrace { private seq = 0; readonly runId = randomUUID(); constructor(private readonly file: string) {} async record(kind: 'plan' | 'tool' | 'model', status: 'planned' | 'ok' | 'error', metadata: Record<string, unknown>) { if (containsSensitiveTraceData(metadata)) throw new Error('sensitive trace metadata is not allowed'); await mkdir(path.dirname(this.file), { recursive: true }); await appendFile(this.file, JSON.stringify({ runId: this.runId, sequence: ++this.seq, kind, planned: status === 'planned', status, timestamp: new Date().toISOString(), durationMs: 0, errorClass: status === 'error' ? String(metadata.errorClass ?? 'unknown') : undefined, metadata }) + '\n'); } }

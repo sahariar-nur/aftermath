@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, lstat, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, lstat, readdir, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import type { JsonValue } from './mission4-types.js';
@@ -58,11 +58,17 @@ function safeRelative(root: string, candidate: string): string {
   return resolved;
 }
 function assertCommand(command: CommandManifest): void {
-  if (!Array.isArray(command.argv) || !command.argv.length || !['docker', 'docker.exe', 'bash', 'bash.exe'].includes(path.basename(command.argv[0]))) throw new Error('command is not allowlisted');
+  if (!Array.isArray(command.argv) || !command.argv.length || !['docker', 'docker.exe'].includes(path.basename(command.argv[0]))) throw new Error('command is not allowlisted');
   if (!Number.isInteger(command.timeoutMs) || command.timeoutMs < 100 || command.timeoutMs > 600_000) throw new Error('invalid command timeout');
   if (!Number.isInteger(command.outputLimitBytes) || command.outputLimitBytes < 1024 || command.outputLimitBytes > 10_000_000) throw new Error('invalid output limit');
   if (command.argv.some(arg => /[\r\n;&|<>`]/.test(arg))) throw new Error('shell metacharacters are not permitted');
+  const args = command.argv.slice(1);
+  const allowedReadOnly = (args.length === 1 && args[0] === 'version') || (args.length === 2 && args[0] === 'compose' && args[1] === 'version') || (args.length === 2 && args[0] === 'compose' && args[1] === 'ps');
+  if (!allowedReadOnly) throw new Error('Docker operation is not allowlisted');
   if (command.network !== 'required' && command.network !== 'disabled') throw new Error('invalid network policy');
+}
+export function appendOutputChunk(target: Buffer[], chunk: Buffer, limit: number): { truncated: boolean } {
+  const current = target.reduce((sum, item) => sum + item.length, 0); if (current >= limit) return { truncated: chunk.length > 0 }; const remaining = limit - current; target.push(chunk.subarray(0, remaining)); return { truncated: chunk.length > remaining };
 }
 export async function writeImmutableJson(file: string, value: unknown): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
@@ -80,7 +86,7 @@ export function comparePrediction(prediction: Prediction, observation: Observati
   const reasons: string[] = [];
   if (prediction.runId !== observation.runId || prediction.phase !== observation.phase || prediction.service !== observation.service) return { schemaVersion: 1, runId: prediction.runId, predictionId: prediction.predictionId, observationId: observation.observationId, status: 'UNRESOLVED', reasons: ['prediction and observation identity mismatch'], createdAt: new Date().toISOString() };
   if (!baseline || baseline.exitCode !== 0 || baseline.runId !== prediction.runId) return { schemaVersion: 1, runId: prediction.runId, predictionId: prediction.predictionId, observationId: observation.observationId, status: 'UNRESOLVED', reasons: ['healthy baseline prerequisite is missing or failed'], createdAt: new Date().toISOString() };
-  if (observation.timedOut || observation.exitCode === null) return { schemaVersion: 1, runId: prediction.runId, predictionId: prediction.predictionId, observationId: observation.observationId, status: 'UNRESOLVED', reasons: ['observation did not complete with a determinate exit code'], createdAt: new Date().toISOString() };
+  if (observation.timedOut || observation.exitCode === null || observation.facts.outputTruncated === true || observation.facts.completed === false) return { schemaVersion: 1, runId: prediction.runId, predictionId: prediction.predictionId, observationId: observation.observationId, status: 'UNRESOLVED', reasons: ['observation is incomplete, timed out, truncated, or lacks a determinate exit code'], createdAt: new Date().toISOString() };
   const mismatches = Object.entries(prediction.expectedFacts).filter(([key, expected]) => canonicalJson(observation.facts[key]) !== canonicalJson(expected));
   if (!mismatches.length) reasons.push('all predicted facts matched observed facts');
   else reasons.push(...mismatches.map(([key]) => `expected fact did not match: ${key}`));
@@ -98,26 +104,43 @@ export function evaluateCases(cases: EvaluationCase[]): { total: number; passed:
 }
 export async function copySandboxTree(sourceRoot: string, destinationRoot: string, relative = ''): Promise<string[]> {
   const source = safeRelative(sourceRoot, relative || '.'); const destination = safeRelative(destinationRoot, relative || '.'); const entries = await readdir(source, { withFileTypes: true }); const copied: string[] = [];
+  const sourceRealRoot = await realpath(sourceRoot); const destinationRealRoot = await realpath(destinationRoot).catch(() => path.resolve(destinationRoot));
+  const ensureContained = (root: string, target: string, message: string) => { const rel = path.relative(path.resolve(root), path.resolve(target)); if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) throw new Error(message); };
   await mkdir(destination, { recursive: true });
+  const destinationReal = await realpath(destination); ensureContained(destinationRealRoot, destinationReal, 'sandbox destination escapes root through a symlink');
   for (const entry of entries) {
     if (['.git', '.env', 'node_modules'].includes(entry.name) || entry.name.endsWith('.key') || entry.name.endsWith('.pem')) continue;
     const rel = path.join(relative, entry.name); const from = safeRelative(sourceRoot, rel); const to = safeRelative(destinationRoot, rel); const info = await lstat(from);
     if (info.isSymbolicLink()) throw new Error(`sandbox source symlink is not allowed: ${rel}`);
     if (info.isDirectory()) copied.push(...await copySandboxTree(sourceRoot, destinationRoot, rel));
-    else if (info.isFile()) { await mkdir(path.dirname(to), { recursive: true }); const content = await readFile(from); await writeFile(to, content, { flag: 'wx' }); copied.push(rel.replaceAll(path.sep, '/')); }
+    else if (info.isFile()) { const fromReal = await realpath(from); ensureContained(sourceRealRoot, fromReal, 'sandbox source escapes root through a path race'); await mkdir(path.dirname(to), { recursive: true }); const parentReal = await realpath(path.dirname(to)); ensureContained(destinationRealRoot, parentReal, 'sandbox destination escapes root through a symlink'); const content = await readFile(fromReal); await writeFile(to, content, { flag: 'wx' }); copied.push(rel.replaceAll(path.sep, '/')); }
   }
   return copied;
 }
-export async function executeAllowlistedCommand(command: CommandManifest, outputDir: string, context: { runId?: string; phase?: Phase; service?: string } = {}): Promise<Observation> {
-  assertCommand(command); await mkdir(outputDir, { recursive: true }); const startedAt = new Date().toISOString(); const stdout: Buffer[] = []; const stderr: Buffer[] = []; let timedOut = false;
-  const child = spawn(command.argv[0], command.argv.slice(1), { cwd: command.cwd, shell: false, windowsHide: true, env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } });
-  const timer = setTimeout(() => { timedOut = true; child.kill('SIGTERM'); setTimeout(() => child.kill('SIGKILL'), 2000).unref(); }, command.timeoutMs);
-  child.stdout.on('data', chunk => { if (Buffer.concat(stdout).length < command.outputLimitBytes) stdout.push(Buffer.from(chunk).subarray(0, command.outputLimitBytes - Buffer.concat(stdout).length)); });
-  child.stderr.on('data', chunk => { if (Buffer.concat(stderr).length < command.outputLimitBytes) stderr.push(Buffer.from(chunk).subarray(0, command.outputLimitBytes - Buffer.concat(stderr).length)); });
+export async function executeAllowlistedCommand(command: CommandManifest, outputDir: string, context: { runId?: string; phase?: Phase; service?: string; authorizedRoot?: string } = {}): Promise<Observation> {
+  assertCommand(command);
+  const authorizedRoot = path.resolve(context.authorizedRoot ?? process.cwd());
+  const inside = (candidate: string) => { const relative = path.relative(authorizedRoot, candidate); return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)); };
+  const cwdReal = await realpath(command.cwd);
+  if (!inside(cwdReal) || !inside(path.resolve(outputDir))) throw new Error('command paths must remain inside the authorized root');
+  await mkdir(outputDir, { recursive: true });
+  if (!inside(await realpath(outputDir))) throw new Error('command output path escapes the authorized root');
+  const startedAt = new Date().toISOString(); const stdout: Buffer[] = []; const stderr: Buffer[] = []; let timedOut = false; let stdoutTruncated = false; let stderrTruncated = false;
+  const child = spawn(command.argv[0], command.argv.slice(1), { cwd: command.cwd, shell: false, windowsHide: true, detached: process.platform !== 'win32', env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } });
+  const terminateTree = async (signal: 'SIGTERM' | 'SIGKILL') => {
+    if (!child.pid) return;
+    if (process.platform === 'win32') {
+      await new Promise<void>(resolve => { const killer = spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }); killer.once('close', () => resolve()); killer.once('error', () => resolve()); });
+    } else { try { process.kill(-child.pid, signal); } catch { try { child.kill(signal); } catch { /* already exited */ } } }
+  };
+  const timer = setTimeout(() => { timedOut = true; void terminateTree('SIGTERM').then(() => setTimeout(() => { void terminateTree('SIGKILL'); }, 2000).unref()); }, command.timeoutMs);
+  const capture = (target: Buffer[], chunk: Buffer, truncated: 'stdout' | 'stderr') => { const result = appendOutputChunk(target, chunk, command.outputLimitBytes); if (result.truncated) { if (truncated === 'stdout') stdoutTruncated = true; else stderrTruncated = true; } };
+  child.stdout.on('data', chunk => capture(stdout, Buffer.from(chunk), 'stdout'));
+  child.stderr.on('data', chunk => capture(stderr, Buffer.from(chunk), 'stderr'));
   const exit = await new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(resolve => child.on('close', (code, signal) => resolve({ code, signal })));
-  clearTimeout(timer); const stdoutPath = path.join(outputDir, 'stdout.txt'); const stderrPath = path.join(outputDir, 'stderr.txt'); await writeFile(stdoutPath, Buffer.concat(stdout)); await writeFile(stderrPath, Buffer.concat(stderr));
-  const facts: Record<string, Json> = { completed: !timedOut, exitCode: exit.code, timedOut, stdoutHash: sha256(Buffer.concat(stdout)), stderrHash: sha256(Buffer.concat(stderr)) };
-  const result: Observation = { schemaVersion: 1, observationId: randomUUID(), runId: context.runId ?? path.basename(path.dirname(outputDir)), phase: context.phase ?? 'baseline', service: context.service ?? 'sandbox', command, startedAt, endedAt: new Date().toISOString(), exitCode: exit.code, signal: exit.signal, timedOut, stdoutHash: sha256(Buffer.concat(stdout)), stderrHash: sha256(Buffer.concat(stderr)), stdoutPath, stderrPath, facts, artifactHashes: { stdout: sha256(Buffer.concat(stdout)), stderr: sha256(Buffer.concat(stderr)) } };
+  clearTimeout(timer); const stdoutBytes = Buffer.concat(stdout); const stderrBytes = Buffer.concat(stderr); const stdoutPath = path.join(outputDir, 'stdout.txt'); const stderrPath = path.join(outputDir, 'stderr.txt'); await writeFile(stdoutPath, stdoutBytes); await writeFile(stderrPath, stderrBytes);
+  const outputTruncated = stdoutTruncated || stderrTruncated; const facts: Record<string, Json> = { completed: !timedOut && !outputTruncated, exitCode: exit.code, timedOut, outputTruncated, stdoutTruncated, stderrTruncated, stdoutHash: sha256(stdoutBytes), stderrHash: sha256(stderrBytes) };
+  const result: Observation = { schemaVersion: 1, observationId: randomUUID(), runId: context.runId ?? path.basename(path.dirname(outputDir)), phase: context.phase ?? 'baseline', service: context.service ?? 'sandbox', command, startedAt, endedAt: new Date().toISOString(), exitCode: exit.code, signal: exit.signal, timedOut, stdoutHash: sha256(stdoutBytes), stderrHash: sha256(stderrBytes), stdoutPath, stderrPath, facts, artifactHashes: { stdout: sha256(stdoutBytes), stderr: sha256(stderrBytes) } };
   await writeImmutableJson(path.join(outputDir, 'result.json'), result); return result;
 }
 

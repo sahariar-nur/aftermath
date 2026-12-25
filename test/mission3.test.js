@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ReadOnlyTools, makePlan, parseAndValidateResponse, MemoryStore, callProviders, AgentTrace } from '../dist/mission3.js';
+import { TraceWriter } from '../dist/trace.js';
 
 const graph = { snapshotId: 'sha256:snapshot', root: 'D:/repo', nodes: [{ id: 'service:redis', type: 'service', file: 'compose.yml', lineStart: 2, lineEnd: 2, hash: 'sha256:n' }], edges: [{ from: 'service:web', to: 'service:redis', relation: 'depends_on', impact: 'unknown', confidence: 'observed', evidence: { path: 'compose.yml', lineStart: 2, lineEnd: 3, kind: 'depends_on', relation: 'web->redis', snippetHash: 'sha256:s', sourceHash: 'sha256:f', snippetRedacted: 'redis', confidence: 'observed', extractorVersion: '0.3.0' } }], warnings: [] };
 
@@ -52,5 +53,11 @@ test('operational trace records actual sequence and status without secrets', asy
   const dir = await mkdtemp(path.join(process.cwd(), 'test-tmp', 'm3-trace-')); const trace = new AgentTrace(path.join(dir, 'trace.jsonl'));
   await trace.record('plan', 'planned', { tool: 'graph' }); await trace.record('tool', 'ok', { evidenceIds: ['ev_valid'] });
   const lines = (await readFile(path.join(dir, 'trace.jsonl'), 'utf8')).trim().split('\n').map(JSON.parse); assert.equal(lines[0].sequence, 1); assert.equal(lines[1].status, 'ok'); assert.equal(JSON.stringify(lines).includes('API_KEY'), false);
-  assert.equal(lines[0].planned, true); await assert.rejects(() => trace.record('model', 'ok', { apiKey: 'secret' }), /sensitive/);
+  assert.equal(lines[0].planned, true); await assert.rejects(() => trace.record('model', 'ok', { apiKey: 'secret' }), /sensitive/); await assert.rejects(() => trace.record('model', 'ok', { response: { headers: { authorization: 'Bearer abcdefghijkl' } } }), /sensitive/); await assert.rejects(() => trace.record('model', 'ok', { items: [{ nested: { password: 'secret' } }] }), /sensitive/);
+});
+
+test('trace writer rejects nested sensitive attributes before persistence', async () => {
+  const dir = await mkdtemp(path.join(process.cwd(), 'test-tmp', 'm3-trace-writer-')); const writer = new TraceWriter(path.join(dir, 'trace.jsonl'));
+  await assert.rejects(() => writer.start('request', { http: { headers: { authorization: 'Bearer hidden-secret-value' } } }), /sensitive trace attributes/);
+  await assert.rejects(() => writer.end('span', 'request', 'ok', { nested: [{ token: 'hidden-secret-value' }] }), /sensitive trace attributes/);
 });

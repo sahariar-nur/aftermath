@@ -262,3 +262,12 @@ Mission 005 is **COMPLETE AGAINST THE ORIGINAL APPROVED CONTRACT — PASS**. The
 The trace remains under `aftermath-mission-002`. `aftermath-mission-005` attribution is a later enhancement introduced after the original contract. Two documented PUT reassignment attempts returned HTTP 404, PATCH was not attempted under the consumed manifest, and the sanitized support report is prepared but unsent. This limitation is recorded separately and does not invalidate the original contract PASS.
 
 Evidence index: `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/`, `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/supplementary/restart-reconciliation.json`, `evidence/mission5/contract-reconciliation-2026-12-25.json`, `evidence/mission5/futureagi-support-report-2026-12-25.md`, and the recovered certificate and verification artifacts under `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/certificates/`.
+
+### Mission 006 preparation — security and reliability hardening
+
+- Mission 006 is active under the latest user directive; Mission 005 remains closed and unchanged.
+- Confirmed and fixed arbitrary shell execution through the former `bash -c` command allowlist. Added shell/interpreter rejection, authorized-root checks, output overflow markers, process-tree termination, source/destination realpath containment, and recursive trace secret rejection.
+- Added `README.md`, `scripts/mission6-preflight.mjs`, `scripts/mission6-compose-audit.mjs`, and `docs/TROUBLESHOOTING.md`.
+- The pinned independent Compose fixture is `fixtures/docker-multi-container-demo` at MIT commit `58527d51b06e089e398b3a131b097d66f864f9af`.
+- Local Docker is unavailable and the authorized Codespace is Shutdown. No external operation was performed.
+- `npm test` passes 39/39. Real second-project execution, three consecutive demos, fresh clone, Codespace startup/shutdown, and push remain approval-gated.

@@ -241,3 +241,16 @@
 - **Disposition:** Mission 005 is **PASS against the original approved contract**. The model `MISSED` result remains disclosed. The trace's legacy project attribution is preserved as historical truth.
 - **Later enhancement:** Canonical project reassignment to `aftermath-mission-005` remains **DEFERRED / EXTERNAL LIMITATION** after two documented PUT 404 responses. PATCH was not attempted because it was outside the consumed manifest. The support report is prepared but unsent; no provider limitation is asserted without confirmation.
 - **Checks:** `npm test` 34/34, Mission 005 preflight PASS with no external operations, secret scan with no credential matches, and `git diff --check` PASS.
+
+### M006-001 — command, path, output, and trace security hardening
+
+- **Finding:** `executeAllowlistedCommand` accepted `bash -c`, enabling arbitrary shell execution; output caps silently truncated evidence; sandbox copy had source/destination path races; nested trace metadata could leak authorization headers and tokens.
+- **Fix:** removed shell interpreters from the allowlist, rejected inline scripting, enforced authorized-root realpath checks, added process-tree timeout termination, recorded output truncation and incomplete evidence, checked source and destination realpaths, and rejected sensitive metadata recursively in AgentTrace and TraceWriter.
+- **Regression tests:** shell rejection, command-root containment, destination symlink escape, output overflow, and nested sensitive metadata are covered in `test/mission5.test.js` and `test/mission3.test.js`.
+- **Verification:** `npm test` passed 39/39; no external operation was performed.
+
+### M006-002 — reproducibility and preflight foundation
+
+- Added the clean setup README, read-only Mission 006 preflight, second-project identity audit, and troubleshooting guide.
+- The independent MIT Compose fixture is pinned to `58527d51b06e089e398b3a131b097d66f864f9af`; its fixed ports and Docker socket mount require an isolated approved override.
+- Local Docker is unavailable; the real Compose run and Codespace work remain explicitly approval-gated.

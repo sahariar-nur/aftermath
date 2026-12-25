@@ -109,7 +109,7 @@ if (resolvedRun.mode === 'malformed') { console.error(JSON.stringify({ status: '
 if (resolvedRun.mode === 'blocked-existing') { console.error(JSON.stringify({ status: 'BLOCKED_EXISTING_SESSION_STATE', runId: resolvedRun.runId, reason: 'unrecognized persisted Mission 005 session state; fail closed' })); process.exit(2); }
 const runId = resolvedRun.runId;
 const out = path.join(root, 'evidence', 'mission5', 'gate', runId);
-const execGh = (args, options = {}) => execFile(gh, args, { cwd: root, maxBuffer: 20 * 1024 * 1024, ...options });
+const execGh = (args, options = {}) => execFile(gh, args, { cwd: root, maxBuffer: 20 * 1024 * 1024, timeout: 20 * 60 * 1000, killSignal: 'SIGTERM', ...options });
 const save = async (file, value) => { await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, typeof value === 'string' ? value : JSON.stringify(value, null, 2), { mode: 0o600 }); };
 const ask = async text => { const rl = readline.createInterface({ input, output }); try { return await rl.question(text); } finally { rl.close(); } };
 const remote = script => execGh(['codespace', 'ssh', '-c', codespace, '--', script]);
@@ -128,7 +128,8 @@ const transfer = async (archive, name) => {
   await new Promise((resolve, reject) => {
     const child = spawn(gh, ['codespace', 'ssh', '-c', codespace, '--', 'cat > ' + target], { cwd: root, stdio: ['pipe', 'pipe', 'pipe'] });
     let stderr = ''; child.stderr.on('data', chunk => { stderr += chunk.toString(); });
-    child.on('error', reject); child.on('close', code => code === 0 ? resolve() : reject(new Error('tar transfer failed: ' + stderr)));
+    const timer = setTimeout(() => { try { child.kill('SIGTERM'); } catch {} reject(new Error('tar transfer timed out')); }, 10 * 60 * 1000);
+    child.on('error', error => { clearTimeout(timer); reject(error); }); child.on('close', code => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error('tar transfer failed: ' + stderr)); });
     child.stdin.end(data);
   });
 };
@@ -137,12 +138,14 @@ const runRemoteFixture = async (archiveName, phase, stopRedis, projectName) => {
   const httpPolicy = phaseHttpSuccessPolicy(stopRedis);
   const requireHttpSuccess = httpPolicy.postRedisRequired ? '1' : '0';
   const startedAt = new Date().toISOString();
+  await save(path.join(out, 'checkpoints', phase + '.started.json'), { runId, phase, projectName, startedAt, status: 'STARTED' });
   const script = [
     'set +e',
     'rm -rf ' + remoteRoot,
     'mkdir -p ' + remoteRoot,
     'tar -xzf /tmp/aftermath-m5-' + runId + '/' + archiveName + ' -C ' + remoteRoot,
     'cd ' + remoteRoot,
+    'trap \'docker compose -p ' + projectName + ' down -v >down-on-exit.log 2>&1 || true\' EXIT',
     stopRedis
       ? 'docker compose -p ' + projectName + ' up -d --build >up.log 2>&1; up=$?'
       : 'docker compose -p ' + projectName + ' up -d --build redis >redis-up.log 2>&1; redisup=$?; redisready=1; for attempt in $(seq 1 20); do if docker compose -p ' + projectName + ' exec -T redis redis-cli ping 2>/dev/null | grep -q PONG; then redisready=0; break; fi; sleep 1; done; docker compose -p ' + projectName + ' up -d --build web1 web2 >web-up.log 2>&1; webup=$?; web1ready=1; web2ready=1; for attempt in $(seq 1 20); do if curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:81/; then web1ready=0; fi; if curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:82/; then web2ready=0; fi; if [ "$web1ready" -eq 0 ] && [ "$web2ready" -eq 0 ]; then break; fi; sleep 1; done; docker compose -p ' + projectName + ' up -d nginx >nginx-up.log 2>&1; nginxup=$?; cat redis-up.log web-up.log nginx-up.log >up.log; up=0; for code in $redisup $redisready $webup $web1ready $web2ready $nginxup; do [ "$code" -eq 0 ] || up=1; done',
@@ -167,13 +170,16 @@ const runRemoteFixture = async (archiveName, phase, stopRedis, projectName) => {
     'echo ---DOWN; cat down.log 2>/dev/null',
     'exit $overall'
   ].join('\n');
-  const result = await remote(script);
+  let result;
+  try { result = await remote(script); } catch (error) { await save(path.join(out, 'checkpoints', phase + '.failed.json'), { runId, phase, endedAt: new Date().toISOString(), status: 'FAILED', errorClass: error?.name || 'Error', errorCode: error?.code || null, message: String(error?.message || error).slice(0, 500) }); throw error; }
   const endedAt = new Date().toISOString();
   const parsedExit = String(result.stdout ?? '').match(/overall=(\d+)/)?.[1];
   // execFile resolves only after the SSH process exits successfully; it does not
   // expose a `code` property on the resolved value. A resolved result therefore
   // records transport success explicitly instead of turning `undefined` into 1.
-  return { schemaVersion: 2, phase, stopRedis, remoteRoot, projectName, command: script, startedAt, endedAt, exitCode: parsedExit === undefined ? 1 : Number(parsedExit), sshExitCode: 0, stdout: result.stdout, stderr: result.stderr, stdoutHash: sha256(Buffer.from(result.stdout ?? '', 'utf8')), stderrHash: sha256(Buffer.from(result.stderr ?? '', 'utf8')), rawEncoding: 'utf8-bytes-of-ssh-capture', restartCountsCaptured: result.stdout?.includes('---PRE_RESTARTS') && result.stdout?.includes('---POST_RESTARTS') };
+  const record = { schemaVersion: 2, phase, stopRedis, remoteRoot, projectName, command: script, startedAt, endedAt, exitCode: parsedExit === undefined ? 1 : Number(parsedExit), sshExitCode: 0, stdout: result.stdout, stderr: result.stderr, stdoutHash: sha256(Buffer.from(result.stdout ?? '', 'utf8')), stderrHash: sha256(Buffer.from(result.stderr ?? '', 'utf8')), rawEncoding: 'utf8-bytes-of-ssh-capture', restartCountsCaptured: result.stdout?.includes('---PRE_RESTARTS') && result.stdout?.includes('---POST_RESTARTS') };
+  await save(path.join(out, 'checkpoints', phase + '.completed.json'), { runId, phase, endedAt, status: record.exitCode === 0 ? 'COMPLETED' : 'FAILED', exitCode: record.exitCode, stdoutHash: record.stdoutHash, stderrHash: record.stderrHash });
+  return record;
 };
 const traceReceipt = async (traceId, env, projectId = null) => {
   const baseUrl = env.FI_BASE_URL || 'https://api.futureagi.com';
@@ -256,7 +262,7 @@ const rootResult = await tracer.startActiveSpan('aftermath.mission5.root', async
   await writeImmutableJson(path.join(out, 'prediction.json'), prediction);
   const client = new OpenAI({ apiKey: providerKey, baseURL });
   const modelEvidence = String(toolResults.evidence?.output?.snippetRedacted ?? '').slice(0, 1200);
-  const modelResult = await tracer.startActiveSpan('mission5.model.prediction', async span => { const modelStartedAt = new Date().toISOString(); const response = await client.chat.completions.create({ model, messages: [{ role: 'user', content: 'Run ' + runId + ': this prediction targets the proposed isolated copy after Redis is stopped. The proposed change only adds diagnostic Redis error handling; it does not synthesize an HTTP response. Use only this retrieved source evidence:\n' + modelEvidence + '\nReply with exactly one sentence under 20 words containing exactly one token: NO_HTTP_RESPONSE if no HTTP response is expected, or an HTTP status code if a response is expected. Do not include reasoning or alternatives.' }], max_tokens: 1024 }); const text = extractConciseModelText(response); const modelEndedAt = new Date().toISOString(); span.setAttribute('provider', provider); span.setAttribute('model', response.model || model); span.setAttribute('run_id', runId); span.end(); return { status: 'PASS', provider, model: response.model || model, responseId: response.id, finishReason: response.choices?.[0]?.finish_reason || null, text, startedAt: modelStartedAt, endedAt: modelEndedAt }; });
+  const modelResult = await tracer.startActiveSpan('mission5.model.prediction', async span => { const modelStartedAt = new Date().toISOString(); const response = await client.chat.completions.create({ model, messages: [{ role: 'user', content: 'Run ' + runId + ': this prediction targets the proposed isolated copy after Redis is stopped. The proposed change only adds diagnostic Redis error handling; it does not synthesize an HTTP response. Use only this retrieved source evidence:\n' + modelEvidence + '\nReply with exactly one sentence under 20 words containing exactly one token: NO_HTTP_RESPONSE if the evidence supports a transport failure, an HTTP status code if the evidence supports a completed response, or UNRESOLVED when source evidence cannot determine transport completion. Do not include reasoning or alternatives.' }], max_tokens: 1024 }); const text = extractConciseModelText(response); const modelEndedAt = new Date().toISOString(); span.setAttribute('provider', provider); span.setAttribute('model', response.model || model); span.setAttribute('run_id', runId); span.end(); return { status: 'PASS', provider, model: response.model || model, responseId: response.id, finishReason: response.choices?.[0]?.finish_reason || null, text, startedAt: modelStartedAt, endedAt: modelEndedAt }; });
   await save(path.join(out, 'model-prediction.json'), { runId, ...modelResult });
   const base = localSandboxBase;
   const original = await copyVariant(base, 'original', null);
