@@ -48,6 +48,8 @@ async function resolveRun() {
       if (/^[0-9a-f-]{36}$/i.test(entry.name)) candidates.push({ runId: entry.name, pending: { repositoryCommit: null }, summaryExists: false, malformed: true });
     }
   }
+  const malformed = candidates.find(item => item.malformed);
+  if (malformed) return { runId: malformed.runId, mode: 'malformed' };
   candidates.sort((a, b) => Date.parse(b.pending?.plan?.createdAt || 0) - Date.parse(a.pending?.plan?.createdAt || 0));
   const latest = candidates[0];
   if (!latest) return { runId: randomUUID(), mode: 'new' };
@@ -269,12 +271,12 @@ const rootResult = await tracer.startActiveSpan('aftermath.mission5.root', async
   await save(path.join(out, 'proposed-change', 'observation.json'), proposedObservation);
   await save(path.join(out, 'safe-alternative', 'observation.json'), alternativeObservation);
   const comparison = comparePrediction(prediction, proposedObservation, baselineObservation);
-  const modelComparison = compareModelHttpPrediction(modelResult.text, proposedObservation.facts.httpStatusAfterRedisStop); 
+  const modelComparison = compareModelHttpPrediction(modelResult.text, baselineObservation.facts.httpStatusAfterRedisStop);
   await save(path.join(out, 'comparison.json'), { schemaVersion: 1, runId, predictionId: prediction.predictionId, observationId: proposedObservation.observationId, comparison, modelComparison, evidence: ['prediction.json', 'baseline/observation.json', 'proposed-change/observation.json'] });
   const evaluationReport = await runMission5Evaluations({ runId, out: path.join(out, 'evaluations') });
   const traceVerified = hasRetrievedFutureTrace(receipt);
   const cleanupVerified = [baseline, proposedResult, alternative].every(item => /down=0/.test(String(item.stdout ?? '')));
-  const certificateReady = traceVerified && evaluationReport.blocked === 0 && evaluationReport.failed === 0 && comparison.status === 'CONFIRMED' && cleanupVerified && Boolean(env.MISSION5_CERTIFICATE_KEY);
+  const certificateReady = traceVerified && evaluationReport.blocked === 0 && evaluationReport.failed === 0 && comparison.status === 'CONFIRMED' && modelComparison.status === 'CONFIRMED' && cleanupVerified && Boolean(env.MISSION5_CERTIFICATE_KEY);
   if (certificateReady) {
     const evidenceFiles = ['fixture-provenance.json', 'plan.json', 'model-prediction.json', 'prediction.json', 'archive-hashes.json', 'comparison.json', 'future-agi/receipt.json', 'evaluations/evaluation-results.json', 'baseline/remote-output.json', 'baseline/observation.json', 'proposed-change/remote-output.json', 'proposed-change/observation.json', 'safe-alternative/remote-output.json', 'safe-alternative/observation.json', 'approval/approval-metadata.json'];
     const actualEvidenceManifestHash = await hashEvidenceFiles(out, evidenceFiles);
@@ -289,5 +291,5 @@ const rootResult = await tracer.startActiveSpan('aftermath.mission5.root', async
 });
 await save(path.join(out, 'run-summary.json'), rootResult);
 const finalStatus = rootResult.traceVerified && rootResult.evaluationReport?.blocked === 0 && rootResult.evaluationReport?.failed === 0 && rootResult.comparison?.status === 'CONFIRMED' && rootResult.cleanupVerified ? 'PASS' : 'BLOCKED';
-console.log(JSON.stringify({ status: finalStatus, runId, evidence: out, traceId: rootResult.traceId, model: rootResult.modelResult.model, comparison: rootResult.comparison?.status, traceVerified: rootResult.traceVerified, evaluations: { passed: rootResult.evaluationReport?.passed, failed: rootResult.evaluationReport?.failed, blocked: rootResult.evaluationReport?.blocked } }, null, 2));
+console.log(JSON.stringify({ status: finalStatus, runId, evidence: out, traceId: rootResult.traceId, model: rootResult.modelResult.model, comparison: rootResult.comparison?.status, modelComparison: rootResult.modelComparison?.status, traceVerified: rootResult.traceVerified, evaluations: { passed: rootResult.evaluationReport?.passed, failed: rootResult.evaluationReport?.failed, blocked: rootResult.evaluationReport?.blocked } }, null, 2));
 if (finalStatus !== 'PASS') process.exitCode = 2;

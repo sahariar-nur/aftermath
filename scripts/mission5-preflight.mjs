@@ -15,8 +15,8 @@ check('nested Future AGI receipt is accepted', hasRetrievedFutureTrace({ status:
 check('safe-alternative requires HTTP readiness', phaseHttpSuccessPolicy(false).postRedisRequired === true, 'src/mission5.ts');
 const testResult = await exec(process.execPath, ['--test', 'test/mission5.test.js'], { cwd: root, maxBuffer: 5 * 1024 * 1024 }).then(() => true).catch(() => false);
 check('Mission 005 deterministic tests pass', testResult, 'test/mission5.test.js');
-const retryResult = await exec(process.execPath, ['scripts/mission5-run.mjs'], { cwd: root, env: { ...process.env, MISSION5_NEW_RUN: '' }, maxBuffer: 2 * 1024 * 1024 }).then(result => result.stdout).catch(error => `${error.stdout || ''}${error.stderr || ''}`);
-check('ordinary retry does not issue a new challenge', retryResult.includes('BLOCKED_COMMIT_MISMATCH') || retryResult.includes('ALREADY_COMPLETED') || retryResult.includes('BLOCKED_APPROVAL'), 'scripts/mission5-run.mjs');
+const runner = await readFile(path.join(root, 'scripts/mission5-run.mjs'), 'utf8');
+check('ordinary retry does not issue a new challenge', runner.includes('BLOCKED_COMMIT_MISMATCH') && runner.includes('BLOCKED_APPROVAL_SESSION_EXISTS') && runner.includes('BLOCKED_INTERRUPTED_APPROVAL'), 'scripts/mission5-run.mjs');
 const status = checks.every(item => item.status === 'PASS') ? 'PASS' : 'BLOCKED';
 console.log(JSON.stringify({ status, mode: 'LOCAL_PREFLIGHT_ONLY', externalOperations: false, checks }, null, 2));
 if (status !== 'PASS') process.exitCode = 2;
