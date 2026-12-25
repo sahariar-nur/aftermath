@@ -184,6 +184,12 @@
 - **Conflicting evidence:** the prior response asserted only `healthy` while the context also said `stopped`, producing a genuine score of `0.5`. The corrected response explicitly reports both observations and unresolved state; a diagnostic hosted call scored `1.0`. The acceptance threshold remains `0.75` for this score-based scenario.
 - **Regression coverage:** transport normalization, no-response comparison, API validation classification, scenario thresholds, and hosted-error diagnostics are covered by Mission 005 tests. Local deterministic rehearsal returned six passed scenarios, zero failed, zero blocked, and `hostedOnly:true`.
 - **Historical evidence:** run `a5a1e585-d6f8-4589-bb63-86e58cfd185a` remains immutable and is not rewritten or relabeled.
+### M005-012 — committed final-failure correction
+
+- Commit `c2c3af52e64417ea563ad2454825733bdf2b8b46` contains the transport-aware comparator, v3 evaluator inputs, fail-closed score validation, model evidence prompt, and regression coverage.
+- Verification after commit: `npm test` 33/33 passed; `npm run mission5:preflight` passed with `externalOperations:false`; secret scan passed. No approval session or external mutation is active.
+- Fresh hosted v3 evidence remains required and must be produced only by one newly approved Mission 005 execution.
+
 ### M005-011 — timestamp reconciliation
 
 - Approval consumption `2026-12-25T14:07:46.139Z` converts to `2026-12-25 20:07:46.139` in Asia/Dhaka (UTC+06:00).

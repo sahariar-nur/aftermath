@@ -207,7 +207,7 @@ The earlier Mission 002 sections are chronological history. The following is the
 
 - [x] Diagnosed the first frozen-launch preapproval stop: Groq reasoning output was empty/truncated at 128 tokens; the runner failed closed before issuing a challenge.
 - [x] Increased the bounded model completion budget to 512 tokens while preserving concise numeric-status parsing and fail-closed validation.
-- [ ] New commit and final preflight after this correction are pending; no approval session or external mutation is active.
+- [x] Final failure correction committed as `c2c3af52e64417ea563ad2454825733bdf2b8b46`; `npm test` passed 33/33 and `npm run mission5:preflight` passed with external operations disabled. No approval session or external mutation is active; fresh hosted v3 evidence remains required.
 ### Mission 005 final failure remediation
 
 - [x] Preserved the original `HTTP 503` versus `HTTP 000` missed result and corrected transport-level outcome semantics.
