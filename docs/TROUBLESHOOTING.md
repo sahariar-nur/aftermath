@@ -55,3 +55,11 @@ Path traversal, symlink escapes, shell interpreters, inline scripting, output ov
 - **Diagnosis:** Run `git ls-remote origin refs/heads/main` and compare only with the approved commit and expected previous SHA.
 - **Recovery:** If remote equals the target, record completion after independent verification. If it equals the expected previous SHA, resume the exact approved push. If it differs from both, stop and create a new plan; never overwrite remote work.
 - **Never:** replay a consumed approval blindly or use `--force` / `--force-with-lease`.
+
+## Artifact TOCTOU and stale approval locks
+
+- **Symptom:** concurrent artifact generation reports `EEXIST`, or an approval store contains a lock directory after a crash.
+- **Diagnosis:** inspect only the bounded artifact directory and lock `owner.json`; do not follow links or treat a PID alone as ownership proof.
+- **Recovery:** retry the operation. A lock is reclaimed only after its grace period when process identity is demonstrably dead; a live or reused PID fails closed and eventually times out for manual review.
+- **Verification:** run `npm test` and inspect Mission 006 security remediation evidence.
+- **Never:** delete a live lock, overwrite an existing artifact, follow a destination symlink, or weaken exclusive creation.

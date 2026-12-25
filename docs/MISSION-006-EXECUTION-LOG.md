@@ -58,3 +58,25 @@ This section supersedes the earlier preparation statuses in the initial table.
 - Second fixture runtime and three consecutive deterministic runs: PASS; see `artifacts/mission-006/demos/three-run-summary.json` and raw output. The deterministic predictor is not represented as a hosted LLM evaluation.
 - Codespace `literate-space-pancake-4qrxr74wxwq5hqrr9` was used, cleaned, stopped, and independently verified `Shutdown`; see `artifacts/mission-006/codespace-lifecycle.json`.
 - Remaining known limitations: 12 moderate and 2 high npm advisories in the clean-clone audit, no new hosted LLM prediction, and the Agent A disclosed TOCTOU/PID-only lock limitations in the existing general-purpose code. These are recorded as PARTIAL rather than hidden.
+
+## Final remediation reconciliation — 2026-12-25
+
+The preparation rows above are historical snapshots. This table is the authoritative current status after remediation; it supersedes earlier labels without deleting their evidence.
+
+| Workstream | Status | Evidence | Reviewer state |
+|---|---|---|---|
+| Output and sandbox TOCTOU | COMPLETE pending final review | `src/mission5.ts`; `test/mission5.test.js`; `artifacts/mission-006/security-remediation.md` | Independent review pending |
+| Approval lock recovery and PID reuse | COMPLETE pending final review | `src/mission4.ts`; `test/mission4.test.js`; `artifacts/mission-006/security-remediation.md` | Independent review pending |
+| Dependencies | PARTIAL, mitigated | `artifacts/mission-006/dependency-review.md`; `artifacts/mission-006/pnpm-audit-post-override.json` | One high Zod advisory remains; no compatible fix |
+| Genuine hosted evaluation | COMPLETE | `artifacts/mission-006/hosted-eval/m6-hosted-20261225192319-dd822f5b/evaluation.json` | Independent review pending |
+
+Current checkpoint: working tree contains the remediation source, tests, and lock changes plus pre-existing ignored Mission 005 evidence. Remote remains `9b98abb65296dc18fe9546b2f61c5c52b6523cfb` until the verified remediation commit is pushed through typed push-only approval.
+
+### Verification record — 2026-12-25
+
+- `npm test`: 50/50 PASS (build included).
+- `pnpm install --frozen-lockfile --ignore-scripts`: PASS; lockfile current. Default install also recorded `ERR_PNPM_IGNORED_BUILDS` for the existing esbuild policy and a missing optional Future AGI CLI bin; no source failure.
+- `pnpm audit --json`: one high Zod advisory remains; zero moderate after the OpenTelemetry override. Raw output: `artifacts/mission-006/pnpm-audit-final.json`.
+- `git diff --check`: PASS.
+
+Independent review caveat: the current Node filesystem API hardens final-component races with exclusive no-follow creation and verifies parent identity, but cannot make a multi-component parent-path check atomic on every Windows filesystem. The residual parent replacement race is disclosed as PARTIAL; no unsupported PASS claim is made.

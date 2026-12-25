@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@opentelemetry/core': '>=2.8.0'
+
 importers:
 
   .:
@@ -259,12 +262,6 @@ packages:
 
   '@opentelemetry/context-async-hooks@2.12.2':
     resolution: {integrity: sha512-s0EC7I033EQTJVA3j0ZWZ7vTBMSsW0DR6XTjqg8+n85nKJ2FaIfQ8kJfL/D15NiHmJrc4EXck32mb/XW75SpXw==}
-    engines: {node: ^18.19.0 || >=20.6.0}
-    peerDependencies:
-      '@opentelemetry/api': '>=1.0.0 <1.10.0'
-
-  '@opentelemetry/core@2.0.1':
-    resolution: {integrity: sha512-MaZk9SJIDgo1peKevlbhP6+IwIiNPNmswNL4AF0WaQJLbHXjr9SrZMgS12+iqr9ToV4ZVosCcc0f8Rg67LXjxw==}
     engines: {node: ^18.19.0 || >=20.6.0}
     peerDependencies:
       '@opentelemetry/api': '>=1.0.0 <1.10.0'
@@ -1058,11 +1055,6 @@ snapshots:
     dependencies:
       '@opentelemetry/api': 1.10.0
 
-  '@opentelemetry/core@2.0.1(@opentelemetry/api@1.10.0)':
-    dependencies:
-      '@opentelemetry/api': 1.10.0
-      '@opentelemetry/semantic-conventions': 1.45.0
-
   '@opentelemetry/core@2.12.0(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
@@ -1077,7 +1069,7 @@ snapshots:
     dependencies:
       '@grpc/grpc-js': 1.14.7
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 2.0.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 2.12.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/otlp-exporter-base': 0.202.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/otlp-grpc-exporter-base': 0.202.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/otlp-transformer': 0.202.0(@opentelemetry/api@1.10.0)
@@ -1087,7 +1079,7 @@ snapshots:
   '@opentelemetry/exporter-trace-otlp-http@0.202.0(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 2.0.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 2.12.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/otlp-exporter-base': 0.202.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/otlp-transformer': 0.202.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/resources': 2.0.1(@opentelemetry/api@1.10.0)
@@ -1105,14 +1097,14 @@ snapshots:
   '@opentelemetry/otlp-exporter-base@0.202.0(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 2.0.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 2.12.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/otlp-transformer': 0.202.0(@opentelemetry/api@1.10.0)
 
   '@opentelemetry/otlp-grpc-exporter-base@0.202.0(@opentelemetry/api@1.10.0)':
     dependencies:
       '@grpc/grpc-js': 1.14.7
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 2.0.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 2.12.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/otlp-exporter-base': 0.202.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/otlp-transformer': 0.202.0(@opentelemetry/api@1.10.0)
 
@@ -1120,7 +1112,7 @@ snapshots:
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/api-logs': 0.202.0
-      '@opentelemetry/core': 2.0.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 2.12.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/resources': 2.0.1(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-logs': 0.202.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-metrics': 2.0.1(@opentelemetry/api@1.10.0)
@@ -1130,7 +1122,7 @@ snapshots:
   '@opentelemetry/resources@2.0.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 2.0.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 2.12.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
 
   '@opentelemetry/resources@2.12.0(@opentelemetry/api@1.10.0)':
@@ -1149,19 +1141,19 @@ snapshots:
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/api-logs': 0.202.0
-      '@opentelemetry/core': 2.0.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 2.12.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/resources': 2.0.1(@opentelemetry/api@1.10.0)
 
   '@opentelemetry/sdk-metrics@2.0.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 2.0.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 2.12.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/resources': 2.0.1(@opentelemetry/api@1.10.0)
 
   '@opentelemetry/sdk-trace-base@2.0.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 2.0.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 2.12.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/resources': 2.0.1(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
 

@@ -1,5 +1,7 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import path from 'node:path';
 import type { JsonValue } from './mission4-types.js';
 
@@ -151,6 +153,26 @@ export interface MutationOperation<T> { manifest: Json; apply: () => Promise<T>;
 export interface ApprovalExecutionReceipt<T> { approvalId: string; expiresAt: string; approverIdentityReference: string; result: T; }
 export interface ShortCodeApprovalReceipt { approvalId: string; token: string; expiresAt: string; approverIdentityReference: string; }
 export class ApprovalError extends Error { constructor(public readonly code: string, message: string) { super(message); } }
+const LOCK_TIMEOUT_MS = 30_000;
+const LOCK_STALE_GRACE_MS = 30_000;
+const execFileAsync = promisify(execFile);
+async function processStartIdentity(pid: number): Promise<string | null> {
+  try {
+    if (process.platform === 'linux') {
+      const stat = await readFile(`/proc/${pid}/stat`, 'utf8');
+      const close = stat.lastIndexOf(')');
+      if (close < 0) return null;
+      const fields = stat.slice(close + 2).trim().split(/\s+/);
+      return fields[19] ?? null; // field 22 (starttime), after pid/comm
+    }
+    if (process.platform === 'win32') {
+      const result = await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `(Get-Process -Id ${Math.trunc(pid)}).StartTime.ToUniversalTime().Ticks`], { windowsHide: true, timeout: 2000, maxBuffer: 4096 });
+      const value = result.stdout.trim();
+      return value || null;
+    }
+  } catch { /* unavailable: callers fail closed */ }
+  return null;
+}
 async function withFileLock<T>(file: string, operation: () => Promise<T>): Promise<T> {
   const lockDirectory = `${file}.lock`;
   const ownerFile = path.join(lockDirectory, 'owner.json');
@@ -160,19 +182,33 @@ async function withFileLock<T>(file: string, operation: () => Promise<T>): Promi
   while (true) {
     try {
       await mkdir(lockDirectory);
-      await writeFile(ownerFile, JSON.stringify({ pid: process.pid, token: ownerToken, createdAt: new Date().toISOString() }), { mode: 0o600 });
+      const identity = await processStartIdentity(process.pid);
+      await writeFile(ownerFile, JSON.stringify({ version: 2, pid: process.pid, identity, token: ownerToken, createdAt: new Date().toISOString() }), { mode: 0o600, flag: 'wx' });
       break;
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw new ApprovalError('approval_store_unavailable', 'approval storage lock could not be acquired');
       try {
-        const owner = JSON.parse(await readFile(ownerFile, 'utf8')) as { pid?: number };
+        const owner = JSON.parse(await readFile(ownerFile, 'utf8')) as { version?: number; pid?: number; identity?: string | null; createdAt?: string };
         let alive = false;
-        if (typeof owner.pid === 'number') { try { process.kill(owner.pid, 0); alive = true; } catch { alive = false; } }
-        if (!alive) await rm(lockDirectory, { recursive: true, force: true });
+        if (typeof owner.pid === 'number') {
+          try {
+            process.kill(owner.pid, 0);
+            const currentIdentity = await processStartIdentity(owner.pid);
+            // A PID is not an identity. Unknown identity is treated as live so
+            // an unavailable probe cannot cause an unsafe stale-lock reclaim.
+            alive = owner.identity == null || currentIdentity == null || currentIdentity === owner.identity;
+          } catch { alive = false; }
+        }
+        // PID reuse is not proof that the original owner is still running. Be
+        // conservative: only reclaim a lock whose owner is demonstrably dead
+        // and whose metadata has aged beyond the crash-recovery grace period.
+        const created = typeof owner.createdAt === 'string' ? Date.parse(owner.createdAt) : Number.NaN;
+        const oldEnough = Number.isFinite(created) && Date.now() - created >= LOCK_STALE_GRACE_MS;
+        if (!alive && oldEnough) await rm(lockDirectory, { recursive: true, force: true });
       } catch (ownerError) {
         if ((ownerError as NodeJS.ErrnoException).code !== 'ENOENT') throw new ApprovalError('approval_store_unavailable', 'approval storage lock could not be inspected');
       }
-      if (Date.now() - started > 30_000) throw new ApprovalError('approval_store_unavailable', 'approval storage lock timed out');
+      if (Date.now() - started > LOCK_TIMEOUT_MS) throw new ApprovalError('approval_store_unavailable', 'approval storage lock timed out');
       await new Promise(resolve => setTimeout(resolve, 25));
     }
   }

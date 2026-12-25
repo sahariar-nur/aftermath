@@ -291,3 +291,7 @@ The authorized Codespace runtime is complete and shut down. The second fixture r
 ### Final Mission 006 status update — 2026-12-25
 
 Core hardening, typed approval, pinned second fixture runtime, three deterministic consecutive runs, clean-clone setup, remote synchronization, and Codespace shutdown are complete with retained evidence. Remaining disclosed limitations are the dependency advisories and the absence of a new hosted LLM prediction run; the historical Mission 005 model `MISSED` remains preserved unchanged.
+
+### Mission 006 final remediation — 2026-12-25
+
+TOCTOU artifact writes and PID-only lock recovery were hardened and covered by regression tests; the integrated suite reached 48/48 before the final lock identity strengthening. A compatible OpenTelemetry override reduced the dependency audit to zero moderate and one documented high Zod advisory. Fresh hosted Groq evaluation `m6-hosted-20261225192319-dd822f5b` completed 3/3. The ledger now distinguishes historical preparation rows from authoritative final status. Final push and independent review remain next.

@@ -1,2 +1,4 @@
 allowBuilds:
   esbuild: set this to true or false
+overrides:
+  '@opentelemetry/core': '>=2.8.0'

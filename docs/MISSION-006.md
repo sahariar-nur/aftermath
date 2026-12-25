@@ -34,14 +34,14 @@ The real second-project Compose run, three consecutive full demo runs, fresh-clo
 |---|---|---|
 | Global rules and project scope | PASS | Latest Mission 006 directive governs this run; Mission 005 evidence remains untouched and Mission 007 was not started. |
 | Historical MISSED investigation | PASS | `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/comparison.json` and retained raw phase logs. |
-| Security hardening and regressions | PARTIAL | 46/46 tests pass and typed approval controls are covered; existing Mission 5 output/sandbox TOCTOU and PID-only stale-lock limitations remain disclosed in `artifacts/mission-006/agent-a-security.md`. |
+| Security hardening and regressions | PARTIAL | 50/50 tests pass, final-target/symlink and PID-reuse controls are covered, and the independent review records a residual parent-directory swap limitation in `artifacts/mission-006/security-remediation.md`. |
 | Typed push approval | PASS | `src/mission6-approval.ts`, `test/mission6-approval.test.js`, and consumed receipts under `artifacts/mission-006/push-approvals/`. |
 | Preflight and README | PASS with local limitation | README clean setup passes; local preflight records Docker unavailable, while the named Codespace Docker/Compose checks passed. |
 | Second Compose identity and runtime | PASS | `artifacts/mission-006/second-compose/a335309c-2ad0-4783-a003-ff3f434a2d1c/identity.json` and `artifacts/mission-006/demos/codespace-three-runs-20261225-v3-direct-api.txt`. |
 | Three consecutive demo runs | PASS for deterministic fixture predictor | `artifacts/mission-006/demos/three-run-summary.json` records three unique runs, baseline 200, transport-unavailable after Redis stop, recovery 200, and cleanup 0. No hosted LLM call is claimed. |
 | Fresh clone | PASS | `artifacts/mission-006/clean-clone-final.txt` records README-only setup and 46/46 tests at the final synchronized source. |
 | Final push and Codespace shutdown | PASS | Final remote SHA is independently verified; `artifacts/mission-006/push-approvals/34130e62-8b26-429b-9e1c-ab061e53f275/approval-consumed.json` and `artifacts/mission-006/codespace-lifecycle.json`. |
-| Dependency audit | PARTIAL | Clean-clone `npm audit` reports 12 moderate and 2 high advisories in `artifacts/mission-006/npm-audit-clean-clone.json`; no automatic remediation was applied. |
+| Dependency audit | PARTIAL | Post-override `pnpm audit` reports 0 moderate and 1 high Zod advisory; the incompatible remediation and mitigation are documented in `artifacts/mission-006/dependency-review.md`. |
 ## Mission 006 execution update — 2026-12-25
 
 The user's latest directive activates Mission 006 and supersedes the stale Mission 005 scope line in `AGENTS.md`. The user delegation is recorded in `docs/MISSION-006-EXECUTION-LOG.md` as an explicit authorization, not a terminal approval token.
@@ -68,3 +68,15 @@ The named Codespace was used only for the pinned second fixture, then stopped an
 ### Final status and known limitations
 
 Mission 006 runtime and synchronization evidence are complete. The clean-clone npm audit found 12 moderate and 2 high advisories; these remain open and are not silently fixed. The three new evaluations use a deterministic fixture predictor and do not claim a new hosted LLM call. Mission 005 historical predictions and comparator artifacts remain unchanged.
+
+## Final remediation update — 2026-12-25
+
+- TOCTOU output and sandbox writes now use exclusive no-follow creation, verified parent identity, and post-write containment checks. Regression coverage protects an outside symlink target.
+- Approval lock recovery records process-start identity where available, applies a stale grace period, and reclaims only an aged lock whose recorded process is demonstrably dead. A live or reused PID fails closed.
+- The OpenTelemetry advisory chain is remediated with a compatible workspace override; the post-change audit has zero moderate findings. One high Zod advisory remains because the available fix is a breaking evaluator downgrade; see `artifacts/mission-006/dependency-review.md`.
+- Hosted run `m6-hosted-20261225192319-dd822f5b` used Groq `openai/gpt-oss-20b` and produced 3/3 `CONFIRMED` results from independent fixture outcomes.
+
+Security remediation is PASS pending independent review. Dependency status remains PARTIAL until a compatible Zod 4 evaluator release or reviewed migration exists.
+
+Security status remains PARTIAL at final review because Node's portable path APIs cannot atomically bind every parent directory component between realpath verification and open on Windows. The implementation fails closed for symlink/final-target races and records this residual parent-swap limitation honestly.
+

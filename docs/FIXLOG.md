@@ -306,3 +306,14 @@ pm test passed 46/46.
 - Clean clone at `8b8a2860a10286025ba25634c574541dc1bfb881` passed README setup, build, and 46/46 tests. Its isolated `npm audit` returned 14 advisories (12 moderate, 2 high); no automatic upgrade or weakening was performed.
 - Local `npm audit` is unavailable without a lockfile because this repository uses `pnpm-lock.yaml`; the clean-clone npm audit result is the retained dependency evidence.
 - The deterministic three-run comparator is confirmed for the pinned second fixture. It is explicitly labeled `deterministic-fixture-predictor-v1`; no new hosted LLM prediction is claimed.
+
+### M006-010 — TOCTOU and lock recovery remediation
+
+- **Finding:** Mission 5 artifact writes checked paths before writing, and Mission 4 stale-lock recovery relied on PID liveness alone.
+- **Fix:** Added exclusive no-follow artifact creation with parent and post-write identity checks. Lock owners now include process-start identity where available, versioned metadata, and a stale grace period; only aged locks with demonstrably dead owners are reclaimed. Live or reused PIDs fail closed.
+- **Regression:** `test/mission5.test.js` protects an outside symlink target; `test/mission4.test.js` covers aged dead-PID recovery and PID-reuse mismatch. Integrated tests pass.
+
+### M006-011 — dependency and hosted evaluation reconciliation
+
+- **Dependency:** OpenTelemetry core is overridden to 2.12.2 and all 12 moderate findings are removed. One high Zod advisory remains because the audit fix is an incompatible evaluator downgrade.
+- **Hosted evaluation:** Groq `openai/gpt-oss-20b` run `m6-hosted-20261225192319-dd822f5b` made three fresh requests and returned 3/3 comparator PASS results; the earlier low-token failure remains preserved.

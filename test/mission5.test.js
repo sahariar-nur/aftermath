@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { appendOutputChunk, canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText, compareModelHttpPrediction, normalizeCapturedHttpOutcome, parseRestartCounts } from '../dist/mission5.js';
 import { classifyHostedResult, classifyScenarioResult, classifyEvaluationError, buildHostedInput } from '../scripts/mission5-evaluate.mjs';
@@ -107,6 +107,23 @@ test('Mission 005 sandbox copy rejects symlinks and command shell metacharacters
   await assert.rejects(() => copySandboxTree(source, destination), /symlink/);
   await assert.rejects(() => executeAllowlistedCommand({ argv: ['docker', 'compose', 'ps;whoami'], cwd: source, timeoutMs: 1000, outputLimitBytes: 2000, network: 'disabled' }, destination), /metacharacters/);
   const cleanSource = await temp('clean-source'); await writeFile(path.join(cleanSource, 'ok.txt'), 'ok'); await mkdir(path.join(cleanSource, 'nested')); await writeFile(path.join(cleanSource, 'nested', 'file.txt'), 'ok'); const linkedDestination = await temp('linked-destination'); const linkedOutside = await temp('linked-outside'); await symlink(linkedOutside, path.join(linkedDestination, 'nested')); await assert.rejects(() => copySandboxTree(cleanSource, linkedDestination), /destination escapes/);
+});
+
+test('Mission 006 artifact writes reject a destination symlink without touching its target', async () => {
+  const source = await temp('toctou-source'); const destination = await temp('toctou-destination'); const outside = await temp('toctou-outside');
+  await writeFile(path.join(source, 'payload.txt'), 'safe'); await writeFile(path.join(outside, 'payload.txt'), 'sentinel');
+  await symlink(path.join(outside, 'payload.txt'), path.join(destination, 'payload.txt'));
+  await assert.rejects(() => copySandboxTree(source, destination), /EEXIST|symlink|artifact/);
+  assert.equal(await readFile(path.join(outside, 'payload.txt'), 'utf8'), 'sentinel');
+});
+
+test('Mission 006 concurrent artifact copies allow one creator and reject the competing creator', async () => {
+  const source = await temp('race-source'); const destination = await temp('race-destination');
+  await writeFile(path.join(source, 'payload.txt'), 'safe');
+  const results = await Promise.allSettled([copySandboxTree(source, destination), copySandboxTree(source, destination)]);
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  assert.equal(results.filter(result => result.status === 'rejected').length, 1);
+  assert.equal(await readFile(path.join(destination, 'payload.txt'), 'utf8'), 'safe');
 });
 
 test('Mission 005 rejects unsupported shell and interpreter commands', async () => {

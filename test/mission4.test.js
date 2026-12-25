@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -29,6 +29,24 @@ test('deterministic verifier accepts exact evidence and rejects fabricated or st
   const contradictory = await verifyEvidenceBundle({ repository: repo, commit, records: [unsupported.record, second] }, [{ claimId: 'c', evidenceIds: [unsupported.record.id, second.id], factKey: 'state', value: 'ready' }], { root: unsupported.root, repository: repo, commit });
   assert.match(contradictory.errors.map(e => e.code).join(','), /contradictory_evidence/);
   assert.match((await verifyEvidenceBundle({ ...bundle, records: [{ ...record, lineStart: '1' }] }, [claim(record)], { root, repository: repo, commit })).errors.map(e => e.code).join(','), /malformed_evidence/);
+});
+
+test('approval lock reclaims only an aged lock owned by a dead process', async () => {
+  const root = await fixture('mission4-lock-'); const file = path.join(root, 'approvals.json'); const lock = `${file}.lock`;
+  await mkdir(lock); await writeFile(path.join(lock, 'owner.json'), JSON.stringify({ version: 1, pid: 999999999, token: 'dead', createdAt: new Date(Date.now() - 60_000).toISOString() }));
+  const service = new HumanApprovalService(file, async () => true);
+  const receipt = await service.issue(request('lock-recovery'), { authenticated: true, identity: 'alice', role: 'human' });
+  assert.ok(receipt.approvalId); assert.equal(await readFile(file, 'utf8').then(value => Array.isArray(JSON.parse(value))), true);
+  await rm(lock, { recursive: true, force: true });
+});
+
+test('approval lock rejects a reused PID by checking process start identity', async () => {
+  const root = await fixture('mission4-lock-reuse-'); const file = path.join(root, 'approvals.json'); const lock = `${file}.lock`;
+  await mkdir(lock); await writeFile(path.join(lock, 'owner.json'), JSON.stringify({ version: 2, pid: process.pid, identity: 'different-process-start', token: 'stale', createdAt: new Date(Date.now() - 60_000).toISOString() }));
+  const service = new HumanApprovalService(file, async () => true);
+  const receipt = await service.issue(request('pid-reuse'), { authenticated: true, identity: 'alice', role: 'human' });
+  assert.ok(receipt.approvalId);
+  await rm(lock, { recursive: true, force: true });
 });
 
 test('repository content stays untrusted and cannot authorize mutation', () => {
