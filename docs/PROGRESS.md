@@ -283,3 +283,7 @@ Evidence index: `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/`, 
 ### Mission 006 clean-clone correction — 2026-12-25
 
 A fresh clone revealed that some test helpers assumed an ignored `test-tmp` parent already existed. The helpers now create that directory, and the local suite passes 46/46. The Codespace clone was independently blocked by repository credential scope; the sanitized failure record is retained, and the README-only clone will be rerun from the latest remote commit.
+
+### Mission 006 runtime evidence — 2026-12-25
+
+The authorized Codespace runtime is complete and shut down. The second fixture ran at its pinned commit with an isolated override. The initial no-build harness failure is preserved; the corrected three-run sequence has three unique run IDs, 200 baseline responses, transport-unavailable observations after Redis stop, 200 recovery responses, and cleanup exit 0. See `docs/MISSION-006-EXECUTION-LOG.md` and the evidence paths listed there.

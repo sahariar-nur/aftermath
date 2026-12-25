@@ -34,3 +34,10 @@ On 2026-12-25 the user directly authorized the bounded Mission 006 operations in
 - The initial Codespace clone attempts failed before setup: anonymous Git had no credentials, and the Codespace token was not authorized for the private repository. Captures were sanitized and contain no token values.
 - A local exact-repository clean clone at `D:\AFTERMATH\test-tmp\clean-clone-633d1815` reached dependency installation and build, then exposed a missing ignored temp parent in the test harness. That defect is fixed in commit `f111041c91dd312f36658e83df34ee83e6876745` and must be retested after synchronization.
 - Latest local suite after the fix: `npm test` — 46/46 PASS.
+
+### Runtime checkpoint
+
+- Codespace lifecycle evidence: `artifacts/mission-006/codespace-lifecycle.json`; final state independently verified `Shutdown`.
+- Second fixture runtime: `artifacts/mission-006/demos/codespace-three-runs-20261225-v3-direct-api.txt`; summary: `artifacts/mission-006/demos/three-run-summary.json`.
+- Three run IDs: `m6-demo-v3-20261225T185424Z-1`, `m6-demo-v3-20261225T185517Z-2`, `m6-demo-v3-20261225T185609Z-3`. Each recorded baseline 200, post-Redis-stop transport-unavailable (curl exit 28), recovery 200, cleanup 0.
+- The first `--no-build` attempt failed due project-specific image naming and is preserved at `artifacts/mission-006/demos/codespace-three-runs-20261225-failure.txt`; it is not counted as a successful run.

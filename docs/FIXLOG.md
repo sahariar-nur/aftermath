@@ -291,3 +291,11 @@ pm test passed 46/46.
 - **Finding:** README-only setup in a fresh clone exposed a test harness assumption: several tests called `mkdtemp` under ignored `test-tmp` without creating the parent directory.
 - **Fix:** Mission 3 and Mission 4 test helpers now create their local temporary root before use. This changes test setup only and does not alter Mission 005 historical evidence.
 - **Verification:** local `npm test` passes 46/46 after the fix. The first fresh-clone attempt's failure is preserved in `artifacts/mission-006/clean-clone-codespace.txt`; a new clone must be rerun at the latest pushed commit.
+
+### M006-008 — Codespace runtime, three demos, and shutdown
+
+- The exact authorized Codespace `literate-space-pancake-4qrxr74wxwq5hqrr9` was started through its SSH entry point and verified as `Available`. Docker Engine and Compose were available (`Docker Compose v5.6.1`). No other Codespace was accessed.
+- The pinned public MIT fixture was cloned anonymously read-only at commit `58527d51b06e089e398b3a131b097d66f864f9af`. An isolated override remapped Traefik to ports 18080/18081; the source compose file was not modified.
+- A first demo harness attempt using `--no-build` failed because project-specific API image names were absent; the failure is preserved at `artifacts/mission-006/demos/codespace-three-runs-20261225-failure.txt`. The corrected harness used `--build` per isolated project.
+- Three consecutive fresh demo runs completed with baseline HTTP 200, Redis-stop transport timeout (curl exit 28 / no response), recovery HTTP 200, and cleanup exit 0. Run IDs and timestamps are in `artifacts/mission-006/demos/three-run-summary.json` and raw output `artifacts/mission-006/demos/codespace-three-runs-20261225-v3-direct-api.txt`.
+- All fixture containers, volumes, and networks were removed. The Codespace was stopped and independently verified `Shutdown`; lifecycle evidence is `artifacts/mission-006/codespace-lifecycle.json`.

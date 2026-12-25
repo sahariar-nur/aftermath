@@ -59,3 +59,7 @@ The user's latest directive activates Mission 006 and supersedes the stale Missi
 ### Clean-clone correction
 
 The clean-clone test exposed and fixed a self-contained test setup defect: Mission 3 and Mission 4 tests now create their temporary parent directory. This is covered by the full 46/46 local suite. The exact private repository synchronization remains bound to the latest push plan and remote SHA.
+
+### Runtime and demo evidence
+
+The named Codespace was used only for the pinned second fixture, then stopped and verified `Shutdown`. Three consecutive deterministic fixture runs are retained with unique IDs, raw outputs, comparator summaries, and cleanup results. The deterministic predictor is labeled separately from the historical Mission 005 model; the historical `MISSED` remains unchanged.
