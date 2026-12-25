@@ -6,6 +6,7 @@ import { appendOutputChunk, canonicalJson, comparePrediction, copySandboxTree, c
 import { classifyHostedResult, classifyScenarioResult, classifyEvaluationError, buildHostedInput } from '../scripts/mission5-evaluate.mjs';
 import { safeRedisDiagnostic } from '../scripts/redis-diagnostics.mjs';
 import { createMission5Certificate, verifyMission5Certificate } from '../dist/mission5-certificate.js';
+import { mission6PlanHash, validateMission6PlanPath } from '../dist/mission6.js';
 
 const root = path.join(process.cwd(), 'test-tmp', 'mission5');
 async function temp(name) { await mkdir(root, { recursive: true }); return mkdtemp(path.join(root, `${name}-`)); }
@@ -120,6 +121,11 @@ test('Mission 006 rejects command cwd and output outside the authorized root', a
 
 test('Mission 006 marks output overflow incomplete', () => {
   const chunks = []; assert.deepEqual(appendOutputChunk(chunks, Buffer.from('x'.repeat(5000)), 1024), { truncated: true }); assert.equal(Buffer.concat(chunks).length, 1024); assert.deepEqual(appendOutputChunk(chunks, Buffer.from('x'), 1024), { truncated: true });
+});
+
+test('Mission 006 plan hashing and explicit path selection are fail-closed', () => {
+  const plan = { mission: '006', runId: 'run', commit: 'a'.repeat(40), createdAt: '2026-01-01T00:00:00.000Z' }; const frozen = { ...plan, planHash: mission6PlanHash(plan) };
+  assert.equal(mission6PlanHash(frozen), frozen.planHash); assert.throws(() => validateMission6PlanPath('artifacts/mission-006/plans/*.json'), /wildcards/); assert.throws(() => validateMission6PlanPath('artifacts/mission-006/plans/plan.txt'), /JSON/); assert.notEqual(mission6PlanHash({ ...frozen, runId: 'changed' }), frozen.planHash);
 });
 
 test('Redis diagnostics preserve classified correlation without leaking message contents', () => {

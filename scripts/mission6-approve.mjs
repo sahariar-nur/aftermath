@@ -4,9 +4,10 @@ import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { HumanApprovalService, AuthorizedMutationGate, canonicalize, sha256 } from '../dist/mission4.js';
 import { loadProjectEnv, projectRoot } from './project-env.mjs';
+import { mission6PlanHash, validateMission6PlanPath } from '../dist/mission6.js';
 
 const planIndex = process.argv.indexOf('--plan'); const planFile = planIndex >= 0 ? process.argv[planIndex + 1] : undefined; if (!planFile) { console.error('usage: npm run mission6:approve -- --plan artifacts/mission-006/plans/<run-id>.json'); process.exit(2); }
-const plan = JSON.parse(await readFile(path.resolve(planFile), 'utf8')); const expectedHash = sha256(canonicalize(Object.fromEntries(Object.entries(plan).filter(([key]) => key !== 'planHash')))); if (expectedHash !== plan.planHash) throw new Error('plan hash mismatch');
+const planPath = validateMission6PlanPath(planFile); const plan = JSON.parse(await readFile(planPath, 'utf8')); const expectedHash = mission6PlanHash(plan); if (expectedHash !== plan.planHash) throw new Error('plan hash mismatch');
 const head = (await import('node:child_process')).execFileSync('git', ['rev-parse', 'HEAD'], { cwd: projectRoot, encoding: 'utf8' }).trim(); if (head !== plan.commit) throw new Error('current commit does not match frozen plan');
 const root = path.join(projectRoot, 'artifacts', 'mission-006', plan.runId, 'approval'); await mkdir(root, { recursive: true }); const store = path.join(root, 'approval-store.json'); const request = { plan, repositoryCommit: plan.commit, mutationManifest: { operations: plan.operations, boundedRecovery: plan.boundedRecovery, cleanup: plan.cleanup, fixture: plan.fixture, authorizedCodespace: plan.authorizedCodespace } }; const service = new HumanApprovalService(store, async session => session.role === 'human' && session.authenticated);
 const approval = await service.issueShortCode(request, { authenticated: true, identity: 'interactive-human', role: 'human' }, 30 * 60 * 1000);

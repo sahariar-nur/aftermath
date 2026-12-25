@@ -254,3 +254,10 @@
 - Added the clean setup README, read-only Mission 006 preflight, second-project identity audit, and troubleshooting guide.
 - The independent MIT Compose fixture is pinned to `58527d51b06e089e398b3a131b097d66f864f9af`; its fixed ports and Docker socket mount require an isolated approved override.
 - Local Docker is unavailable; the real Compose run and Codespace work remain explicitly approval-gated.
+
+### M006-003 — frozen plan hash and wildcard argument defect
+
+- **Observed:** approval preflight rejected frozen plan `d4632b61-d402-4953-8874-38c8edee64cd` with `plan hash mismatch`; the caller displayed a wildcard plan path.
+- **Root cause:** `scripts/mission6-plan.mjs` used Mission 005 `canonicalJson` plus the `sha256:` hash format, while `scripts/mission6-approve.mjs` independently used Mission 004 `canonicalize`; the approval path also accepted ambiguous wildcard input.
+- **Fix:** added shared `src/mission6.ts` hashing and explicit-path validation. The verifier rejects wildcards and non-JSON paths, and both producer and verifier now use the same canonical algorithm.
+- **Verification:** read-only recomputation reports recorded and calculated hashes both equal `sha256:09bd9ec458d1411c3b824dd9102805cfbc6d4626fb6163058223e01fc966a19a`; `npm test` passes 40/40. The frozen plan file was not modified.
