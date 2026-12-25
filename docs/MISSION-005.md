@@ -62,3 +62,7 @@ Retained phase evidence records baseline HTTP 200 to 502 after Redis stop, propo
 Future AGI independently returned HTTP 200 for the exact trace and a body containing `result.observation_spans`; the retained receipt is genuine and linked to this run and model span. The original run summary incorrectly recorded `traceVerified:false` because the workflow checked the wrong response field. The source has been corrected and regression-tested. The original refusal artifact and run summary are preserved unchanged.
 
 The run used workflow files that were not present at the bound commit `ed1fed411e2bce2986170a111433fb3e28c1376b`; therefore commit reproducibility and certificate issuance for that run remain blocked. A new commit and fresh approval are required before another consolidated external execution. No Mission 006 work was started.
+
+## Current lifecycle correction
+
+The Mission 005 runner uses one immutable approval for the complete plan. Ordinary retries refuse persisted pending, consumed, malformed, expired, interrupted, or stale-commit sessions. Explicit fresh launches are serialized by an atomic exclusive run reservation; unreadable reservations fail closed. Final status and certificate payload both require and record service and model-to-observed HTTP comparisons. These controls were verified locally; no new external execution is implied.

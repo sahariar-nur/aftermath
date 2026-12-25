@@ -164,3 +164,9 @@
 - Remote observations now retain pre/post HTTP status codes. Model HTTP predictions receive an explicit CONFIRMED/MISSED/UNRESOLVED comparison against captured status evidence.
 - Lifecycle resolver now fails closed on malformed UUID-named evidence directories, consumed approvals without completed summaries, stale commit bindings, pending sessions, and interrupted sessions. Ordinary retries cannot issue a second challenge.
 - Final local preflight at commit `0ec9789cb29d9043031bfac5e4bdcd0cd1a51600` passed with no external operations; 33 deterministic tests pass.
+
+### M005-008 — single-run reservation and final-status fail-closed correction
+
+- **Root cause closure:** lifecycle idempotency prevented ordinary retries from creating a new challenge, but simultaneous explicit fresh launches could still race. The runner now acquires an atomic filesystem reservation under `evidence/mission5/gate/.mission5-run.lock`, records only PID/start metadata, rejects active owners, recovers stale locks, and removes its lock on process exit.
+- **Fail-closed correction:** the final printed workflow status now requires the model-to-observation HTTP comparator to be `CONFIRMED`, matching certificate issuance. Refusal evidence records that model comparison status.
+- **Verification:** `npm test` passed 33/33; `npm run mission5:preflight` passed with `externalOperations:false`; `git diff --check` passed. No approval challenge or external sandbox operation was started.

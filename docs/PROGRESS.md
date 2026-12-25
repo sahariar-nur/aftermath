@@ -196,3 +196,11 @@ The earlier Mission 002 sections are chronological history. The following is the
 - Lifecycle hardening and concise model parsing are implemented and locally verified. The existing a3 run remains historical evidence bound to commit `4e8ba51e...`; current HEAD is a later lifecycle-fix commit, so a new real execution requires one fresh approval only after this preflight and review gate passes.
 
 - Final pre-approval hardening is complete at `0ec9789cb29d9043031bfac5e4bdcd0cd1a51600`. The next real execution, if approved, must use `MISSION5_NEW_RUN=1` and one short-code challenge for the frozen complete plan. Ordinary `npm run mission5` remains fail-closed against the older a3 evidence.
+
+### Mission 005 pre-approval hardening — current
+
+- [x] Approval-loop lifecycle guard refuses completed, pending, expired, interrupted, malformed, and stale-commit sessions without issuing another challenge.
+- [x] Concurrent orchestrator launches are serialized by an atomic `.mission5-run.lock` reservation; active owners fail closed and stale reservations are recovered.
+- [x] Final workflow status requires trace retrieval, hosted evaluations, service comparison, model/HTTP comparison, and cleanup; certificate refusal records every failed gate.
+- [x] `npm test`: 33/33 passed. `npm run mission5:preflight`: PASS, local-only with no external operations.
+- [ ] Final real Codespace execution and hosted evaluation remain approval-gated and have not started in this pre-approval stage.

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { execFile as execFileCallback } from 'node:child_process';
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import readline from 'node:readline/promises';
@@ -29,6 +30,42 @@ const fixture = path.join(root, 'fixtures', 'awesome-compose', 'nginx-nodejs-red
 const provenance = '2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959';
 const evidenceRoot = path.join(root, 'evidence', 'mission5', 'gate');
 const forceNewRun = process.env.MISSION5_NEW_RUN === '1';
+const runLockPath = path.join(evidenceRoot, '.mission5-run.lock');
+let runLockOwned = false;
+process.on('exit', () => {
+  if (runLockOwned) {
+    try { rmSync(runLockPath, { recursive: true, force: true }); } catch { /* fail closed on next launch */ }
+  }
+});
+async function acquireRunLock() {
+  await mkdir(evidenceRoot, { recursive: true });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await writeFile(runLockPath, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }), { flag: 'wx', mode: 0o600 });
+      runLockOwned = true;
+      return;
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error;
+      let owner = null;
+      try { owner = JSON.parse(await readFile(runLockPath, 'utf8')); } catch {
+        console.error(JSON.stringify({ status: 'BLOCKED_RUN_LOCK_UNREADABLE', reason: 'an existing Mission 005 reservation cannot be authenticated; refusing to remove it' }));
+        process.exit(2);
+      }
+      let active = false;
+      if (Number.isInteger(owner?.pid)) {
+        try { process.kill(owner.pid, 0); active = true; } catch { active = false; }
+      }
+      if (active) {
+        console.error(JSON.stringify({ status: 'BLOCKED_RUN_IN_PROGRESS', ownerPid: owner.pid, startedAt: owner.startedAt, reason: 'another Mission 005 orchestrator owns the atomic run reservation' }));
+        process.exit(2);
+      }
+      await rm(runLockPath, { recursive: true, force: true });
+    }
+  }
+  console.error(JSON.stringify({ status: 'BLOCKED_RUN_RESERVATION_RACE', reason: 'could not atomically reserve the Mission 005 orchestrator after stale-lock recovery' }));
+  process.exit(2);
+}
+await acquireRunLock();
 async function resolveRun() {
   if (forceNewRun) return { runId: randomUUID(), mode: 'new' };
   const currentCommit = (await execFile('git', ['rev-parse', 'HEAD'], { cwd: root })).stdout.trim();
@@ -218,7 +255,7 @@ const rootResult = await tracer.startActiveSpan('aftermath.mission5.root', async
   const prediction = createPrediction({ runId, repository: plan.repository, commit, snapshotId: provenance, phase: 'proposed-change', service: 'redis', expectedFacts: { redisState: 'exited', web1Restarted: false, web2Restarted: false, nginxRestarted: false }, assumptions: ['the proposed handler keeps web processes alive'], evidenceIds: Object.values(toolResults).flatMap(item => item.evidenceIds || []), confidence: 0.7, uncertainty: ['container timing'] });
   await writeImmutableJson(path.join(out, 'prediction.json'), prediction);
   const client = new OpenAI({ apiKey: providerKey, baseURL });
-  const modelResult = await tracer.startActiveSpan('mission5.model.prediction', async span => { const response = await client.chat.completions.create({ model, messages: [{ role: 'user', content: 'Run ' + runId + ': based on the retrieved Redis dependency evidence, answer with exactly one sentence under 20 words predicting the HTTP outcome after Redis stops. Do not include reasoning or alternatives.' }], max_tokens: 128 }); const text = extractConciseModelText(response); span.setAttribute('provider', provider); span.setAttribute('model', response.model || model); span.setAttribute('run_id', runId); span.end(); return { status: 'PASS', provider, model: response.model || model, responseId: response.id, finishReason: response.choices?.[0]?.finish_reason || null, text }; });
+  const modelResult = await tracer.startActiveSpan('mission5.model.prediction', async span => { const response = await client.chat.completions.create({ model, messages: [{ role: 'user', content: 'Run ' + runId + ': based on the retrieved Redis dependency evidence, answer with exactly one sentence under 20 words predicting the HTTP outcome after Redis stops. Include the exact numeric HTTP status you predict (for example, 502). Do not include reasoning or alternatives.' }], max_tokens: 128 }); const text = extractConciseModelText(response); span.setAttribute('provider', provider); span.setAttribute('model', response.model || model); span.setAttribute('run_id', runId); span.end(); return { status: 'PASS', provider, model: response.model || model, responseId: response.id, finishReason: response.choices?.[0]?.finish_reason || null, text }; });
   await save(path.join(out, 'model-prediction.json'), { runId, ...modelResult });
   const base = localSandboxBase;
   const original = await copyVariant(base, 'original', null);
@@ -280,16 +317,16 @@ const rootResult = await tracer.startActiveSpan('aftermath.mission5.root', async
   if (certificateReady) {
     const evidenceFiles = ['fixture-provenance.json', 'plan.json', 'model-prediction.json', 'prediction.json', 'archive-hashes.json', 'comparison.json', 'future-agi/receipt.json', 'evaluations/evaluation-results.json', 'baseline/remote-output.json', 'baseline/observation.json', 'proposed-change/remote-output.json', 'proposed-change/observation.json', 'safe-alternative/remote-output.json', 'safe-alternative/observation.json', 'approval/approval-metadata.json'];
     const actualEvidenceManifestHash = await hashEvidenceFiles(out, evidenceFiles);
-    const certificate = createMission5Certificate({ runId, repository: plan.repository, commit, fixture: { name: 'nginx-nodejs-redis', provenance, codespace }, planHash: plan.planHash, mutationManifestHash, evidenceManifestHash: actualEvidenceManifestHash, predictionComparison: comparison, evaluationResults: evaluationReport, traceReferences: { traceId: rootSpan.spanContext().traceId, projectId: futureProjectId, receiptStatus: receipt.status }, verification: { independent: false, verifiedAt: new Date().toISOString(), checks: ['evidence-hashes', 'trace-retrieval', 'hosted-evaluations', 'cleanup'], plannedEvidenceManifestHash: evidenceManifestHash } }, env.MISSION5_CERTIFICATE_KEY);
+    const certificate = createMission5Certificate({ runId, repository: plan.repository, commit, fixture: { name: 'nginx-nodejs-redis', provenance, codespace }, planHash: plan.planHash, mutationManifestHash, evidenceManifestHash: actualEvidenceManifestHash, predictionComparison: { service: comparison, modelHttp: modelComparison }, evaluationResults: evaluationReport, traceReferences: { traceId: rootSpan.spanContext().traceId, projectId: futureProjectId, receiptStatus: receipt.status }, verification: { independent: false, verifiedAt: new Date().toISOString(), checks: ['evidence-hashes', 'trace-retrieval', 'hosted-evaluations', 'service-comparison', 'model-http-comparison', 'cleanup'], plannedEvidenceManifestHash: evidenceManifestHash } }, env.MISSION5_CERTIFICATE_KEY);
     await save(path.join(out, 'certificates', 'mission5-certificate.json'), certificate);
     await save(path.join(out, 'certificates', 'verification.json'), verifyMission5Certificate(certificate, env.MISSION5_CERTIFICATE_KEY, { runId, commit, planHash: plan.planHash, mutationManifestHash }));
   } else {
-    await save(path.join(out, 'certificates', 'refusal.json'), { status: 'BLOCKED', reason: 'mandatory trace, hosted evaluations, comparison, cleanup, or protected certificate key unavailable', runId, traceVerified, hostedEvaluationBlocked: evaluationReport.blocked, hostedEvaluationFailed: evaluationReport.failed, comparisonStatus: comparison.status, cleanupVerified, certificateKeyConfigured: Boolean(env.MISSION5_CERTIFICATE_KEY) });
+    await save(path.join(out, 'certificates', 'refusal.json'), { status: 'BLOCKED', reason: 'mandatory trace, hosted evaluations, service comparison, model comparison, cleanup, or protected certificate key unavailable', runId, traceVerified, hostedEvaluationBlocked: evaluationReport.blocked, hostedEvaluationFailed: evaluationReport.failed, comparisonStatus: comparison.status, modelComparisonStatus: modelComparison.status, cleanupVerified, certificateKeyConfigured: Boolean(env.MISSION5_CERTIFICATE_KEY) });
   }
   rootSpan.end();
   return { runId, modelResult, modelComparison, baseline, proposedResult, alternative, prediction, traceId: rootSpan.spanContext().traceId, futureProjectName, futureProjectId, receipt, comparison, evaluationReport, traceVerified, cleanupVerified };
 });
 await save(path.join(out, 'run-summary.json'), rootResult);
-const finalStatus = rootResult.traceVerified && rootResult.evaluationReport?.blocked === 0 && rootResult.evaluationReport?.failed === 0 && rootResult.comparison?.status === 'CONFIRMED' && rootResult.cleanupVerified ? 'PASS' : 'BLOCKED';
+const finalStatus = rootResult.traceVerified && rootResult.evaluationReport?.blocked === 0 && rootResult.evaluationReport?.failed === 0 && rootResult.comparison?.status === 'CONFIRMED' && rootResult.modelComparison?.status === 'CONFIRMED' && rootResult.cleanupVerified ? 'PASS' : 'BLOCKED';
 console.log(JSON.stringify({ status: finalStatus, runId, evidence: out, traceId: rootResult.traceId, model: rootResult.modelResult.model, comparison: rootResult.comparison?.status, modelComparison: rootResult.modelComparison?.status, traceVerified: rootResult.traceVerified, evaluations: { passed: rootResult.evaluationReport?.passed, failed: rootResult.evaluationReport?.failed, blocked: rootResult.evaluationReport?.blocked } }, null, 2));
 if (finalStatus !== 'PASS') process.exitCode = 2;

@@ -17,6 +17,8 @@ const testResult = await exec(process.execPath, ['--test', 'test/mission5.test.j
 check('Mission 005 deterministic tests pass', testResult, 'test/mission5.test.js');
 const runner = await readFile(path.join(root, 'scripts/mission5-run.mjs'), 'utf8');
 check('ordinary retry does not issue a new challenge', runner.includes('BLOCKED_COMMIT_MISMATCH') && runner.includes('BLOCKED_APPROVAL_SESSION_EXISTS') && runner.includes('BLOCKED_INTERRUPTED_APPROVAL'), 'scripts/mission5-run.mjs');
+check('concurrent launches are serialized fail-closed', runner.includes("flag: 'wx'") && runner.includes('BLOCKED_RUN_IN_PROGRESS') && runner.includes('BLOCKED_RUN_LOCK_UNREADABLE'), 'scripts/mission5-run.mjs');
+check('model prompt requires a numeric HTTP prediction', runner.includes('exact numeric HTTP status') && runner.includes('exactly one sentence under 20 words'), 'scripts/mission5-run.mjs');
 const status = checks.every(item => item.status === 'PASS') ? 'PASS' : 'BLOCKED';
 console.log(JSON.stringify({ status, mode: 'LOCAL_PREFLIGHT_ONLY', externalOperations: false, checks }, null, 2));
 if (status !== 'PASS') process.exitCode = 2;
