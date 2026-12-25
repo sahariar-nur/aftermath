@@ -86,3 +86,4 @@
 - **Alternative:** downloaded official Ubuntu Redis packages into `D:\AFTERMATH\tools\redis-wsl`, extracted only the required binaries/libraries, and ran an isolated Redis 8.0.5 process on port 6389. No system package installation occurred.
 - **Agent result:** graph, file evidence, and impact tools were called; prediction and operational trace were recorded; only the isolated Redis process was terminated. Redis `PONG` was confirmed before shutdown, post-stop `redis-cli PING` returned connection refused, and HTTP changed to `503 Service Unavailable` while web1/web2/nginx remained running.
 - **Verification:** final observation validation passed with a dedicated HTTP evidence ID. Artifacts are under `evidence/mission3-real-agent/`; `npm test` passes 13/13 after the file-evidence correction.
+- **Follow-up:** after cleanup, ports 8101, 8102, and 8180 were independently checked and recorded as `NO_LISTENER` in `service-state-after-stop.txt`.

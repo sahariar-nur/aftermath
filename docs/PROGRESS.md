@@ -121,5 +121,6 @@ The earlier Mission 002 sections are chronological history. The following is the
 - [x] Redis stopped only in the disposable fixture; post-stop `redis-cli` returned connection refused; proxy returned HTTP 503; web1/web2/nginx remained running.
 - [x] Final HTTP claim cited a dedicated file-evidence ID and validated successfully.
 - [x] Evidence saved under `evidence/mission3-real-agent/`.
+- [x] Post-cleanup service ports were independently checked and recorded as no listeners in `service-state-after-stop.txt`.
 - [x] Expanded regression suite passes 13/13.
 - [ ] Mission 004 not started.
