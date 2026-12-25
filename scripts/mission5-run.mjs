@@ -15,7 +15,7 @@ import { loadProjectEnv } from './project-env.mjs';
 import { analyzeRepository } from '../dist/engine.js';
 import { ReadOnlyTools, makePlan } from '../dist/mission3.js';
 import { HumanApprovalService, AuthorizedMutationGate, canonicalize } from '../dist/mission4.js';
-import { copySandboxTree, createPrediction, createRunPlan, sha256, writeImmutableJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText } from '../dist/mission5.js';
+import { copySandboxTree, createPrediction, createRunPlan, sha256, writeImmutableJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText, compareModelHttpPrediction } from '../dist/mission5.js';
 import { comparePrediction } from '../dist/mission5.js';
 import { createMission5Certificate, verifyMission5Certificate, hashEvidenceFiles } from '../dist/mission5-certificate.js';
 import { redisDiagnosticsSource } from './redis-diagnostics.mjs';
@@ -161,7 +161,7 @@ const traceReceipt = async (traceId, env, projectId = null) => {
   return last;
 };
 const restartCount = (text, service) => { const match = String(text ?? '').match(new RegExp(`${service}[^\\n]*restart=(\\d+)`)); return match ? Number(match[1]) : null; };
-const observationFromRemote = (result, prediction, phase) => ({ schemaVersion: 1, observationId: randomUUID(), runId, phase, service: 'redis', command: { argv: ['docker', 'compose', '-p', result.projectName, 'up', '-d', '--build'], cwd: result.remoteRoot, timeoutMs: 600000, outputLimitBytes: 10000000, network: 'required' }, startedAt: result.startedAt, endedAt: result.endedAt, exitCode: result.exitCode, signal: null, timedOut: false, stdoutHash: result.stdoutHash, stderrHash: result.stderrHash, stdoutPath: `${phase}/remote-output.json`, stderrPath: `${phase}/remote-output.json`, facts: { redisState: result.stopRedis ? 'exited' : 'running', web1Restarted: restartCount(result.stdout, 'web1') === null ? null : restartCount(result.stdout, 'web1') > 0, web2Restarted: restartCount(result.stdout, 'web2') === null ? null : restartCount(result.stdout, 'web2') > 0, nginxRestarted: restartCount(result.stdout, 'nginx') === null ? null : restartCount(result.stdout, 'nginx') > 0, httpOutputCaptured: String(result.stdout ?? '').includes('HTTP_STATUS=') }, artifactHashes: { stdout: result.stdoutHash, stderr: result.stderrHash } });
+const observationFromRemote = (result, prediction, phase) => { const http = [...String(result.stdout ?? '').matchAll(/HTTP_STATUS=([0-9]{3})/g)].map(item => Number(item[1])); return { schemaVersion: 1, observationId: randomUUID(), runId, phase, service: 'redis', command: { argv: ['docker', 'compose', '-p', result.projectName, 'up', '-d', '--build'], cwd: result.remoteRoot, timeoutMs: 600000, outputLimitBytes: 10000000, network: 'required' }, startedAt: result.startedAt, endedAt: result.endedAt, exitCode: result.exitCode, signal: null, timedOut: false, stdoutHash: result.stdoutHash, stderrHash: result.stderrHash, stdoutPath: `${phase}/remote-output.json`, stderrPath: `${phase}/remote-output.json`, facts: { redisState: result.stopRedis ? 'exited' : 'running', httpStatusBeforeRedisStop: http[0] ?? null, httpStatusAfterRedisStop: http.at(-1) ?? null, web1Restarted: restartCount(result.stdout, 'web1') === null ? null : restartCount(result.stdout, 'web1') > 0, web2Restarted: restartCount(result.stdout, 'web2') === null ? null : restartCount(result.stdout, 'web2') > 0, nginxRestarted: restartCount(result.stdout, 'nginx') === null ? null : restartCount(result.stdout, 'nginx') > 0, httpOutputCaptured: String(result.stdout ?? '').includes('HTTP_STATUS=') }, artifactHashes: { stdout: result.stdoutHash, stderr: result.stderrHash } }; };
 
 const { env } = await loadProjectEnv();
 for (const key of ['FI_API_KEY', 'FI_SECRET_KEY', 'FI_PROJECT_NAME', 'FI_PROJECT_ID', 'FI_BASE_URL', 'FI_TRACES_URL', 'FI_COLLECTOR_ENDPOINT']) if (env[key]) process.env[key] = env[key];
@@ -269,7 +269,8 @@ const rootResult = await tracer.startActiveSpan('aftermath.mission5.root', async
   await save(path.join(out, 'proposed-change', 'observation.json'), proposedObservation);
   await save(path.join(out, 'safe-alternative', 'observation.json'), alternativeObservation);
   const comparison = comparePrediction(prediction, proposedObservation, baselineObservation);
-  await save(path.join(out, 'comparison.json'), { schemaVersion: 1, runId, predictionId: prediction.predictionId, observationId: proposedObservation.observationId, comparison, evidence: ['prediction.json', 'baseline/observation.json', 'proposed-change/observation.json'] });
+  const modelComparison = compareModelHttpPrediction(modelResult.text, proposedObservation.facts.httpStatusAfterRedisStop); 
+  await save(path.join(out, 'comparison.json'), { schemaVersion: 1, runId, predictionId: prediction.predictionId, observationId: proposedObservation.observationId, comparison, modelComparison, evidence: ['prediction.json', 'baseline/observation.json', 'proposed-change/observation.json'] });
   const evaluationReport = await runMission5Evaluations({ runId, out: path.join(out, 'evaluations') });
   const traceVerified = hasRetrievedFutureTrace(receipt);
   const cleanupVerified = [baseline, proposedResult, alternative].every(item => /down=0/.test(String(item.stdout ?? '')));
@@ -284,7 +285,7 @@ const rootResult = await tracer.startActiveSpan('aftermath.mission5.root', async
     await save(path.join(out, 'certificates', 'refusal.json'), { status: 'BLOCKED', reason: 'mandatory trace, hosted evaluations, comparison, cleanup, or protected certificate key unavailable', runId, traceVerified, hostedEvaluationBlocked: evaluationReport.blocked, hostedEvaluationFailed: evaluationReport.failed, comparisonStatus: comparison.status, cleanupVerified, certificateKeyConfigured: Boolean(env.MISSION5_CERTIFICATE_KEY) });
   }
   rootSpan.end();
-  return { runId, modelResult, baseline, proposedResult, alternative, prediction, traceId: rootSpan.spanContext().traceId, futureProjectName, futureProjectId, receipt, comparison, evaluationReport, traceVerified, cleanupVerified };
+  return { runId, modelResult, modelComparison, baseline, proposedResult, alternative, prediction, traceId: rootSpan.spanContext().traceId, futureProjectName, futureProjectId, receipt, comparison, evaluationReport, traceVerified, cleanupVerified };
 });
 await save(path.join(out, 'run-summary.json'), rootResult);
 const finalStatus = rootResult.traceVerified && rootResult.evaluationReport?.blocked === 0 && rootResult.evaluationReport?.failed === 0 && rootResult.comparison?.status === 'CONFIRMED' && rootResult.cleanupVerified ? 'PASS' : 'BLOCKED';

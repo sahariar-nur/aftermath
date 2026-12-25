@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText } from '../dist/mission5.js';
+import { canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText, compareModelHttpPrediction } from '../dist/mission5.js';
 import { classifyHostedResult, buildHostedInput } from '../scripts/mission5-evaluate.mjs';
 import { safeRedisDiagnostic } from '../scripts/redis-diagnostics.mjs';
 import { createMission5Certificate, verifyMission5Certificate } from '../dist/mission5-certificate.js';
@@ -47,6 +47,12 @@ test('Future AGI trace verification accepts documented nested observation spans 
   assert.equal(hasRetrievedFutureTrace({ status: 200, body: { status: true, spans: [{ id: 'span-1' }] } }), true);
   assert.equal(hasRetrievedFutureTrace({ status: 200, body: { status: false, result: { observation_spans: [{}] } } }), false);
   assert.equal(hasRetrievedFutureTrace({ status: 404, body: { status: true, result: { observation_spans: [{}] } } }), false);
+});
+
+test('model HTTP predictions compare against captured observations', () => {
+  assert.equal(compareModelHttpPrediction('HTTP 502 is expected.', 502).status, 'CONFIRMED');
+  assert.equal(compareModelHttpPrediction('HTTP 503 is expected.', 502).status, 'MISSED');
+  assert.equal(compareModelHttpPrediction('dependency failure expected.', null).status, 'UNRESOLVED');
 });
 
 test('model parsing rejects truncation, empty, and verbose reasoning fallbacks', () => {

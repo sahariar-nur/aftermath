@@ -133,3 +133,10 @@ export function extractConciseModelText(response: unknown): string {
   if (text.length > 600 || text.split(/\s+/).length > 80) throw new Error('model response was not concise');
   return text;
 }
+export type ModelComparisonStatus = 'CONFIRMED' | 'MISSED' | 'UNRESOLVED';
+export function compareModelHttpPrediction(text: string, observedStatus: number | null): { status: ModelComparisonStatus; reasons: string[] } {
+  const match = text.match(/\b(\d{3})\b/);
+  if (!match || observedStatus === null) return { status: 'UNRESOLVED', reasons: ['model text or observed HTTP status did not contain a determinate code'] };
+  const predicted = Number(match[1]);
+  return predicted === observedStatus ? { status: 'CONFIRMED', reasons: [`predicted HTTP ${predicted} matched observed HTTP ${observedStatus}`] } : { status: 'MISSED', reasons: [`predicted HTTP ${predicted} but observed HTTP ${observedStatus}`] };
+}
