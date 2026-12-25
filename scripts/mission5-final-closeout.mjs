@@ -49,6 +49,15 @@ for (const entry of existingCloseouts) {
 try { const handle = await open(lockPath, 'wx'); await handle.writeFile(JSON.stringify({ pid: process.pid, runId, startedAt: new Date().toISOString() })); await handle.close(); } catch { throw new Error('another Mission 005 closeout process owns the lock; refusing duplicate execution'); }
 process.on('exit', () => { try { rmSync(lockPath, { force: true }); } catch {} });
 const client = new FutureAGIClient({ apiKey: env.FI_API_KEY, secretKey: env.FI_SECRET_KEY, baseUrl: env.FI_BASE_URL || 'https://api.futureagi.com' });
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const getTraceWithBoundedRetry = async projectId => {
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try { return await client.request('GET', `/tracer/trace/${traceId}/?project_id=${projectId}`, { unwrap: null }); }
+    catch (error) { lastError = error; if (attempt === 0) await sleep(750); }
+  }
+  throw lastError;
+};
 const projectList = await client.request('GET', `/tracer/project/?name=${encodeURIComponent(projectName)}`, { unwrap: null });
 const projects = projectList?.result?.projects || [];
 if (projects.length > 1) throw new Error('multiple canonical Mission 005 projects exist; refusing to guess');
@@ -124,12 +133,12 @@ approval = await gate.execute({ plan, repositoryCommit: plan.commit, mutationMan
   const targetProject = matches[0];
   const targetProjectId = targetProject?.id;
   if (!targetProjectId || targetProject?.name !== projectName) throw new Error('created or resolved project identity failed verification');
-  const traceBefore = await client.request('GET', `/tracer/trace/${traceId}/?project_id=${legacyProjectId}`, { unwrap: null });
+  const traceBefore = await getTraceWithBoundedRetry(legacyProjectId);
   const traceBeforeValue = traceBefore?.result?.trace;
   if (!traceBeforeValue || normalizeId(traceBeforeValue.id) !== normalizeId(traceId)) throw new Error('trace changed before update');
   const updateBody = { project: targetProjectId, ...Object.fromEntries(writableFields.filter(field => Object.hasOwn(traceBeforeValue, field)).map(field => [field, traceBeforeValue[field]])) };
   const updateResponse = await client.request('PUT', `/tracer/trace/${traceId}/`, { body: updateBody, unwrap: null });
-  const traceAfter = await client.request('GET', `/tracer/trace/${traceId}/?project_id=${targetProjectId}`, { unwrap: null });
+  const traceAfter = await getTraceWithBoundedRetry(targetProjectId);
   const after = traceAfter?.result?.trace;
   const fullAfter = JSON.stringify(traceAfter);
   if (!after || normalizeId(after.id) !== normalizeId(traceId) || after.project !== targetProjectId || !fullAfter.includes('mission5.model.prediction') || !fullAfter.includes('0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0')) throw new Error('post-update trace identity, project, model span, or run correlation failed');
