@@ -30,6 +30,7 @@ const { env } = await loadProjectEnv();
 if (!env.FI_API_KEY || !env.FI_SECRET_KEY) throw new Error('Future AGI credentials are missing');
 await mkdir(closeoutRoot, { recursive: true });
 const existingCloseouts = await readdir(closeoutRoot, { withFileTypes: true });
+const priorFailedRuns = [];
 for (const entry of existingCloseouts) {
   if (!entry.isDirectory() || entry.name === runId || !/^[0-9a-f-]{36}$/i.test(entry.name)) continue;
   let rawPending;
@@ -42,7 +43,8 @@ for (const entry of existingCloseouts) {
   let pending;
   try { pending = JSON.parse(rawPending); } catch { throw new Error('malformed existing closeout approval session; refusing to create a second challenge'); }
   if (pending.status === 'PENDING_HUMAN_INPUT' || pending.status === 'SHORT_CODE_PENDING_HUMAN_INPUT') throw new Error('an existing closeout approval session exists; refusing to create a second challenge');
-  if (pending.status === 'APPROVED_EXECUTED' || pending.status === 'APPROVED_EXECUTION_FAILED') throw new Error('an existing closeout has already consumed authorization; refusing to create a second challenge');
+  if (pending.status === 'APPROVED_EXECUTED') throw new Error('an existing closeout has already completed; refusing to create a second challenge');
+  if (pending.status === 'APPROVED_EXECUTION_FAILED') priorFailedRuns.push(entry.name);
 }
 try { const handle = await open(lockPath, 'wx'); await handle.writeFile(JSON.stringify({ pid: process.pid, runId, startedAt: new Date().toISOString() })); await handle.close(); } catch { throw new Error('another Mission 005 closeout process owns the lock; refusing duplicate execution'); }
 process.on('exit', () => { try { rmSync(lockPath, { force: true }); } catch {} });
@@ -65,6 +67,7 @@ const plan = {
   repository: 'sahariar-nur/aftermath',
   commit: (await execFile('git', ['rev-parse', 'HEAD'], { cwd: root, windowsHide: true })).stdout.trim(),
   sourceRunId: '0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0',
+  recoveryOfRuns: priorFailedRuns,
   projectName,
   traceId,
   legacyProjectId,
@@ -83,7 +86,7 @@ const plan = {
   ],
   recovery: { projectCreate: 'on timeout, list exact project name before any retry; never blindly repeat POST', otherOperations: 'bounded single retry only for transient GET/PUT/stop errors', failClosedOn: ['auth', 'authorization', 'schema', 'identity', 'trace mismatch', 'multiple projects', 'non-Shutdown final Codespace state'] }
 };
-const mutationManifest = { schemaVersion: 1, scope: 'Mission 005 closeout only', runId, projectName, traceId, codespace, codespaceRepository: authorizedCodespaceRepository, allowedExternalMutations: ['POST /tracer/project/ conditional create', `PUT /tracer/trace/${traceId}/ project-only reassignment preserving writable fields`, `gh codespace stop -c ${codespace} only when Available`], noSandboxRerun: true, noEvaluationRerun: true };
+const mutationManifest = { schemaVersion: 1, scope: 'Mission 005 closeout recovery only', runId, recoveryOfRuns: priorFailedRuns, projectName, traceId, codespace, codespaceRepository: authorizedCodespaceRepository, allowedExternalMutations: ['POST /tracer/project/ conditional create only if exact project list is empty', `PUT /tracer/trace/${traceId}/ project-only reassignment preserving writable fields`, `gh codespace stop -c ${codespace} only when Available`], noSandboxRerun: true, noEvaluationRerun: true };
 const planHash = sha256(canonicalize(plan));
 const manifestHash = sha256(canonicalize(mutationManifest));
 await mkdir(path.join(out, 'approval'), { recursive: true });
