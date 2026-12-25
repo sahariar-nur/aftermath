@@ -233,3 +233,11 @@
 - Commit `4115d0767bf6b22ef3fedac95e356372da470780` later changed the local tracing default from `aftermath-mission-002` to `aftermath-mission-005`. Later closeout instructions made that naming requirement explicit. It is preserved as a later unsatisfied requirement, not silently waived.
 - The original trace evidence is authentic and independently retrievable under the legacy project. The canonical project exists exactly once, but provider PUT reassignment returned 404 for both full and minimal documented bodies. PATCH was not tested because it was outside the consumed PUT-only manifest.
 - A sanitized support report was prepared at `evidence/mission5/futureagi-support-report-2026-12-25.md`; it was not sent. Contract reconciliation is at `evidence/mission5/contract-reconciliation-2026-12-25.json`.
+
+### M005-018 — Official closeout against the original contract
+
+- **Finding:** The original Mission 005 contract requires a genuine, independently retrievable, run-correlated Future AGI trace and does not require a particular Future AGI project name. The original repository plan requires baseline/changed/alternative evidence and comparator labels.
+- **Verification:** Run `0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0` has official fixture and Codespace provenance, all three phase records with raw output hashes, a genuine Groq response, an HTTP 200 independently retrieved trace with the run/model span, six hosted evaluation results, honest `CONFIRMED`/`MISSED` comparator records, reconciled restart counts, one-time approval metadata, cleanup, and an independently verified certificate.
+- **Disposition:** Mission 005 is **PASS against the original approved contract**. The model `MISSED` result remains disclosed. The trace's legacy project attribution is preserved as historical truth.
+- **Later enhancement:** Canonical project reassignment to `aftermath-mission-005` remains **DEFERRED / EXTERNAL LIMITATION** after two documented PUT 404 responses. PATCH was not attempted because it was outside the consumed manifest. The support report is prepared but unsent; no provider limitation is asserted without confirmation.
+- **Checks:** `npm test` 34/34, Mission 005 preflight PASS with no external operations, secret scan with no credential matches, and `git diff --check` PASS.

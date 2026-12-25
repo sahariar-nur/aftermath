@@ -114,3 +114,35 @@ Two approved PUT attempts returned HTTP 404 `No Trace matches the given query`; 
 The repository's original Mission 005 plan defines the trace requirement as genuine trace/evidence retrieval and correlation; it does not require a project name. The original run's trace satisfies that requirement: HTTP 200 retrieval, exact run correlation, and the `mission5.model.prediction` span are retained in `future-agi/receipt.json`. Canonical project naming was introduced later in commit `4115d0767bf6b22ef3fedac95e356372da470780` and became a later closeout requirement. It remains an unsatisfied, explicitly disclosed enhancement rather than an original sandbox/evals contract failure.
 
 The contract comparison and sanitized provider support report are retained at `evidence/mission5/contract-reconciliation-2026-12-25.json` and `evidence/mission5/futureagi-support-report-2026-12-25.md`. The report is prepared but not sent. Overall status remains **BLOCKED/PARTIAL** until the later canonical-attribution requirement is either supported by Future AGI or explicitly accepted as a deviation.
+
+## Official final closeout against the original approved contract
+
+Closeout date: 2026-12-25. Controlling sources are the original Mission 005 brief, `docs/PLAN.md`, the original gate requirements, and evidence from run `0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0`. Earlier PARTIAL/BLOCKED entries remain historical records of intermediate states and are not rewritten.
+
+**Overall verdict: MISSION 005 — COMPLETE AGAINST ORIGINAL CONTRACT — PASS.**
+
+| Original criterion | Verdict | Evidence and verification |
+|---|---|---|
+| Official `nginx-nodejs-redis` fixture provenance | PASS | `gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/fixture-provenance.json`; provenance `2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959`. |
+| Authorized Codespace provenance | PASS | Fixture provenance binds `literate-space-pancake-4qrxr74wxwq5hqrr9`; retained post-run state shows the exact Codespace is Shutdown. |
+| Baseline, proposed-change, and safe-alternative observations | PASS | Each phase has retained `remote-output.json` and observation records. Baseline reached HTTP 502 after Redis stop; proposed change retained diagnostic behavior and transport-unavailable evidence; safe alternative returned HTTP 200 before and after. |
+| Raw stdout/stderr, exit codes, timestamps, and hashes | PASS | The three phase records retain command, timestamps, exit codes, raw stdout/stderr and SHA-256 fields; run summary and archive hashes link them to the run. |
+| Genuine model call and provider/model identity | PASS | `model-prediction.json` and `run-summary.json` record Groq, `openai/gpt-oss-20b`, response ID, HTTP 200, and non-empty response text `200`. |
+| Genuine Future AGI trace retrieval and run correlation | PASS | `future-agi/receipt.json` records HTTP 200 for the original trace and includes the `mission5.model.prediction` span with the run ID. |
+| Hosted adversarial evaluations | PASS | `evaluations/evaluation-results.json` records six hosted scenarios, six completed PASS outcomes, real evaluation IDs/scores, zero failed, zero blocked, and `hostedOnly:true`. |
+| Honest prediction comparison | PASS | `comparison.json` records service `CONFIRMED` and model HTTP `MISSED` because curl exit 28 produced no HTTP response. The miss is preserved and is a valid comparator classification under the original contract. |
+| Exact restart-count evidence | PASS | `supplementary/restart-reconciliation.json` reconciles raw baseline inspection to web1/web2 `0 → 4`; the earlier structured boolean discrepancy remains unchanged and is explained. |
+| Human approval and replay protection | PASS | `approval/approval-metadata.json` records one consumed approval, exact commit/plan/manifest bindings, and `consumedAt`; lifecycle tests and hash-only persistence evidence cover replay rejection. |
+| One-command Mission 005 workflow | PASS | `npm run mission5` is the declared orchestration command; the retained run completed the approved prediction, evidence, sandbox, evaluation, comparison, certificate, verification, and cleanup chain. |
+| Mission 005 certificate and independent verification | PASS | `certificates/mission5-certificate-recovered-v3.json` and `certificates/verification-recovered-v3.json` are retained; independent verification reports `ok:true` and tamper tests are preserved. The certificate discloses the model miss and does not assert prediction accuracy. |
+| Cleanup | PASS | All three isolated Compose projects recorded `down=0`; the authorized Codespace shutdown state is retained. |
+| Independent review | PASS | Independent acceptance and diagnostic reviews inspected run evidence, trace contract, restart reconciliation, certificate, and the later attribution limitation. |
+| Tests, preflight, and security checks | PASS | `npm test` passed 34/34; Mission 005 preflight passed with no external operations; secret scan found no credential matches; `git diff --check` passed. |
+
+### Post-contract enhancement and external limitation
+
+The retained trace is correctly recorded under its actual Future AGI project, `aftermath-mission-002` (UUID `81bf0ff2-b913-4a4e-8c16-c95d09baf3c0`). Canonical reassignment to `aftermath-mission-005` is **DEFERRED / EXTERNAL LIMITATION**. The canonical project exists exactly once (`fb81baeb-153c-4a81-b50a-88dba9831cd5`), and two documented PUT attempts returned HTTP 404 without changing the trace. PATCH was not attempted because it was outside the consumed PUT-only manifest. A sanitized provider support report was prepared at `evidence/mission5/futureagi-support-report-2026-12-25.md` and was not sent. No claim is made that reassignment is impossible or unsupported without provider confirmation. This later enhancement does not change the original contract verdict above.
+
+### Final evidence index
+
+The primary evidence root is `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/`. It contains the frozen plan, fixture provenance, approval metadata, all three phase outputs and observations, model prediction, comparison, Future AGI receipt, hosted evaluations, run summary, cleanup records, archive hashes, and certificate references. Supplementary reconciliation and final provider diagnostics are under `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/supplementary/`, `evidence/mission5/closeout/`, and `evidence/mission5/contract-reconciliation-2026-12-25.json`.

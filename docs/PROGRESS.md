@@ -254,3 +254,11 @@ The earlier Mission 002 sections are chronological history. The following is the
 - Original Mission 005 repository contract requires genuine trace retrieval and run/model correlation, not a specific Future AGI project name. The original trace meets that original requirement under `aftermath-mission-002`.
 - Canonical `aftermath-mission-005` attribution was introduced later and remains a separately disclosed, provider-blocked enhancement. No historical trace was replaced or relabeled.
 - Prepared, but did not send, a sanitized Future AGI support report. No new approval, API mutation, sandbox run, evaluation, or Codespace action occurred.
+
+### Official final closeout — original Mission 005 contract — 2026-12-25
+
+Mission 005 is **COMPLETE AGAINST THE ORIGINAL APPROVED CONTRACT — PASS**. The original contract requires genuine sandbox phase evidence, honest comparator classifications, hosted evaluation evidence, and a genuine independently retrievable run-correlated Future AGI trace. Run `0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0` satisfies those requirements. The Groq model comparison remains honestly `MISSED`; this is preserved as an outcome and is not treated as an evidence-integrity failure.
+
+The trace remains under `aftermath-mission-002`. `aftermath-mission-005` attribution is a later enhancement introduced after the original contract. Two documented PUT reassignment attempts returned HTTP 404, PATCH was not attempted under the consumed manifest, and the sanitized support report is prepared but unsent. This limitation is recorded separately and does not invalidate the original contract PASS.
+
+Evidence index: `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/`, `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/supplementary/restart-reconciliation.json`, `evidence/mission5/contract-reconciliation-2026-12-25.json`, `evidence/mission5/futureagi-support-report-2026-12-25.md`, and the recovered certificate and verification artifacts under `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/certificates/`.
