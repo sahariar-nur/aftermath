@@ -66,3 +66,6 @@ The run used workflow files that were not present at the bound commit `ed1fed411
 ## Current lifecycle correction
 
 The Mission 005 runner uses one immutable approval for the complete plan. Ordinary retries refuse persisted pending, consumed, malformed, expired, interrupted, or stale-commit sessions. Explicit fresh launches are serialized by an atomic exclusive run reservation; unreadable reservations fail closed. Final status and certificate payload both require and record service and model-to-observed HTTP comparisons. These controls were verified locally; no new external execution is implied.
+### Model preapproval correction
+
+The first post-freeze launch failed closed before approval because the Groq reasoning model exhausted a 128-token completion budget and returned empty content. The model request now uses a bounded 512-token budget, while concise one-sentence numeric-status validation remains mandatory. The failed launch directory is preserved as incomplete evidence and is not treated as an execution.

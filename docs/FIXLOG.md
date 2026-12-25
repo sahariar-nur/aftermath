@@ -170,3 +170,9 @@
 - **Root cause closure:** lifecycle idempotency prevented ordinary retries from creating a new challenge, but simultaneous explicit fresh launches could still race. The runner now acquires an atomic filesystem reservation under `evidence/mission5/gate/.mission5-run.lock`, records only PID/start metadata, rejects active owners, recovers stale locks, and removes its lock on process exit.
 - **Fail-closed correction:** the final printed workflow status now requires the model-to-observation HTTP comparator to be `CONFIRMED`, matching certificate issuance. Refusal evidence records that model comparison status.
 - **Verification:** `npm test` passed 33/33; `npm run mission5:preflight` passed with `externalOperations:false`; `git diff --check` passed. No approval challenge or external sandbox operation was started.
+
+### M005-009 — preapproval model budget correction
+
+- **Observed preapproval failure:** the first frozen launch stopped before creating an approval session because Groq `openai/gpt-oss-20b` returned empty content with `finish_reason=length` at `max_tokens:128`.
+- **Root cause and fix:** the reasoning model needed a larger bounded completion budget even for a short answer. The prompt remains restricted to one sentence under 20 words with a numeric HTTP status; the request budget is now `max_tokens:512`. `extractConciseModelText` still rejects empty, verbose, or truncated responses.
+- **Verification:** a read-only Groq check at 512 tokens returned a non-empty stopped response; no approval challenge, Docker, Codespace, or mutation occurred. A new immutable commit and preflight are required before approval.

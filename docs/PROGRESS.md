@@ -204,3 +204,7 @@ The earlier Mission 002 sections are chronological history. The following is the
 - [x] Final workflow status requires trace retrieval, hosted evaluations, service comparison, model/HTTP comparison, and cleanup; certificate refusal records every failed gate.
 - [x] `npm test`: 33/33 passed. `npm run mission5:preflight`: PASS, local-only with no external operations.
 - [ ] Final real Codespace execution and hosted evaluation remain approval-gated and have not started in this pre-approval stage.
+
+- [x] Diagnosed the first frozen-launch preapproval stop: Groq reasoning output was empty/truncated at 128 tokens; the runner failed closed before issuing a challenge.
+- [x] Increased the bounded model completion budget to 512 tokens while preserving concise numeric-status parsing and fail-closed validation.
+- [ ] New commit and final preflight after this correction are pending; no approval session or external mutation is active.
