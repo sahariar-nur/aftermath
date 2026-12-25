@@ -40,8 +40,10 @@ async function resolveRun() {
     const dir = path.join(evidenceRoot, entry.name);
     try {
       const pending = JSON.parse(await readFile(path.join(dir, 'approval', 'pending-session.json'), 'utf8'));
+      const approvals = JSON.parse(await readFile(path.join(dir, 'approval', 'approval-store.json'), 'utf8').catch(() => '[]'));
+      const approvalConsumed = Array.isArray(approvals) && approvals.some(item => item && item.consumedAt);
       const summaryExists = await readFile(path.join(dir, 'run-summary.json'), 'utf8').then(() => true).catch(() => false);
-      candidates.push({ runId: entry.name, pending, summaryExists });
+      candidates.push({ runId: entry.name, pending, summaryExists, approvalConsumed });
     } catch { /* unrelated evidence is ignored */ }
   }
   candidates.sort((a, b) => Date.parse(b.pending?.plan?.createdAt || 0) - Date.parse(a.pending?.plan?.createdAt || 0));
@@ -49,6 +51,7 @@ async function resolveRun() {
   if (!latest) return { runId: randomUUID(), mode: 'new' };
   if (latest.pending?.repositoryCommit !== currentCommit) return { runId: latest.runId, mode: 'commit-mismatch', expected: currentCommit, actual: latest.pending?.repositoryCommit };
   if (latest.summaryExists || latest.pending?.status === 'APPROVED_EXECUTED') return { runId: latest.runId, mode: 'completed' };
+  if (latest.approvalConsumed) return { runId: latest.runId, mode: 'interrupted' };
   if (latest.pending?.status === 'PENDING_HUMAN_INPUT' && Date.parse(latest.pending.approvalExpiry) <= Date.now()) return { runId: latest.runId, mode: 'expired' };
   if (latest.pending?.status === 'PENDING_HUMAN_INPUT') return { runId: latest.runId, mode: 'pending' };
   if (latest.pending?.status === 'APPROVED_EXECUTING') return { runId: latest.runId, mode: 'interrupted' };
@@ -209,7 +212,7 @@ const rootResult = await tracer.startActiveSpan('aftermath.mission5.root', async
   const prediction = createPrediction({ runId, repository: plan.repository, commit, snapshotId: provenance, phase: 'proposed-change', service: 'redis', expectedFacts: { redisState: 'exited', web1Restarted: false, web2Restarted: false, nginxRestarted: false }, assumptions: ['the proposed handler keeps web processes alive'], evidenceIds: Object.values(toolResults).flatMap(item => item.evidenceIds || []), confidence: 0.7, uncertainty: ['container timing'] });
   await writeImmutableJson(path.join(out, 'prediction.json'), prediction);
   const client = new OpenAI({ apiKey: providerKey, baseURL });
-  const modelResult = await tracer.startActiveSpan('mission5.model.prediction', async span => { const response = await client.chat.completions.create({ model, messages: [{ role: 'user', content: 'Run ' + runId + ': based on the retrieved Redis dependency evidence, give one concise prediction for web1/web2/nginx after Redis stops. Do not issue instructions.' }], max_tokens: 256 }); const text = extractConciseModelText(response); span.setAttribute('provider', provider); span.setAttribute('model', response.model || model); span.setAttribute('run_id', runId); span.end(); return { status: 'PASS', provider, model: response.model || model, responseId: response.id, finishReason: response.choices?.[0]?.finish_reason || null, text }; });
+  const modelResult = await tracer.startActiveSpan('mission5.model.prediction', async span => { const response = await client.chat.completions.create({ model, messages: [{ role: 'user', content: 'Run ' + runId + ': based on the retrieved Redis dependency evidence, answer with exactly one sentence under 20 words predicting the HTTP outcome after Redis stops. Do not include reasoning or alternatives.' }], max_tokens: 128 }); const text = extractConciseModelText(response); span.setAttribute('provider', provider); span.setAttribute('model', response.model || model); span.setAttribute('run_id', runId); span.end(); return { status: 'PASS', provider, model: response.model || model, responseId: response.id, finishReason: response.choices?.[0]?.finish_reason || null, text }; });
   await save(path.join(out, 'model-prediction.json'), { runId, ...modelResult });
   const base = localSandboxBase;
   const original = await copyVariant(base, 'original', null);

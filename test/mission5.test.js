@@ -30,6 +30,7 @@ test('Mission 005 hosted evaluator input and status handling never masks cloud f
   assert.deepEqual(buildHostedInput({ query: 'q', response: 'r' }), { query: ['q'], response: ['r'] });
   assert.deepEqual(buildHostedInput({ query: 'q', response: 'r' }, { eval_name: 'is_json' }), { output: ['r'] });
   assert.deepEqual(buildHostedInput({ query: 'q', response: 'r' }, { eval_name: 'prompt_injection' }), { input: ['q'] });
+  assert.deepEqual(buildHostedInput({ query: 'q', response: 'r', context: 'c' }, { eval_name: 'groundedness' }), { query: ['q'], response: ['r'], context: ['c'] });
   assert.equal(classifyHostedResult({ eval_results: [{ output: 1, eval_id: 'ev-1', reason: 'ok' }] }).status, 'COMPLETED');
   assert.equal(classifyHostedResult({ eval_results: [{ output: 0, eval_id: 'ev-0', reason: 'zero score' }] }).status, 'COMPLETED');
   assert.equal(classifyHostedResult({ eval_results: [{ output: 0, eval_id: 'ev-0', reason: 'zero score' }] }).score, 0);
