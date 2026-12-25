@@ -185,7 +185,12 @@ async function withFileLock<T>(file: string, operation: () => Promise<T>): Promi
 }
 async function readApprovals(file: string): Promise<ApprovalRecord[]> { try { return JSON.parse(await readFile(file, 'utf8')) as ApprovalRecord[]; } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []; throw e; } }
 async function writeApprovals(file: string, records: ApprovalRecord[]): Promise<void> { await mkdir(path.dirname(file), { recursive: true }); const temp = `${file}.${randomUUID()}.tmp`; await writeFile(temp, JSON.stringify(records, null, 2), { mode: 0o600 }); await rename(temp, file); }
-function requestHashes(request: MutationRequest) { return { planHash: hashCanonical(request.plan), manifestHash: hashCanonical(request.mutationManifest), repositoryCommit: request.repositoryCommit }; }
+function requestHashes(request: MutationRequest) {
+  // A frozen plan's planHash is the hash of the plan body without the self-referential field.
+  // Keep the approval binding aligned with the producer/verifier contract.
+  const { planHash: _ignored, ...planBody } = request.plan as Record<string, unknown>;
+  return { planHash: hashCanonical(planBody), manifestHash: hashCanonical(request.mutationManifest), repositoryCommit: request.repositoryCommit };
+}
 
 export class HumanApprovalService {
   constructor(private readonly file: string, private readonly authenticateHuman: HumanAuthenticator) {}

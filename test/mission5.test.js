@@ -7,6 +7,7 @@ import { classifyHostedResult, classifyScenarioResult, classifyEvaluationError, 
 import { safeRedisDiagnostic } from '../scripts/redis-diagnostics.mjs';
 import { createMission5Certificate, verifyMission5Certificate } from '../dist/mission5-certificate.js';
 import { mission6PlanHash, validateMission6PlanPath } from '../dist/mission6.js';
+import { HumanApprovalService, AuthorizedMutationGate } from '../dist/mission4.js';
 
 const root = path.join(process.cwd(), 'test-tmp', 'mission5');
 async function temp(name) { await mkdir(root, { recursive: true }); return mkdtemp(path.join(root, `${name}-`)); }
@@ -17,6 +18,17 @@ test('Mission 005 plans and predictions are deterministic and immutable by hash'
   assert.equal(plan.planHash, hashJson({ ...plan, planHash: undefined }));
   const prediction = createPrediction({ runId: plan.runId, repository: plan.repository, commit: plan.commit, snapshotId: plan.snapshotId, phase: 'proposed-change', service: 'redis', expectedFacts: { status: 'exited' }, assumptions: ['baseline healthy'], evidenceIds: ['ev-1'], confidence: 0.8, uncertainty: ['network timing'] });
   assert.equal(prediction.predictionHash, hashJson({ ...prediction, predictionHash: undefined }));
+});
+
+test('Mission 006 approval binding uses the frozen plan hash without self-reference', async () => {
+  const dir = await temp('mission6-approval'); const store = path.join(dir, 'approval-store.json');
+  const planBody = { mission: '006', runId: 'run-approval', commit: 'a'.repeat(40), operations: ['read-only test'] };
+  const plan = { ...planBody, planHash: mission6PlanHash(planBody) }; const manifest = { operations: plan.operations };
+  const service = new HumanApprovalService(store, async session => session.role === 'human' && session.authenticated);
+  const approval = await service.issueShortCode({ plan, repositoryCommit: plan.commit, mutationManifest: manifest }, { authenticated: true, identity: 'test-human', role: 'human' });
+  const records = JSON.parse(await (await import('node:fs/promises')).readFile(store, 'utf8'));
+  assert.equal(records[0].planHash, plan.planHash);
+  await new AuthorizedMutationGate(store).execute({ plan, repositoryCommit: plan.commit, mutationManifest: manifest }, approval.token, { manifest, apply: async () => 'ok' });
 });
 
 test('Mission 005 comparator requires a healthy baseline and separates mismatch from confirmation', () => {

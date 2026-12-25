@@ -261,3 +261,10 @@
 - **Root cause:** `scripts/mission6-plan.mjs` used Mission 005 `canonicalJson` plus the `sha256:` hash format, while `scripts/mission6-approve.mjs` independently used Mission 004 `canonicalize`; the approval path also accepted ambiguous wildcard input.
 - **Fix:** added shared `src/mission6.ts` hashing and explicit-path validation. The verifier rejects wildcards and non-JSON paths, and both producer and verifier now use the same canonical algorithm.
 - **Verification:** read-only recomputation reports recorded and calculated hashes both equal `sha256:09bd9ec458d1411c3b824dd9102805cfbc6d4626fb6163058223e01fc966a19a`; `npm test` passes 40/40. The frozen plan file was not modified.
+
+### M006-004 — approval binding self-reference defect
+
+- **Observed:** the consumed Mission 006 receipt named the frozen plan hash `sha256:337893...`, but the authoritative approval store bound the token to `sha256:c285f...`.
+- **Root cause:** `HumanApprovalService` hashed the complete plan including its self-referential `planHash` field, while the Mission 006 producer and verifier hash the plan body without that field.
+- **Fix:** approval request hashing now excludes `planHash`, aligning issuance and consumption with the frozen-plan hash contract. The prior consumed record is preserved and invalid for execution because its binding does not match the approved plan.
+- **Verification:** regression coverage confirms the stored approval binding equals the frozen plan hash and the gate consumes only that matching binding; `npm test` passes 41/41.
