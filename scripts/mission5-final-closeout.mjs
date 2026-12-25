@@ -17,6 +17,7 @@ const traceId = 'a7c32e53ee7840a883c5d8619f948bb1';
 const projectName = 'aftermath-mission-005';
 const legacyProjectId = '81bf0ff2-b913-4a4e-8c16-c95d09baf3c0';
 const codespace = 'literate-space-pancake-4qrxr74wxwq5hqrr9';
+const expectedCodespaceRepository = 'github/codespaces-blank';
 const gh = path.join(root, 'tools', 'gh', 'bin', 'gh.exe');
 const out = path.join(root, 'evidence', 'mission5', 'closeout', runId);
 const closeoutRoot = path.join(root, 'evidence', 'mission5', 'closeout');
@@ -39,9 +40,8 @@ for (const entry of existingCloseouts) {
   }
   let pending;
   try { pending = JSON.parse(rawPending); } catch { throw new Error('malformed existing closeout approval session; refusing to create a second challenge'); }
-  if (pending.status === 'PENDING_HUMAN_INPUT' || pending.status === 'SHORT_CODE_PENDING_HUMAN_INPUT') {
-    throw new Error('an existing closeout approval session exists; refusing to create a second challenge');
-  }
+  if (pending.status === 'PENDING_HUMAN_INPUT' || pending.status === 'SHORT_CODE_PENDING_HUMAN_INPUT') throw new Error('an existing closeout approval session exists; refusing to create a second challenge');
+  if (pending.status === 'APPROVED_EXECUTED' || pending.status === 'APPROVED_EXECUTION_FAILED') throw new Error('an existing closeout has already consumed authorization; refusing to create a second challenge');
 }
 try { const handle = await open(lockPath, 'wx'); await handle.writeFile(JSON.stringify({ pid: process.pid, runId, startedAt: new Date().toISOString() })); await handle.close(); } catch { throw new Error('another Mission 005 closeout process owns the lock; refusing duplicate execution'); }
 process.on('exit', () => { try { rmSync(lockPath, { force: true }); } catch {} });
@@ -54,7 +54,7 @@ const existingTrace = existingTraceResponse?.result?.trace;
 if (!existingTrace || existingTrace.id !== traceId || existingTrace.project !== legacyProjectId) throw new Error('existing trace identity or legacy project binding failed verification');
 const writableFields = ['project_version', 'name', 'metadata', 'input', 'output', 'error', 'session', 'external_id', 'tags'];
 const preserved = Object.fromEntries(writableFields.filter(field => Object.hasOwn(existingTrace, field)).map(field => [field, existingTrace[field]]));
-const assertCodespaceIdentity = (space, expectedRepository) => { if (!space || space.name !== codespace || space.owner !== 'sahariar-nur' || (expectedRepository && space.repository !== expectedRepository)) throw new Error('authorized Codespace identity mismatch'); };
+const assertCodespaceIdentity = (space, expectedRepository = expectedCodespaceRepository) => { if (!space || space.name !== codespace || space.owner !== 'sahariar-nur' || space.repository !== expectedRepository) throw new Error('authorized Codespace identity mismatch'); };
 const initialCodespace = await ghJson(['codespace', 'view', '-c', codespace, '--json', 'name,repository,state,owner,lastUsedAt']);
 assertCodespaceIdentity(initialCodespace);
 const authorizedCodespaceRepository = initialCodespace.repository;
@@ -96,10 +96,10 @@ console.log(JSON.stringify({ status: 'SHORT_CODE_PENDING_HUMAN_INPUT', runId, ex
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 let entered = '';
 try { entered = (await rl.question('Enter APPROVE <10-character code>: ')).trim(); } finally { rl.close(); }
-if (!/^APPROVE [0-9ABCDEFGHJKMNPQRSTVWXYZ]{10}$/.test(entered)) throw new Error('malformed approval input');
 const gate = new AuthorizedMutationGate(store);
 let approval;
 try {
+if (!/^APPROVE [0-9ABCDEFGHJKMNPQRSTVWXYZ]{10}$/.test(entered)) throw new Error('malformed approval input');
 approval = await gate.execute({ plan, repositoryCommit: plan.commit, mutationManifest }, entered.slice(8), { manifest: mutationManifest, apply: async () => {
   const beforeProjectList = await client.request('GET', `/tracer/project/?name=${encodeURIComponent(projectName)}`, { unwrap: null });
   let matches = beforeProjectList?.result?.projects || [];
@@ -141,7 +141,9 @@ approval = await gate.execute({ plan, repositoryCommit: plan.commit, mutationMan
   return { targetProjectId, traceId, codespaceState: spaceAfter.state };
 } });
 } catch (error) {
-  await save('approval/pending-session.json', { ...pendingSession, status: 'APPROVAL_FAILED', approvalId: issued.approvalId, expiresAt: issued.expiresAt, error: { name: error?.name || 'Error', message: error?.message || String(error) } });
+  let consumedAt = null;
+  try { const records = JSON.parse(await readFile(store, 'utf8')); consumedAt = records.find(record => record.approvalId === issued.approvalId)?.consumedAt || null; } catch {}
+  await save('approval/pending-session.json', { ...pendingSession, status: consumedAt ? 'APPROVED_EXECUTION_FAILED' : 'APPROVAL_FAILED', approvalId: issued.approvalId, expiresAt: issued.expiresAt, consumedAt, error: { name: error?.name || 'Error', message: error?.message || String(error) } });
   throw error;
 }
 const approvalRecords = JSON.parse(await readFile(store, 'utf8'));
