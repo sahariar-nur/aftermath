@@ -165,3 +165,8 @@ The earlier Mission 002 sections are chronological history. The following is the
 - Independent review identified and the implementation fixed symlink-based evidence path escape, caller-only human-session assertions, and certificate claim revalidation gaps.
 - `npm test`: 18 passed, 0 failed, exit code 0 after correction. Mission 005 remains not started.
 - [x] Independent review completed and recorded at `evidence/mission4/independent-review.txt`; no concrete blocker remained after corrections.
+
+#### Mission 004 publication verification
+- Local commit `9ea6b9dedab19af4f474710efb27d225fc193b8c` was pushed non-force to the exact authorized private repository `https://github.com/sahariar-nur/aftermath` after identity, privacy, empty-history, changed-file, and secret checks.
+- GitHub API and `git ls-remote` independently report `main` at the same commit. Evidence: `evidence/mission4/push-verification.txt`.
+- Mission 005 has not started.

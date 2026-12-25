@@ -119,3 +119,4 @@
 - Added regression assertions in `test/mission4.test.js` for symlink escape and unknown claim fields.
 - Retest: `npm test` passed 18/18 with exit code 0 after the corrections.
 - Final review hardening also replaced locale-dependent canonical key sorting with an explicit code-point comparator and added nested certificate schema validation. `npm test` remained 18/18, exit 0.
+- Publication gate completed after local verification: the authorized private AFTERMATH repository was empty, the non-force `master:main` push created `main`, and remote SHA matched local `9ea6b9dedab19af4f474710efb27d225fc193b8c`. No other repository was accessed.
