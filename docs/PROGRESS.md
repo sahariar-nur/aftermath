@@ -279,3 +279,7 @@ Evidence index: `evidence/mission5/gate/0bffad8e-2cc1-43a5-9bbc-b0e3fcbb37b0/`, 
 - Recorded the explicit user delegation honestly as a user authorization, not a terminal token. Short-code approval remains available and replay/expiry/concurrent-consumption tests remain active.
 - `npm test` passes 46/46. Local preflight remains BLOCKED only because Docker and Compose are unavailable. The pinned MIT fixture identity audit passes.
 - Durable ledger: `docs/MISSION-006-EXECUTION-LOG.md`; agent reviews: `artifacts/mission-006/agent-a-security.md`, `artifacts/mission-006/agent-bc-reliability-repro.md`, `artifacts/mission-006/agent-d-approval-analysis.md`.
+
+### Mission 006 clean-clone correction — 2026-12-25
+
+A fresh clone revealed that some test helpers assumed an ignored `test-tmp` parent already existed. The helpers now create that directory, and the local suite passes 46/46. The Codespace clone was independently blocked by repository credential scope; the sanitized failure record is retained, and the README-only clone will be rerun from the latest remote commit.

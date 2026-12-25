@@ -285,3 +285,9 @@
 - **Verification:**
 pm test passed 46/46.
 
+
+### M006-007 — clean-clone test isolation
+
+- **Finding:** README-only setup in a fresh clone exposed a test harness assumption: several tests called `mkdtemp` under ignored `test-tmp` without creating the parent directory.
+- **Fix:** Mission 3 and Mission 4 test helpers now create their local temporary root before use. This changes test setup only and does not alter Mission 005 historical evidence.
+- **Verification:** local `npm test` passes 46/46 after the fix. The first fresh-clone attempt's failure is preserved in `artifacts/mission-006/clean-clone-codespace.txt`; a new clone must be rerun at the latest pushed commit.

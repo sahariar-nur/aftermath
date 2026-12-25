@@ -28,3 +28,9 @@ On 2026-12-25 the user directly authorized the bounded Mission 006 operations in
 - Latest fixture audit: PASS at pinned MIT commit `58527d51b06e089e398b3a131b097d66f864f9af`.
 - Active authorization consumed: none. The user delegation is recorded but is not a terminal token.
 - Recovery: rerun `npm test`; inspect this ledger; use `npm run mission6:push-plan` only after committing the intended tree; never use the old frozen push plan for new code.
+
+### Clean-clone checkpoint update
+
+- The initial Codespace clone attempts failed before setup: anonymous Git had no credentials, and the Codespace token was not authorized for the private repository. Captures were sanitized and contain no token values.
+- A local exact-repository clean clone at `D:\AFTERMATH\test-tmp\clean-clone-633d1815` reached dependency installation and build, then exposed a missing ignored temp parent in the test harness. That defect is fixed in commit `f111041c91dd312f36658e83df34ee83e6876745` and must be retested after synchronization.
+- Latest local suite after the fix: `npm test` — 46/46 PASS.

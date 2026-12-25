@@ -55,3 +55,7 @@ The user's latest directive activates Mission 006 and supersedes the stale Missi
 - Pinned second fixture identity: **PASS**, MIT commit `58527d51b06e089e398b3a131b097d66f864f9af`.
 - Local Mission 006 preflight: **BLOCKED** only for unavailable local Docker daemon and Compose; credential values were not printed.
 - Three demos, real second fixture runtime, clean clone, remote push, and Codespace shutdown remain pending until the final commit and authorized Codespace workflow are complete. No result is fabricated.
+
+### Clean-clone correction
+
+The clean-clone test exposed and fixed a self-contained test setup defect: Mission 3 and Mission 4 tests now create their temporary parent directory. This is covered by the full 46/46 local suite. The exact private repository synchronization remains bound to the latest push plan and remote SHA.
