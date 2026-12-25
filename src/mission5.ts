@@ -120,3 +120,16 @@ export async function executeAllowlistedCommand(command: CommandManifest, output
   const result: Observation = { schemaVersion: 1, observationId: randomUUID(), runId: context.runId ?? path.basename(path.dirname(outputDir)), phase: context.phase ?? 'baseline', service: context.service ?? 'sandbox', command, startedAt, endedAt: new Date().toISOString(), exitCode: exit.code, signal: exit.signal, timedOut, stdoutHash: sha256(Buffer.concat(stdout)), stderrHash: sha256(Buffer.concat(stderr)), stdoutPath, stderrPath, facts, artifactHashes: { stdout: sha256(Buffer.concat(stdout)), stderr: sha256(Buffer.concat(stderr)) } };
   await writeImmutableJson(path.join(outputDir, 'result.json'), result); return result;
 }
+
+export function extractConciseModelText(response: unknown): string {
+  const choice = response && typeof response === 'object' ? (response as Record<string, unknown>).choices : undefined;
+  const item = Array.isArray(choice) ? choice[0] : undefined;
+  const message = item && typeof item === 'object' ? (item as Record<string, unknown>).message : undefined;
+  const content = message && typeof message === 'object' ? (message as Record<string, unknown>).content : undefined;
+  const finishReason = item && typeof item === 'object' ? (item as Record<string, unknown>).finish_reason : undefined;
+  if (finishReason === 'length') throw new Error('model response was truncated');
+  if (typeof content !== 'string' || !content.trim()) throw new Error('model returned an empty response');
+  const text = content.trim();
+  if (text.length > 600 || text.split(/\s+/).length > 80) throw new Error('model response was not concise');
+  return text;
+}

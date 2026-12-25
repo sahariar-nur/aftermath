@@ -150,3 +150,10 @@
 - **Fix:** the runner now discovers the latest Mission 005 gate session before creating a run. A completed run returns `ALREADY_COMPLETED`, an expired session returns `BLOCKED_APPROVAL_EXPIRED` without issuing a challenge, and an active session can be resumed by run ID. A fresh run requires explicit `MISSION5_NEW_RUN=1`, preventing accidental approval regeneration.
 - **Preflight:** `npm run mission5:preflight` performs local-only workflow, receipt-shape, readiness-policy, and deterministic test checks. It performs no Docker, Codespace, hosted mutation, or approval operation.
 - **Evidence:** historical approval records remain under `evidence/mission5/gate/`; run `a3cdaff5-351b-41a8-a96e-5a3b6451ff65` is the latest completed run before this lifecycle fix. No raw approval code is exposed.
+
+### M005-006 — lifecycle guard hardening and model fail-closed parsing
+
+- The prior guard was insufficient because a restarted process could still enter a resume path and issue another code. It now refuses pending sessions, interrupted consumed sessions, stale commit bindings, and unknown persisted states. Only an explicit `MISSION5_NEW_RUN=1` can create a new run after preflight.
+- Completed runs are returned as `ALREADY_COMPLETED` when the recorded commit matches HEAD; ordinary retries do not create another challenge.
+- Model parsing now accepts only non-empty `message.content`, rejects `finish_reason=length`, and rejects verbose responses over bounded limits. Reasoning fields are never promoted to prediction text.
+- `npm run mission5` against the existing a3 evidence returns `BLOCKED_COMMIT_MISMATCH` instead of opening another approval prompt, proving the loop guard behavior.

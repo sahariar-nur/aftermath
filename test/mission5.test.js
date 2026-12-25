@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy } from '../dist/mission5.js';
+import { canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText } from '../dist/mission5.js';
 import { classifyHostedResult, buildHostedInput } from '../scripts/mission5-evaluate.mjs';
 import { safeRedisDiagnostic } from '../scripts/redis-diagnostics.mjs';
 import { createMission5Certificate, verifyMission5Certificate } from '../dist/mission5-certificate.js';
@@ -46,6 +46,13 @@ test('Future AGI trace verification accepts documented nested observation spans 
   assert.equal(hasRetrievedFutureTrace({ status: 200, body: { status: true, spans: [{ id: 'span-1' }] } }), true);
   assert.equal(hasRetrievedFutureTrace({ status: 200, body: { status: false, result: { observation_spans: [{}] } } }), false);
   assert.equal(hasRetrievedFutureTrace({ status: 404, body: { status: true, result: { observation_spans: [{}] } } }), false);
+});
+
+test('model parsing rejects truncation, empty, and verbose reasoning fallbacks', () => {
+  assert.equal(extractConciseModelText({ choices: [{ finish_reason: 'stop', message: { content: 'Redis failure will return 503.' } }] }), 'Redis failure will return 503.');
+  assert.throws(() => extractConciseModelText({ choices: [{ finish_reason: 'length', message: { content: 'partial' } }] }), /truncated/);
+  assert.throws(() => extractConciseModelText({ choices: [{ finish_reason: 'stop', message: { content: '' } }] }), /empty/);
+  assert.throws(() => extractConciseModelText({ choices: [{ finish_reason: 'stop', message: { reasoning: 'long fallback' } }] }), /empty/);
 });
 
 test('Mission 005 harness requires baseline HTTP and requires post HTTP only when Redis remains running', () => {

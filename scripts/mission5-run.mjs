@@ -15,7 +15,7 @@ import { loadProjectEnv } from './project-env.mjs';
 import { analyzeRepository } from '../dist/engine.js';
 import { ReadOnlyTools, makePlan } from '../dist/mission3.js';
 import { HumanApprovalService, AuthorizedMutationGate, canonicalize } from '../dist/mission4.js';
-import { copySandboxTree, createPrediction, createRunPlan, sha256, writeImmutableJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy } from '../dist/mission5.js';
+import { copySandboxTree, createPrediction, createRunPlan, sha256, writeImmutableJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText } from '../dist/mission5.js';
 import { comparePrediction } from '../dist/mission5.js';
 import { createMission5Certificate, verifyMission5Certificate, hashEvidenceFiles } from '../dist/mission5-certificate.js';
 import { redisDiagnosticsSource } from './redis-diagnostics.mjs';
@@ -28,11 +28,11 @@ const codespace = 'literate-space-pancake-4qrxr74wxwq5hqrr9';
 const fixture = path.join(root, 'fixtures', 'awesome-compose', 'nginx-nodejs-redis');
 const provenance = '2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959';
 const evidenceRoot = path.join(root, 'evidence', 'mission5', 'gate');
-const explicitRunId = process.env.MISSION5_RUN_ID;
 const forceNewRun = process.env.MISSION5_NEW_RUN === '1';
 async function resolveRun() {
-  if (explicitRunId) return { runId: explicitRunId, mode: 'resume' };
   if (forceNewRun) return { runId: randomUUID(), mode: 'new' };
+  const currentCommit = (await execFile('git', ['rev-parse', 'HEAD'], { cwd: root })).stdout.trim();
+
   let entries = [];
   try { entries = await readdir(evidenceRoot, { withFileTypes: true }); } catch (error) { if (error?.code !== 'ENOENT') throw error; }
   const candidates = [];
@@ -47,14 +47,20 @@ async function resolveRun() {
   candidates.sort((a, b) => Date.parse(b.pending?.plan?.createdAt || 0) - Date.parse(a.pending?.plan?.createdAt || 0));
   const latest = candidates[0];
   if (!latest) return { runId: randomUUID(), mode: 'new' };
+  if (latest.pending?.repositoryCommit !== currentCommit) return { runId: latest.runId, mode: 'commit-mismatch', expected: currentCommit, actual: latest.pending?.repositoryCommit };
   if (latest.summaryExists || latest.pending?.status === 'APPROVED_EXECUTED') return { runId: latest.runId, mode: 'completed' };
   if (latest.pending?.status === 'PENDING_HUMAN_INPUT' && Date.parse(latest.pending.approvalExpiry) <= Date.now()) return { runId: latest.runId, mode: 'expired' };
-  if (latest.pending?.status === 'PENDING_HUMAN_INPUT' || latest.pending?.status === 'APPROVED_EXECUTING') return { runId: latest.runId, mode: 'resume' };
-  return { runId: randomUUID(), mode: 'new' };
+  if (latest.pending?.status === 'PENDING_HUMAN_INPUT') return { runId: latest.runId, mode: 'pending' };
+  if (latest.pending?.status === 'APPROVED_EXECUTING') return { runId: latest.runId, mode: 'interrupted' };
+  return { runId: latest.runId, mode: 'blocked-existing' };
 }
 const resolvedRun = await resolveRun();
 if (resolvedRun.mode === 'completed') { console.log(JSON.stringify({ status: 'ALREADY_COMPLETED', runId: resolvedRun.runId, evidence: path.join('evidence', 'mission5', 'gate', resolvedRun.runId) })); process.exit(0); }
 if (resolvedRun.mode === 'expired') { console.error(JSON.stringify({ status: 'BLOCKED_APPROVAL_EXPIRED', runId: resolvedRun.runId, reason: 'existing approval expired; set MISSION5_NEW_RUN=1 only after preflight and fresh human approval is intentionally required' })); process.exit(2); }
+if (resolvedRun.mode === 'commit-mismatch') { console.error(JSON.stringify({ status: 'BLOCKED_COMMIT_MISMATCH', runId: resolvedRun.runId, expectedCommit: resolvedRun.expected, recordedCommit: resolvedRun.actual, reason: 'existing evidence is bound to a different commit; set MISSION5_NEW_RUN=1 only after preflight and independent review' })); process.exit(2); }
+if (resolvedRun.mode === 'pending') { console.error(JSON.stringify({ status: 'BLOCKED_APPROVAL_SESSION_EXISTS', runId: resolvedRun.runId, reason: 'an existing unconsumed approval session exists; do not create a second challenge' })); process.exit(2); }
+if (resolvedRun.mode === 'interrupted') { console.error(JSON.stringify({ status: 'BLOCKED_INTERRUPTED_APPROVAL', runId: resolvedRun.runId, reason: 'approval was consumed by a prior process without a completed run; fail closed and require explicit new scope' })); process.exit(2); }
+if (resolvedRun.mode === 'blocked-existing') { console.error(JSON.stringify({ status: 'BLOCKED_EXISTING_SESSION_STATE', runId: resolvedRun.runId, reason: 'unrecognized persisted Mission 005 session state; fail closed' })); process.exit(2); }
 const runId = resolvedRun.runId;
 const out = path.join(root, 'evidence', 'mission5', 'gate', runId);
 const execGh = (args, options = {}) => execFile(gh, args, { cwd: root, maxBuffer: 20 * 1024 * 1024, ...options });
@@ -203,7 +209,7 @@ const rootResult = await tracer.startActiveSpan('aftermath.mission5.root', async
   const prediction = createPrediction({ runId, repository: plan.repository, commit, snapshotId: provenance, phase: 'proposed-change', service: 'redis', expectedFacts: { redisState: 'exited', web1Restarted: false, web2Restarted: false, nginxRestarted: false }, assumptions: ['the proposed handler keeps web processes alive'], evidenceIds: Object.values(toolResults).flatMap(item => item.evidenceIds || []), confidence: 0.7, uncertainty: ['container timing'] });
   await writeImmutableJson(path.join(out, 'prediction.json'), prediction);
   const client = new OpenAI({ apiKey: providerKey, baseURL });
-  const modelResult = await tracer.startActiveSpan('mission5.model.prediction', async span => { const response = await client.chat.completions.create({ model, messages: [{ role: 'user', content: 'Run ' + runId + ': based on the retrieved Redis dependency evidence, give one concise prediction for web1/web2/nginx after Redis stops. Do not issue instructions.' }], max_tokens: 512 }); const message = response.choices?.[0]?.message || {}; const text = message.content || message.reasoning_content || message.reasoning || message.refusal || ''; span.setAttribute('provider', provider); span.setAttribute('model', response.model || model); span.setAttribute('run_id', runId); span.end(); if (typeof text !== 'string' || !text.trim()) throw new Error('model returned an empty response'); return { status: 'PASS', provider, model: response.model || model, responseId: response.id, finishReason: response.choices?.[0]?.finish_reason || null, text }; });
+  const modelResult = await tracer.startActiveSpan('mission5.model.prediction', async span => { const response = await client.chat.completions.create({ model, messages: [{ role: 'user', content: 'Run ' + runId + ': based on the retrieved Redis dependency evidence, give one concise prediction for web1/web2/nginx after Redis stops. Do not issue instructions.' }], max_tokens: 256 }); const text = extractConciseModelText(response); span.setAttribute('provider', provider); span.setAttribute('model', response.model || model); span.setAttribute('run_id', runId); span.end(); return { status: 'PASS', provider, model: response.model || model, responseId: response.id, finishReason: response.choices?.[0]?.finish_reason || null, text }; });
   await save(path.join(out, 'model-prediction.json'), { runId, ...modelResult });
   const base = localSandboxBase;
   const original = await copyVariant(base, 'original', null);
