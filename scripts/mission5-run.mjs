@@ -45,12 +45,13 @@ async function resolveRun() {
       const summaryExists = await readFile(path.join(dir, 'run-summary.json'), 'utf8').then(() => true).catch(() => false);
       candidates.push({ runId: entry.name, pending, summaryExists, approvalConsumed });
     } catch (error) {
-      if (/^[0-9a-f-]{36}$/i.test(entry.name)) throw new Error(Mission 005 lifecycle evidence is unreadable for run );
+      if (/^[0-9a-f-]{36}$/i.test(entry.name)) candidates.push({ runId: entry.name, pending: { repositoryCommit: null }, summaryExists: false, malformed: true });
     }
   }
   candidates.sort((a, b) => Date.parse(b.pending?.plan?.createdAt || 0) - Date.parse(a.pending?.plan?.createdAt || 0));
   const latest = candidates[0];
   if (!latest) return { runId: randomUUID(), mode: 'new' };
+  if (latest.malformed) return { runId: latest.runId, mode: 'malformed' };
   if (latest.pending?.repositoryCommit !== currentCommit) return { runId: latest.runId, mode: 'commit-mismatch', expected: currentCommit, actual: latest.pending?.repositoryCommit };
   if (latest.summaryExists || latest.pending?.status === 'APPROVED_EXECUTED') return { runId: latest.runId, mode: 'completed' };
   if (latest.approvalConsumed) return { runId: latest.runId, mode: 'interrupted' };
@@ -65,6 +66,7 @@ if (resolvedRun.mode === 'expired') { console.error(JSON.stringify({ status: 'BL
 if (resolvedRun.mode === 'commit-mismatch') { console.error(JSON.stringify({ status: 'BLOCKED_COMMIT_MISMATCH', runId: resolvedRun.runId, expectedCommit: resolvedRun.expected, recordedCommit: resolvedRun.actual, reason: 'existing evidence is bound to a different commit; set MISSION5_NEW_RUN=1 only after preflight and independent review' })); process.exit(2); }
 if (resolvedRun.mode === 'pending') { console.error(JSON.stringify({ status: 'BLOCKED_APPROVAL_SESSION_EXISTS', runId: resolvedRun.runId, reason: 'an existing unconsumed approval session exists; do not create a second challenge' })); process.exit(2); }
 if (resolvedRun.mode === 'interrupted') { console.error(JSON.stringify({ status: 'BLOCKED_INTERRUPTED_APPROVAL', runId: resolvedRun.runId, reason: 'approval was consumed by a prior process without a completed run; fail closed and require explicit new scope' })); process.exit(2); }
+if (resolvedRun.mode === 'malformed') { console.error(JSON.stringify({ status: 'BLOCKED_MALFORMED_SESSION', runId: resolvedRun.runId, reason: 'persisted lifecycle evidence is malformed; fail closed and preserve evidence' })); process.exit(2); }
 if (resolvedRun.mode === 'blocked-existing') { console.error(JSON.stringify({ status: 'BLOCKED_EXISTING_SESSION_STATE', runId: resolvedRun.runId, reason: 'unrecognized persisted Mission 005 session state; fail closed' })); process.exit(2); }
 const runId = resolvedRun.runId;
 const out = path.join(root, 'evidence', 'mission5', 'gate', runId);
