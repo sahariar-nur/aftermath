@@ -1,0 +1,34 @@
+
+> aftermath@0.2.0 test
+> npm run build && node --test test/*.test.js
+
+
+> aftermath@0.2.0 build
+> tsc
+
+✔ builds compose and source dependency evidence with hashes and lines (65.4207ms)
+✔ does not guess an undeclared dependency (13.9885ms)
+✔ skips comments and similar service names, and labels text matches unknown (25.0229ms)
+✔ does not treat an unrelated unused package as a service reference (33.2796ms)
+✔ records missing build context and terminates on dependency cycles (22.1911ms)
+✔ rejects trace output outside the repository root (5.4444ms)
+✔ rejects a trace output symlink that resolves outside the repository root (16.2316ms)
+✔ rejects a graph edge whose cited evidence file is missing (163.8546ms)
+✔ planner and read-only tools separate plan from execution and reject mutation arguments (15.1582ms)
+✔ strict response validation rejects malformed, uncited, invented, and unknown fields (2.0966ms)
+✔ memory is commit-bound and stale records are separated (45.4607ms)
+✔ providers support Gemini success, Groq fallback, rate limits, timeout, and total failure (7.8371ms)
+✔ operational trace records actual sequence and status without secrets (20.8829ms)
+✔ deterministic verifier accepts exact evidence and rejects fabricated or stale claims (83.6391ms)
+✔ repository content stays untrusted and cannot authorize mutation (1.7143ms)
+✔ approval is human-only, bound, one-time, atomic, and protects the actual mutation (179.3482ms)
+✔ certificates verify, chain, evidence and tamper failures are detected (31.5229ms)
+✔ certificate verification CLI returns zero for valid and nonzero for tampered certificates (523.5044ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1048.2431

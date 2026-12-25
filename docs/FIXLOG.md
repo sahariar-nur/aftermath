@@ -105,3 +105,17 @@
 - **Recovery evidence:** an earlier correlated attempt hit Groq HTTP 413 because an oversized prompt requested 10,163 TPM against an 8,000 limit. The prompt was bounded, the corrected run succeeded, and both model calls returned response IDs. This failure and correction are preserved in the earlier correlated evidence directory.
 - **Independent review:** PASS; no unsupported claims, missing spans, credential transfer, or cleanup failure found. Codespace cleanup and shutdown were verified.
 - **Evidence:** `evidence/mission3-final-proof/correlated-2026-12-25T09-36-07-080Z-4f551965/`.
+
+### M004-001 — deterministic hallucination guard, approval gate, and certificates
+
+- **Implementation:** added `src/mission4.ts`, `src/mission4-types.ts`, `scripts/certificate-verify.mjs`, `test/mission4.test.js`, and `docs/MISSION-004.md`.
+- **Security decisions:** structured facts are checked by exact value rather than guessed natural-language entailment; repository text is always untrusted; approval tokens are random, hashed, exact-plan/commit/manifest bound, expiry checked, and consumed before mutation; certificates use canonical domain-separated hashing plus an external HMAC trust anchor and previous-hash links.
+- **Verification:** `npm test` exit `0`, 18/18 passed. The test suite verifies actual denied mutation state, concurrent replay, token consumption after mutation failure, evidence/hash/commit tampering, prompt injection, certificate chain tampering, and CLI valid/tampered behavior.
+- **CLI evidence:** `npm run certificate:verify` returned PASS/exit `0` for a genuine temporary certificate and FAIL/exit `1` after `decisionId` tampering; outputs are in `evidence/mission4/certificate-verify-{valid,tampered}-output.txt`.
+- **Limitation:** approval locking is process-local because this project has no shared database. A multi-process deployment must replace it with a transactional shared store before production use.
+
+### M004-002 — independent review hardening
+- Fixed the review findings in `src/mission4.ts`: evidence reads now resolve real paths and reject symlink escapes; human approval requires a trusted authentication adapter; certificates carry and revalidate structured claim payloads; unknown claim and certificate fields are rejected.
+- Added regression assertions in `test/mission4.test.js` for symlink escape and unknown claim fields.
+- Retest: `npm test` passed 18/18 with exit code 0 after the corrections.
+- Final review hardening also replaced locale-dependent canonical key sorting with an explicit code-point comparator and added nested certificate schema validation. `npm test` remained 18/18, exit 0.

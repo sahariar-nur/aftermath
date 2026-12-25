@@ -9,7 +9,8 @@
   "scripts": {
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.js",
-    "start": "node dist/cli.js"
+    "start": "node dist/cli.js",
+    "certificate:verify": "npm run build && node scripts/certificate-verify.mjs"
   },
   "dependencies": {
     "@traceai/fi-core": "1.4.2",

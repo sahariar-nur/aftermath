@@ -148,3 +148,20 @@ The earlier Mission 002 sections are chronological history. The following is the
 - [x] Strict evidence-cited response validation returned `ok: true`; cleanup exited 0 with no listeners on ports 80, 81, 82, or 6379. Independent reviewer recorded PASS.
 - [x] Codespace stop command exited 0 and `gh codespace list` subsequently reported `state=Shutdown`.
 - [x] Mission 003 proof gate is **PASS**. Mission 004 was not started.
+
+## Mission 004 — Hallucination Guard + Human Approval
+
+- [x] Accepted Mission 003 from the existing proof and did not repeat the completed Codespace experiment.
+- [x] Added deterministic evidence records and verification with repository, commit, path, line, excerpt, file-hash, excerpt-hash, timestamp, and structured-fact checks.
+- [x] Added untrusted repository-content wrapping and prompt-injection detection with no authorization authority.
+- [x] Added human-only one-time approval issuance, SHA-256 token storage, plan/commit/manifest binding, expiry, atomic consumption, replay protection, and exact mutation-manifest enforcement.
+- [x] Added structured refusal results and HMAC-signed canonical decision certificates with trust-anchor and previous-certificate verification.
+- [x] Added `npm run certificate:verify` and Mission 004 adversarial tests.
+- [x] `npm test` exit `0`: 18/18 tests passed, including the Mission 004 matrix.
+- [ ] Authorized private GitHub push — **NOT YET VERIFIED**; push is deferred until final outgoing-file, secret, remote-identity, private-visibility, and history checks pass.
+- [x] Mission 005 not started.
+
+#### Mission 004 review correction
+- Independent review identified and the implementation fixed symlink-based evidence path escape, caller-only human-session assertions, and certificate claim revalidation gaps.
+- `npm test`: 18 passed, 0 failed, exit code 0 after correction. Mission 005 remains not started.
+- [x] Independent review completed and recorded at `evidence/mission4/independent-review.txt`; no concrete blocker remained after corrections.

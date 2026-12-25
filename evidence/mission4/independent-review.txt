@@ -1,0 +1,18 @@
+Mission 004 independent review record
+
+Reviewer: independent review subagent (read-only inspection)
+Scope: src/mission4.ts, test/mission4.test.js, docs/MISSION-004.md, certificate CLI and evidence.
+
+Initial findings:
+- lexical-only evidence path checks could allow a symlink outside the root;
+- human approval needed a trusted authenticator boundary;
+- certificates needed claim payloads for independent evidence revalidation.
+
+Corrections verified in the follow-up review:
+- safeRealPath resolves root and target and rejects outside containment;
+- HumanApprovalService requires an injected HumanAuthenticator;
+- certificates carry claims and verifyDecisionCertificate revalidates them with root/repository/commit;
+- unknown fields and nested certificate structures are rejected;
+- explicit canonical key ordering is used.
+
+Follow-up result: no concrete blocker in the tested path. Independent npm test rerun: build succeeded, 18 tests passed, 0 failed, exit code 0.

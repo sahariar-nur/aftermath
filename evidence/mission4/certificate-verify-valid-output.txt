@@ -1,0 +1,9 @@
+
+> aftermath@0.2.0 certificate:verify
+> npm run build && node scripts/certificate-verify.mjs --file test-tmp/m4-cert-root/certificate.json --repo aftermath-local --commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --root test-tmp/m4-cert-root
+
+
+> aftermath@0.2.0 build
+> tsc
+
+{"status":"PASS","file":"D:\\AFTERMATH\\test-tmp\\m4-cert-root\\certificate.json","errors":[],"evidence":{"ok":true,"verifiedEvidenceIds":["ev_2daa8202b069c50aa49459e1"],"errors":[]}}
