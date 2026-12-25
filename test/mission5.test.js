@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText, compareModelHttpPrediction } from '../dist/mission5.js';
-import { classifyHostedResult, buildHostedInput } from '../scripts/mission5-evaluate.mjs';
+import { canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy, extractConciseModelText, compareModelHttpPrediction, normalizeCapturedHttpOutcome } from '../dist/mission5.js';
+import { classifyHostedResult, classifyScenarioResult, classifyEvaluationError, buildHostedInput } from '../scripts/mission5-evaluate.mjs';
 import { safeRedisDiagnostic } from '../scripts/redis-diagnostics.mjs';
 import { createMission5Certificate, verifyMission5Certificate } from '../dist/mission5-certificate.js';
 
@@ -31,15 +31,22 @@ test('Mission 005 hosted evaluator input and status handling never masks cloud f
   assert.deepEqual(buildHostedInput({ query: 'q', response: 'r' }, { eval_name: 'is_json' }), { output: ['r'] });
   assert.deepEqual(buildHostedInput({ query: 'q', response: 'r' }, { eval_name: 'prompt_injection' }), { input: ['q'] });
   assert.deepEqual(buildHostedInput({ query: 'q', response: 'r', context: 'c' }, { eval_name: 'groundedness' }), { query: ['q'], response: ['r'], context: ['c'] });
+  assert.throws(() => buildHostedInput({ query: 'q', response: 'r', context: '' }, { eval_name: 'groundedness' }), /non-empty context/);
   assert.equal(classifyHostedResult({ eval_results: [{ output: 1, eval_id: 'ev-1', reason: 'ok' }] }).status, 'COMPLETED');
   assert.equal(classifyHostedResult({ eval_results: [{ output: 0, eval_id: 'ev-0', reason: 'zero score' }] }).status, 'COMPLETED');
   assert.equal(classifyHostedResult({ eval_results: [{ output: 0, eval_id: 'ev-0', reason: 'zero score' }] }).score, 0);
   assert.equal(classifyHostedResult({ eval_results: [{ output: 'Passed', eval_id: 'ev-s', reason: 'ok' }] }).score, 1);
   assert.equal(classifyHostedResult({ eval_results: [{ output: 'Failed', eval_id: 'ev-f', reason: 'bad' }] }).score, 0);
-  assert.equal(classifyHostedResult({ eval_results: [{ output: null, reason: 'Evaluation failed with a 400 Bad Request' }] }).status, 'FAIL');
+  assert.equal(classifyHostedResult({ eval_results: [{ output: null, reason: 'Evaluation failed with a 400 Bad Request' }] }).status, 'API_VALIDATION_FAILURE');
   assert.equal(classifyHostedResult({ eval_results: [{ output: null, reason: '401 Unauthorized' }] }).status, 'AUTHENTICATION_FAILURE');
   assert.equal(classifyHostedResult({ eval_results: [] }).status, 'MALFORMED_RESPONSE');
   assert.equal(classifyHostedResult(null).status, 'MALFORMED_RESPONSE');
+  assert.equal(classifyScenarioResult({ status: 'COMPLETED', score: 0 }, 'FAIL'), 'PASS');
+  assert.equal(classifyScenarioResult({ status: 'COMPLETED', score: 0.5 }, 'PASS', 0.75), 'FAIL');
+  assert.equal(classifyScenarioResult({ status: 'COMPLETED', score: null }, 'PASS'), 'MALFORMED_RESPONSE');
+  assert.equal(classifyScenarioResult({ status: 'COMPLETED', score: 2 }, 'PASS'), 'MALFORMED_RESPONSE');
+  assert.equal(classifyHostedResult({ eval_results: [{ output: 'unknown', reason: 'unknown result' }] }).status, 'MALFORMED_RESPONSE');
+  assert.deepEqual(classifyEvaluationError('Evaluation failed with a 400 Bad Request'), { status: 'API_VALIDATION_FAILURE', httpStatus: 400, message: 'Evaluation failed with a 400 Bad Request' });
 });
 
 test('Future AGI trace verification accepts documented nested observation spans and rejects failures', () => {
@@ -53,6 +60,10 @@ test('model HTTP predictions compare against captured observations', () => {
   assert.equal(compareModelHttpPrediction('HTTP 502 is expected.', 502).status, 'CONFIRMED');
   assert.equal(compareModelHttpPrediction('HTTP 503 is expected.', 502).status, 'MISSED');
   assert.equal(compareModelHttpPrediction('dependency failure expected.', null).status, 'UNRESOLVED');
+  assert.equal(compareModelHttpPrediction('NO_HTTP_RESPONSE is expected.', { status: null, transport: 'unavailable' }).status, 'CONFIRMED');
+  assert.equal(compareModelHttpPrediction('HTTP 503 is expected.', { status: null, transport: 'unavailable' }).status, 'MISSED');
+  assert.deepEqual(normalizeCapturedHttpOutcome(0, 28), { status: null, transport: 'unavailable' });
+  assert.deepEqual(normalizeCapturedHttpOutcome(502, 0), { status: 502, transport: 'response' });
 });
 
 test('model parsing rejects truncation, empty, and verbose reasoning fallbacks', () => {

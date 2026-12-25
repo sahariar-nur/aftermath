@@ -134,9 +134,25 @@ export function extractConciseModelText(response: unknown): string {
   return text;
 }
 export type ModelComparisonStatus = 'CONFIRMED' | 'MISSED' | 'UNRESOLVED';
-export function compareModelHttpPrediction(text: string, observedStatus: number | null): { status: ModelComparisonStatus; reasons: string[] } {
-  const match = text.match(/\b(\d{3})\b/);
-  if (!match || observedStatus === null) return { status: 'UNRESOLVED', reasons: ['model text or observed HTTP status did not contain a determinate code'] };
+export type HttpOutcomeObservation = { status: number | null; transport: 'response' | 'unavailable' };
+export function normalizeCapturedHttpOutcome(rawStatus: number | null, curlExitCode: number | null): HttpOutcomeObservation {
+  if (rawStatus === null || rawStatus === 0 || (curlExitCode !== null && curlExitCode !== 0)) return { status: null, transport: 'unavailable' };
+  return { status: rawStatus, transport: 'response' };
+}
+export function compareModelHttpPrediction(text: string, observed: number | null | HttpOutcomeObservation): { status: ModelComparisonStatus; reasons: string[] } {
+  const observation: HttpOutcomeObservation = typeof observed === 'number' || observed === null
+    ? { status: observed, transport: observed === null ? 'unavailable' : 'response' }
+    : observed;
+  const normalized = String(text).toUpperCase();
+  const predictsUnavailable = /NO_HTTP_RESPONSE|TRANSPORT_UNAVAILABLE/.test(normalized);
+  const match = normalized.match(/\b([1-5]\d{2})\b/);
+  if (observation.transport === 'unavailable') {
+    if (predictsUnavailable && !match) return { status: 'CONFIRMED', reasons: ['model predicted no HTTP response and the captured request had a transport-level failure'] };
+    if (match) return { status: 'MISSED', reasons: [`model predicted HTTP ${Number(match[1])} but the captured request had no HTTP response`] };
+    return { status: 'UNRESOLVED', reasons: ['captured request had no HTTP response and the model prediction did not classify transport availability'] };
+  }
+  if (observation.status === null) return { status: 'UNRESOLVED', reasons: ['no HTTP status was captured'] };
+  if (!match) return { status: 'UNRESOLVED', reasons: ['model prediction did not contain a numeric HTTP status'] };
   const predicted = Number(match[1]);
-  return predicted === observedStatus ? { status: 'CONFIRMED', reasons: [`predicted HTTP ${predicted} matched observed HTTP ${observedStatus}`] } : { status: 'MISSED', reasons: [`predicted HTTP ${predicted} but observed HTTP ${observedStatus}`] };
+  return predicted === observation.status ? { status: 'CONFIRMED', reasons: [`predicted HTTP ${predicted} matched observed HTTP ${observation.status}`] } : { status: 'MISSED', reasons: [`predicted HTTP ${predicted} but observed HTTP ${observation.status}`] };
 }

@@ -176,3 +176,16 @@
 - **Observed preapproval failure:** the first frozen launch stopped before creating an approval session because Groq `openai/gpt-oss-20b` returned empty content with `finish_reason=length` at `max_tokens:128`.
 - **Root cause and fix:** the reasoning model needed a larger bounded completion budget even for a short answer. The prompt remains restricted to one sentence under 20 words with a numeric HTTP status; the request budget is now `max_tokens:512`. `extractConciseModelText` still rejects empty, verbose, or truncated responses.
 - **Verification:** a read-only Groq check at 512 tokens returned a non-empty stopped response; no approval challenge, Docker, Codespace, or mutation occurred. A new immutable commit and preflight are required before approval.
+### M005-010 — final failure root causes and local corrections
+
+- **Transport comparator:** historical `HTTP_STATUS=000` was emitted with curl exit `28`, meaning the client timed out before receiving an HTTP response. The old parser converted `000` to numeric status `0` and compared a model-predicted `503` as an exact status. New observations preserve `status:null`, `transport:'unavailable'`, and the curl exit code. The original run remains recorded as `MISSED`; new comparisons use an explicit availability contract and target the proposed-change phase.
+- **Model evidence:** the previous model prompt referred to retrieved evidence but did not include its source snippet. The prompt now includes the bounded retrieved snippet and requires `NO_HTTP_RESPONSE` or an HTTP status code.
+- **Missing evidence:** Future AGI returned HTTP 400 because the Groundedness request supplied an empty required context. The corrected scenario supplies the valid context `No supporting evidence was provided.` A diagnostic hosted call returned a normal Groundedness failure result, proving the distinction between API validation failure and application-level refusal.
+- **Conflicting evidence:** the prior response asserted only `healthy` while the context also said `stopped`, producing a genuine score of `0.5`. The corrected response explicitly reports both observations and unresolved state; a diagnostic hosted call scored `1.0`. The acceptance threshold remains `0.75` for this score-based scenario.
+- **Regression coverage:** transport normalization, no-response comparison, API validation classification, scenario thresholds, and hosted-error diagnostics are covered by Mission 005 tests. Local deterministic rehearsal returned six passed scenarios, zero failed, zero blocked, and `hostedOnly:true`.
+- **Historical evidence:** run `a5a1e585-d6f8-4589-bb63-86e58cfd185a` remains immutable and is not rewritten or relabeled.
+### M005-011 — timestamp reconciliation
+
+- Approval consumption `2026-12-25T14:07:46.139Z` converts to `2026-12-25 20:07:46.139` in Asia/Dhaka (UTC+06:00).
+- Phase timestamps run from `14:08:06Z` through `14:09:43Z`, and hosted evaluations ended at `14:10:20Z`; local observations show the same chronology. Codespace Docker logs explicitly use `+0000 UTC` and align with the laptop UTC records.
+- The local runtime reports timezone `Asia/Dhaka`; no historical timestamp was modified.- Model prediction evidence now records explicit `startedAt` and `endedAt` fields in addition to trace timestamps.

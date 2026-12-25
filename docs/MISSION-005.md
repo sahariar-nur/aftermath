@@ -69,3 +69,6 @@ The Mission 005 runner uses one immutable approval for the complete plan. Ordina
 ### Model preapproval correction
 
 The first post-freeze launch failed closed before approval because the Groq reasoning model exhausted a 128-token completion budget and returned empty content. The model request now uses a bounded 512-token budget, while concise one-sentence numeric-status validation remains mandatory. The failed launch directory is preserved as incomplete evidence and is not treated as an execution.
+## Final failure remediation
+
+The previous completed run remains historical evidence. Its `HTTP_STATUS=000` result is a transport timeout (curl exit 28), not an HTTP response; it remains a recorded model miss. The corrected workflow distinguishes transport unavailability from HTTP status, supplies retrieved source evidence to the model, targets the proposed-change observation, and uses valid Future AGI contexts for missing-evidence and conflict scenarios. Local rehearsal is explicitly test-double based and is not hosted or Codespace evidence.

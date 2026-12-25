@@ -208,3 +208,11 @@ The earlier Mission 002 sections are chronological history. The following is the
 - [x] Diagnosed the first frozen-launch preapproval stop: Groq reasoning output was empty/truncated at 128 tokens; the runner failed closed before issuing a challenge.
 - [x] Increased the bounded model completion budget to 512 tokens while preserving concise numeric-status parsing and fail-closed validation.
 - [ ] New commit and final preflight after this correction are pending; no approval session or external mutation is active.
+### Mission 005 final failure remediation
+
+- [x] Preserved the original `HTTP 503` versus `HTTP 000` missed result and corrected transport-level outcome semantics.
+- [x] Included retrieved source evidence in the model prediction prompt and bound comparison to the proposed-change observation.
+- [x] Fixed the missing-evidence scenario so API validation failure and legitimate groundedness failure are distinct.
+- [x] Fixed conflicting-data handling with explicit contradiction acknowledgement and a documented score threshold.
+- [x] Added regression tests and ran a six-scenario deterministic local rehearsal with `hostedOnly:true`.
+- [ ] Fresh hosted evidence for the corrected v3 scenarios still requires one new approved Mission 005 execution.
