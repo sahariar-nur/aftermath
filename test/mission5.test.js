@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace } from '../dist/mission5.js';
+import { canonicalJson, comparePrediction, copySandboxTree, createPrediction, createRunPlan, evaluateCases, executeAllowlistedCommand, hashJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy } from '../dist/mission5.js';
 import { classifyHostedResult, buildHostedInput } from '../scripts/mission5-evaluate.mjs';
 import { safeRedisDiagnostic } from '../scripts/redis-diagnostics.mjs';
 import { createMission5Certificate, verifyMission5Certificate } from '../dist/mission5-certificate.js';
@@ -46,6 +46,11 @@ test('Future AGI trace verification accepts documented nested observation spans 
   assert.equal(hasRetrievedFutureTrace({ status: 200, body: { status: true, spans: [{ id: 'span-1' }] } }), true);
   assert.equal(hasRetrievedFutureTrace({ status: 200, body: { status: false, result: { observation_spans: [{}] } } }), false);
   assert.equal(hasRetrievedFutureTrace({ status: 404, body: { status: true, result: { observation_spans: [{}] } } }), false);
+});
+
+test('Mission 005 harness requires baseline HTTP and requires post HTTP only when Redis remains running', () => {
+  assert.deepEqual(phaseHttpSuccessPolicy(true), { baselineRequired: true, postRedisRequired: false });
+  assert.deepEqual(phaseHttpSuccessPolicy(false), { baselineRequired: true, postRedisRequired: true });
 });
 
 test('Mission 005 evaluation scores are calculated from recorded cases', () => {

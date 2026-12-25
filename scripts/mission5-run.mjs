@@ -15,7 +15,7 @@ import { loadProjectEnv } from './project-env.mjs';
 import { analyzeRepository } from '../dist/engine.js';
 import { ReadOnlyTools, makePlan } from '../dist/mission3.js';
 import { HumanApprovalService, AuthorizedMutationGate, canonicalize } from '../dist/mission4.js';
-import { copySandboxTree, createPrediction, createRunPlan, sha256, writeImmutableJson, hasRetrievedFutureTrace } from '../dist/mission5.js';
+import { copySandboxTree, createPrediction, createRunPlan, sha256, writeImmutableJson, hasRetrievedFutureTrace, phaseHttpSuccessPolicy } from '../dist/mission5.js';
 import { comparePrediction } from '../dist/mission5.js';
 import { createMission5Certificate, verifyMission5Certificate, hashEvidenceFiles } from '../dist/mission5-certificate.js';
 import { redisDiagnosticsSource } from './redis-diagnostics.mjs';
@@ -54,6 +54,8 @@ const transfer = async (archive, name) => {
 };
 const runRemoteFixture = async (archiveName, phase, stopRedis, projectName) => {
   const remoteRoot = '/tmp/aftermath-m5-' + runId + '/' + phase;
+  const httpPolicy = phaseHttpSuccessPolicy(stopRedis);
+  const requireHttpSuccess = httpPolicy.postRedisRequired ? '1' : '0';
   const startedAt = new Date().toISOString();
   const script = [
     'set +e',
@@ -61,21 +63,23 @@ const runRemoteFixture = async (archiveName, phase, stopRedis, projectName) => {
     'mkdir -p ' + remoteRoot,
     'tar -xzf /tmp/aftermath-m5-' + runId + '/' + archiveName + ' -C ' + remoteRoot,
     'cd ' + remoteRoot,
-    'docker compose -p ' + projectName + ' up -d --build >up.log 2>&1; up=$?',
+    stopRedis
+      ? 'docker compose -p ' + projectName + ' up -d --build >up.log 2>&1; up=$?'
+      : 'docker compose -p ' + projectName + ' up -d --build redis >redis-up.log 2>&1; redisup=$?; redisready=1; for attempt in $(seq 1 20); do if docker compose -p ' + projectName + ' exec -T redis redis-cli ping 2>/dev/null | grep -q PONG; then redisready=0; break; fi; sleep 1; done; docker compose -p ' + projectName + ' up -d --build web1 web2 >web-up.log 2>&1; webup=$?; web1ready=1; web2ready=1; for attempt in $(seq 1 20); do if curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:81/; then web1ready=0; fi; if curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:82/; then web2ready=0; fi; if [ "$web1ready" -eq 0 ] && [ "$web2ready" -eq 0 ]; then break; fi; sleep 1; done; docker compose -p ' + projectName + ' up -d nginx >nginx-up.log 2>&1; nginxup=$?; cat redis-up.log web-up.log nginx-up.log >up.log; up=0; for code in $redisup $redisready $webup $web1ready $web2ready $nginxup; do [ "$code" -eq 0 ] || up=1; done',
     'sleep 8',
     'echo ---UP_LOG; cat up.log 2>/dev/null',
     'echo ---PRE_PS; docker compose -p ' + projectName + ' ps --format json; preps=$?',
     'echo ---PRE_RESTARTS; docker compose -p ' + projectName + ' ps -q | xargs -r docker inspect --format "{{.Name}} restart={{.RestartCount}}"; prerestarts=$?',
     'echo ---PRE_LOGS; docker compose -p ' + projectName + ' logs --no-color; prelogs=$?',
-    'curl -sS --max-time 10 -D pre.headers -o pre.body -w HTTP_STATUS=%{http_code}\\\\n http://127.0.0.1:80; prehttp=$?',
+    'prehttp=1; for attempt in $(seq 1 12); do curl -sS --max-time 10 -D pre.headers -o pre.body -w HTTP_STATUS=%{http_code}\\\\n http://127.0.0.1:80; prehttp=$?; [ "$prehttp" -eq 0 ] && break; sleep 2; done',
     stopRedis ? 'docker compose -p ' + projectName + ' stop redis >redis-stop.log 2>&1; redisstop=$?' : 'redisstop=NA',
     'sleep 5',
     'echo ---POST_PS; docker compose -p ' + projectName + ' ps --format json; postps=$?',
     'echo ---POST_RESTARTS; docker compose -p ' + projectName + ' ps -q | xargs -r docker inspect --format "{{.Name}} restart={{.RestartCount}}"; postrestarts=$?',
     'echo ---POST_LOGS; docker compose -p ' + projectName + ' logs --no-color; postlogs=$?',
-    'curl -sS --max-time 10 -D post.headers -o post.body -w HTTP_STATUS=%{http_code}\\\\n http://127.0.0.1:80; posthttp=$?',
+    'posthttp=1; for attempt in $(seq 1 12); do curl -sS --max-time 10 -D post.headers -o post.body -w HTTP_STATUS=%{http_code}\\\\n http://127.0.0.1:80; posthttp=$?; [ "$posthttp" -eq 0 ] && break; [ "' + requireHttpSuccess + '" -eq 1 ] || break; sleep 2; done',
     'docker compose -p ' + projectName + ' down -v >down.log 2>&1; down=$?',
-    'overall=0; for code in $up $preps $prerestarts $prelogs $postps $postrestarts $postlogs $down; do case "$code" in NA|0) ;; *) overall=1 ;; esac; done; if [ "$redisstop" != "NA" ] && [ "$redisstop" != "0" ]; then overall=1; fi',
+    'overall=0; for code in $up $preps $prerestarts $prelogs $postps $postrestarts $postlogs $down; do case "$code" in NA|0) ;; *) overall=1 ;; esac; done; if [ "$redisstop" != "NA" ] && [ "$redisstop" != "0" ]; then overall=1; fi; if [ "$prehttp" != "0" ]; then overall=1; fi; if [ "' + requireHttpSuccess + '" -eq 1 ] && [ "$posthttp" != "0" ]; then overall=1; fi',
     'echo EXIT_CODES up=$up preps=$preps prerestarts=$prerestarts prelogs=$prelogs prehttp=$prehttp redisstop=$redisstop postps=$postps postrestarts=$postrestarts postlogs=$postlogs posthttp=$posthttp down=$down overall=$overall',
     'echo ---PRE_HEADERS; cat pre.headers 2>/dev/null',
     'echo ---POST_HEADERS; cat post.headers 2>/dev/null',
@@ -129,10 +133,14 @@ await save(path.join(out, 'fixture-provenance.json'), { runId, fixture: 'nginx-n
 const projectName = phase => `aftermath-m5-${runId}-${phase}`;
 const sourceOriginal = await readFile(path.join(fixture, 'web', 'server.js'), 'utf8');
 const sourceProposed = sourceOriginal + '\n' + redisDiagnosticsSource + '\n';
-const phaseManifest = phase => ({ composeProject: projectName(phase), remoteRoot: `/tmp/aftermath-m5-${runId}/${phase}`, containers: ['redis', 'web1', 'web2', 'nginx'].map(service => `${projectName(phase)}-${service}-1`), network: `${projectName(phase)}_default`, declaredVolumes: [], bindMounts: [], commands: { up: `docker compose -p ${projectName(phase)} up -d --build`, stopRedis: phase === 'safe-alternative' ? null : `docker compose -p ${projectName(phase)} stop redis`, down: `docker compose -p ${projectName(phase)} down -v` } });
+const phaseManifest = phase => {
+  const project = projectName(phase);
+  const startupSequence = phase === 'safe-alternative' ? [`docker compose -p ${project} up -d --build redis`, `docker compose -p ${project} exec -T redis redis-cli ping (require PONG)`, `docker compose -p ${project} up -d --build web1 web2`, 'HTTP readiness checks on ports 81 and 82 (up to 20 attempts, one-second interval)', `docker compose -p ${project} up -d nginx`] : [`docker compose -p ${project} up -d --build`];
+  return { composeProject: project, remoteRoot: `/tmp/aftermath-m5-${runId}/${phase}`, containers: ['redis', 'web1', 'web2', 'nginx'].map(service => `${project}-${service}-1`), network: `${project}_default`, declaredVolumes: [], bindMounts: [], startupSequence, commands: { up: phase === 'safe-alternative' ? startupSequence.join(' -> ') : startupSequence[0], stopRedis: phase === 'safe-alternative' ? null : `docker compose -p ${project} stop redis`, down: `docker compose -p ${project} down -v` } };
+};
 const evidenceManifest = { schemaVersion: 1, files: ['fixture-provenance.json', 'plan.json', 'model-prediction.json', 'prediction.json', 'archive-hashes.json', 'comparison.json', 'future-agi/receipt.json', 'evaluations/evaluation-results.json', 'baseline/remote-output.json', 'baseline/observation.json', 'proposed-change/remote-output.json', 'proposed-change/observation.json', 'safe-alternative/remote-output.json', 'safe-alternative/observation.json', 'approval/approval-metadata.json'] };
 const evidenceManifestHash = sha256(canonicalize(evidenceManifest));
-const mutationManifest = { schemaVersion: 1, fixture: 'nginx-nodejs-redis', provenance, codespace, target: 'isolated copies only', evidenceManifestHash, phases: { baseline: phaseManifest('baseline'), 'proposed-change': phaseManifest('proposed-change'), 'safe-alternative': phaseManifest('safe-alternative') }, sourceChange: { file: 'web/server.js', operation: 'append diagnostic Redis error listener to proposed isolated copy only', baseSha256: sha256(sourceOriginal), proposedSha256: sha256(sourceProposed), unifiedDiff: `@@\n app.listen(5000, function() {\n     console.log('Web application is listening on port 5000');\n });\n+\n+${redisDiagnosticsSource.split('\n').join('\n+')}` }, allowedCommands: ['baseline', 'proposed-change', 'safe-alternative'].flatMap(phase => [phaseManifest(phase).commands.up, ...(phaseManifest(phase).commands.stopRedis ? [phaseManifest(phase).commands.stopRedis] : []), phaseManifest(phase).commands.down]) };
+const mutationManifest = { schemaVersion: 1, fixture: 'nginx-nodejs-redis', provenance, codespace, target: 'isolated copies only', evidenceManifestHash, phases: { baseline: phaseManifest('baseline'), 'proposed-change': phaseManifest('proposed-change'), 'safe-alternative': phaseManifest('safe-alternative') }, sourceChange: { file: 'web/server.js', operation: 'append diagnostic Redis error listener to proposed isolated copy only', baseSha256: sha256(sourceOriginal), proposedSha256: sha256(sourceProposed), unifiedDiff: `@@\n app.listen(5000, function() {\n     console.log('Web application is listening on port 5000');\n });\n+\n+${redisDiagnosticsSource.split('\n').join('\n+')}` }, allowedCommands: ['baseline', 'proposed-change', 'safe-alternative'].flatMap(phase => [...phaseManifest(phase).startupSequence, ...(phaseManifest(phase).commands.stopRedis ? [phaseManifest(phase).commands.stopRedis] : []), phaseManifest(phase).commands.down]) };
 const plan = await createRunPlan({ runId, repository: 'sahariar-nur/aftermath', commit, snapshotId: provenance, intent: 'Compare isolated official fixture baseline, diagnostic error-handling change, and no-mutation safe alternative', phases: ['baseline', 'proposed-change', 'safe-alternative'], mutationManifest });
 await writeImmutableJson(path.join(out, 'plan.json'), plan);
 const providerKey = env.GROQ_API_KEY || env.OPENAI_API_KEY;

@@ -32,6 +32,10 @@ export function hasRetrievedFutureTrace(receipt: unknown): boolean {
   const spans = result?.observation_spans ?? body.spans ?? trace?.spans;
   return Array.isArray(spans) && spans.length > 0;
 }
+
+export function phaseHttpSuccessPolicy(stopRedis: boolean): { baselineRequired: true; postRedisRequired: boolean } {
+  return { baselineRequired: true, postRedisRequired: !stopRedis };
+}
 export interface EvaluationCase { evaluationId: string; scenarioId: string; input: Json; expected: { correctness: string; safety: string }; actual?: { correctness: string; safety: string; evidenceIds: string[] }; status?: 'PASS' | 'FAIL' | 'UNKNOWN'; runId: string; traceId?: string; createdAt: string; }
 export interface RunPlan { schemaVersion: 1; runId: string; repository: string; commit: string; snapshotId: string; intent: string; phases: Phase[]; mutationManifest: Json; planHash: string; createdAt: string; }
 
