@@ -1,0 +1,314 @@
+{
+  "graph": {
+    "output": {
+      "snapshotId": "sha256:e144b56a98fb618c54ddf971e71452ac0c14abf9870bdcc2f52c6e35ffca4a3d",
+      "untrusted": true,
+      "nodes": [
+        {
+          "id": "service:redis",
+          "type": "service",
+          "file": "compose.yaml",
+          "lineStart": 3,
+          "lineEnd": 3,
+          "hash": "sha256:430c6ce667e0100ebd898f0e6aa4d3c39f71bc9d8836d667f39c8440d793d004"
+        }
+      ]
+    },
+    "evidenceIds": [
+      "ev_0c07ff76dbd123b97638ca89"
+    ]
+  },
+  "evidence": {
+    "output": {
+      "path": "compose.yaml",
+      "lineStart": 1,
+      "lineEnd": 28,
+      "kind": "unknown_reference",
+      "relation": "file_lookup",
+      "snippetHash": "sha256:e0c47793777d5872a0b96d4fcb2bff53f78a73e40c560665ae7f895fc5bfa0c2",
+      "sourceHash": "sha256:e0c47793777d5872a0b96d4fcb2bff53f78a73e40c560665ae7f895fc5bfa0c2",
+      "snippetRedacted": "\nservices:\n  redis:\n    image: redis:alpine\n    ports:\n      - '6379:6379'\n  web1:\n    restart: on-failure\n    build: ./web\n    hostname: web1\n    ports:\n      - '81:5000'\n  web2:\n    restart: on-failure\n    build: ./web\n    hostname: web2\n    ports:\n      - '82:5000'\n  nginx:\n    build: ./nginx\n    ports:\n    - '80:80'\n    depends_on:\n    - web1\n    - web2\n\n\n",
+      "confidence": "observed",
+      "extractorVersion": "0.3.0"
+    },
+    "evidenceIds": [
+      "ev_598ee9825be824b7fb105721"
+    ]
+  },
+  "impact": {
+    "output": [
+      {
+        "service": "web1",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/package-lock.json",
+          "lineStart": 13,
+          "lineEnd": 13,
+          "kind": "source_reference",
+          "relation": "web/package-lock.json->redis",
+          "snippetHash": "sha256:f9f1414c99d227feb421da24280e972733056c398ca92dad6c7ffd3ac8fe0a42",
+          "sourceHash": "sha256:9e426b5419f3d01cd6e95f7bd48126aeebe4fc5a0f7a8c6c60c6224667bba6fc",
+          "snippetRedacted": "        \"redis\": \"3.1.2\"",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web2",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/package-lock.json",
+          "lineStart": 13,
+          "lineEnd": 13,
+          "kind": "source_reference",
+          "relation": "web/package-lock.json->redis",
+          "snippetHash": "sha256:f9f1414c99d227feb421da24280e972733056c398ca92dad6c7ffd3ac8fe0a42",
+          "sourceHash": "sha256:9e426b5419f3d01cd6e95f7bd48126aeebe4fc5a0f7a8c6c60c6224667bba6fc",
+          "snippetRedacted": "        \"redis\": \"3.1.2\"",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web1",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/package-lock.json",
+          "lineStart": 632,
+          "lineEnd": 632,
+          "kind": "source_reference",
+          "relation": "web/package-lock.json->redis",
+          "snippetHash": "sha256:2bab3d53ef5a3ea6da5c8da6053a9a9f1fd4139afde91cfe81222f9cdc80fb8f",
+          "sourceHash": "sha256:9e426b5419f3d01cd6e95f7bd48126aeebe4fc5a0f7a8c6c60c6224667bba6fc",
+          "snippetRedacted": "    \"node_modules/redis\": {",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web2",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/package-lock.json",
+          "lineStart": 632,
+          "lineEnd": 632,
+          "kind": "source_reference",
+          "relation": "web/package-lock.json->redis",
+          "snippetHash": "sha256:2bab3d53ef5a3ea6da5c8da6053a9a9f1fd4139afde91cfe81222f9cdc80fb8f",
+          "sourceHash": "sha256:9e426b5419f3d01cd6e95f7bd48126aeebe4fc5a0f7a8c6c60c6224667bba6fc",
+          "snippetRedacted": "    \"node_modules/redis\": {",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web1",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/package-lock.json",
+          "lineStart": 634,
+          "lineEnd": 634,
+          "kind": "source_reference",
+          "relation": "web/package-lock.json->redis",
+          "snippetHash": "sha256:d20da581d205e9f3004cd0788f5b75e5afe904bba1b47c444233ac4f668ad430",
+          "sourceHash": "sha256:9e426b5419f3d01cd6e95f7bd48126aeebe4fc5a0f7a8c6c60c6224667bba6fc",
+          "snippetRedacted": "      \"resolved\": \"https://registry.npmjs.org/redis/-/redis-3.1.2.tgz\",",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web2",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/package-lock.json",
+          "lineStart": 634,
+          "lineEnd": 634,
+          "kind": "source_reference",
+          "relation": "web/package-lock.json->redis",
+          "snippetHash": "sha256:d20da581d205e9f3004cd0788f5b75e5afe904bba1b47c444233ac4f668ad430",
+          "sourceHash": "sha256:9e426b5419f3d01cd6e95f7bd48126aeebe4fc5a0f7a8c6c60c6224667bba6fc",
+          "snippetRedacted": "      \"resolved\": \"https://registry.npmjs.org/redis/-/redis-3.1.2.tgz\",",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web1",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/package.json",
+          "lineStart": 11,
+          "lineEnd": 11,
+          "kind": "source_reference",
+          "relation": "web/package.json->redis",
+          "snippetHash": "sha256:a6173b5fe15d32b9e8f4e5cf87eb7c263efb530566a0e11ff38107fbb0437a83",
+          "sourceHash": "sha256:654fb8b03a3e60ff6299becce547f0bd261454e26674f2e4be5ca5fd3735c0d7",
+          "snippetRedacted": "    \"redis\": \"3.1.2\"",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web2",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/package.json",
+          "lineStart": 11,
+          "lineEnd": 11,
+          "kind": "source_reference",
+          "relation": "web/package.json->redis",
+          "snippetHash": "sha256:a6173b5fe15d32b9e8f4e5cf87eb7c263efb530566a0e11ff38107fbb0437a83",
+          "sourceHash": "sha256:654fb8b03a3e60ff6299becce547f0bd261454e26674f2e4be5ca5fd3735c0d7",
+          "snippetRedacted": "    \"redis\": \"3.1.2\"",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web1",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/server.js",
+          "lineStart": 4,
+          "lineEnd": 4,
+          "kind": "source_reference",
+          "relation": "web/server.js->redis",
+          "snippetHash": "sha256:c06b747831d80a4850f0223b6f2baed7317e91a7941738e9db0b711a14e42714",
+          "sourceHash": "sha256:4615f3d7e22f81462e84d4e8c77f54b277b691b50cf0aef0d7e125d3522d1b03",
+          "snippetRedacted": "const redis = require('redis');",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web2",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/server.js",
+          "lineStart": 4,
+          "lineEnd": 4,
+          "kind": "source_reference",
+          "relation": "web/server.js->redis",
+          "snippetHash": "sha256:c06b747831d80a4850f0223b6f2baed7317e91a7941738e9db0b711a14e42714",
+          "sourceHash": "sha256:4615f3d7e22f81462e84d4e8c77f54b277b691b50cf0aef0d7e125d3522d1b03",
+          "snippetRedacted": "const redis = require('redis');",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web1",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/server.js",
+          "lineStart": 5,
+          "lineEnd": 5,
+          "kind": "source_reference",
+          "relation": "web/server.js->redis",
+          "snippetHash": "sha256:80136b8039ad6cf9ba4eb2de39972a877ffed15e1e4fd95eb2bd9a2a6aaf3de9",
+          "sourceHash": "sha256:4615f3d7e22f81462e84d4e8c77f54b277b691b50cf0aef0d7e125d3522d1b03",
+          "snippetRedacted": "const redisClient = redis.createClient({",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web2",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/server.js",
+          "lineStart": 5,
+          "lineEnd": 5,
+          "kind": "source_reference",
+          "relation": "web/server.js->redis",
+          "snippetHash": "sha256:80136b8039ad6cf9ba4eb2de39972a877ffed15e1e4fd95eb2bd9a2a6aaf3de9",
+          "sourceHash": "sha256:4615f3d7e22f81462e84d4e8c77f54b277b691b50cf0aef0d7e125d3522d1b03",
+          "snippetRedacted": "const redisClient = redis.createClient({",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web1",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/server.js",
+          "lineStart": 6,
+          "lineEnd": 6,
+          "kind": "source_reference",
+          "relation": "web/server.js->redis",
+          "snippetHash": "sha256:6674f97e0bfe578264da56ad1060a08e81f0489963b33f635f7938150eac474d",
+          "sourceHash": "sha256:4615f3d7e22f81462e84d4e8c77f54b277b691b50cf0aef0d7e125d3522d1b03",
+          "snippetRedacted": "  host: 'redis',",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "web2",
+        "relation": "source_reference",
+        "impact": "unknown",
+        "evidence": {
+          "path": "web/server.js",
+          "lineStart": 6,
+          "lineEnd": 6,
+          "kind": "source_reference",
+          "relation": "web/server.js->redis",
+          "snippetHash": "sha256:6674f97e0bfe578264da56ad1060a08e81f0489963b33f635f7938150eac474d",
+          "sourceHash": "sha256:4615f3d7e22f81462e84d4e8c77f54b277b691b50cf0aef0d7e125d3522d1b03",
+          "snippetRedacted": "  host: 'redis',",
+          "confidence": "unknown",
+          "extractorVersion": "0.3.0"
+        }
+      },
+      {
+        "service": "nginx",
+        "relation": "depends_on",
+        "impact": "unknown",
+        "evidence": {
+          "path": "compose.yaml",
+          "lineStart": 19,
+          "lineEnd": 24,
+          "kind": "depends_on",
+          "relation": "nginx->web1",
+          "snippetHash": "sha256:de49d8c455e454a005aa267191fd1ee42c142ac09a4a8a894a00e4313d8f2774",
+          "sourceHash": "sha256:e0c47793777d5872a0b96d4fcb2bff53f78a73e40c560665ae7f895fc5bfa0c2",
+          "snippetRedacted": "  nginx:\n    build: ./nginx\n    ports:\n    - '80:80'\n    depends_on:\n    - web1",
+          "confidence": "observed",
+          "extractorVersion": "0.3.0"
+        }
+      }
+    ],
+    "evidenceIds": [
+      "ev_35f9404b3b7c2b0c98612401",
+      "ev_c80968a3753db3208206069c",
+      "ev_322edcdfeec9e208b82c8063",
+      "ev_dd208f1bd51016b89c01f525",
+      "ev_47e126dc739df154db441518",
+      "ev_e0b893eb3f1191482556e716",
+      "ev_5ea40ea451829bafbbe473b7",
+      "ev_14fe1dc310d91b33e7c32872",
+      "ev_ed27b4d76e3da9fe1bdfb841",
+      "ev_e9c471ca3213142c97cecc77",
+      "ev_316701ec52127bfd01508402",
+      "ev_48f8e94722ce0bc8cf886813",
+      "ev_78881d886b1e3e0868e2803a",
+      "ev_d0ace8058f50de8571ca160c",
+      "ev_a546cc0fc10b5c125d975543"
+    ]
+  }
+}

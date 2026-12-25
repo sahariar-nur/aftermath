@@ -1,0 +1,83 @@
+{
+  "runId": "79a07991-e67b-4545-85e0-242b090fe28d",
+  "otelTraceId": "8b3facd0609f47da9effe64ca384e3ee",
+  "fixture": "nginx-nodejs-redis",
+  "fixtureProvenance": "2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959",
+  "codespace": "literate-space-pancake-4qrxr74wxwq5hqrr9",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "envPath": "D:\\AFTERMATH\\.env",
+  "toolNames": [
+    "graph",
+    "evidence",
+    "impact"
+  ],
+  "modelResults": [
+    {
+      "phase": "prediction",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "responseIdPresent": true,
+      "status": "PASS",
+      "text": ""
+    },
+    {
+      "phase": "observation",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "responseIdPresent": true,
+      "status": "PASS",
+      "text": ""
+    }
+  ],
+  "validation": {
+    "ok": true,
+    "value": {
+      "claims": [
+        {
+          "text": "The graph and impact tools identified Redis as a dependency of the web services.",
+          "evidenceIds": [
+            "ev_0c07ff76dbd123b97638ca89",
+            "ev_35f9404b3b7c2b0c98612401"
+          ],
+          "status": "prediction"
+        },
+        {
+          "text": "Redis stopped with an exited state and exit code 0 in the isolated fixture.",
+          "evidenceIds": [
+            "ev_obs_redis-stop_381ea5d9584a42de"
+          ],
+          "status": "observation"
+        },
+        {
+          "text": "After Redis stopped, web1 state was /aftermath-m3-proof-web1-1|restarting|1|5|2026-12-25T09:36:25.188078808Z, web2 state was /aftermath-m3-proof-web2-1|restarting|1|5|2026-12-25T09:36:25.565849721Z, and nginx state was /aftermath-m3-proof-nginx-1|running|0|0|2026-12-25T09:35:58.35997236Z.",
+          "evidenceIds": [
+            "ev_obs_post_2317d99eec114077"
+          ],
+          "status": "observation"
+        },
+        {
+          "text": "The post-stop HTTP request did not return an HTTP status and curl exit code was 28.",
+          "evidenceIds": [
+            "ev_obs_post_2317d99eec114077"
+          ],
+          "status": "observation"
+        }
+      ],
+      "conclusion": "The observed result had no HTTP status; the curl result was recorded as captured."
+    }
+  },
+  "receipt": {
+    "status": 200,
+    "received": true,
+    "attempts": 1,
+    "traceId": "8b3facd0609f47da9effe64ca384e3ee",
+    "spanCount": 8
+  },
+  "remoteExitCodes": {
+    "pre": 0,
+    "redisStop": 0,
+    "post": 0,
+    "cleanup": 0
+  }
+}

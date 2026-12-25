@@ -1,0 +1,18 @@
+[
+  {
+    "phase": "prediction",
+    "provider": "groq",
+    "model": "openai/gpt-oss-20b",
+    "responseIdPresent": true,
+    "status": "PASS",
+    "text": ""
+  },
+  {
+    "phase": "observation",
+    "provider": "groq",
+    "model": "openai/gpt-oss-20b",
+    "responseIdPresent": true,
+    "status": "PASS",
+    "text": ""
+  }
+]

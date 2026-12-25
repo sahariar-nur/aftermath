@@ -1,0 +1,88 @@
+{
+  "status": 200,
+  "attempts": 1,
+  "url": "https://api.futureagi.com/tracer/trace/4337bb56e8e4472d9886f50e6664c6d6/",
+  "traceId": "4337bb56e8e4472d9886f50e6664c6d6",
+  "received": true,
+  "summary": {
+    "total_spans": 8,
+    "total_duration_ms": 30461,
+    "total_tokens": 926,
+    "total_prompt_tokens": 766,
+    "total_completion_tokens": 160,
+    "total_cost": null,
+    "error_count": 0,
+    "span_type_counts": {
+      "unknown": 6,
+      "llm": 2
+    }
+  },
+  "spans": [
+    {
+      "id": "0719293d7f504702",
+      "name": "aftermath.mission3.proof.root",
+      "trace": "4337bb56-e8e4-472d-9886-f50e6664c6d6",
+      "parentSpanId": null,
+      "status": "UNSET"
+    },
+    {
+      "id": "8ee940a4cebb40e2",
+      "name": "mission3.tool.graph",
+      "trace": "4337bb56-e8e4-472d-9886-f50e6664c6d6",
+      "parentSpanId": "0719293d7f504702",
+      "status": "UNSET"
+    },
+    {
+      "id": "38bf6ad381b64b74",
+      "name": "mission3.tool.evidence",
+      "trace": "4337bb56-e8e4-472d-9886-f50e6664c6d6",
+      "parentSpanId": "0719293d7f504702",
+      "status": "UNSET"
+    },
+    {
+      "id": "2fac35cf518b4c9a",
+      "name": "mission3.tool.impact",
+      "trace": "4337bb56-e8e4-472d-9886-f50e6664c6d6",
+      "parentSpanId": "0719293d7f504702",
+      "status": "UNSET"
+    },
+    {
+      "id": "994b45f280c44b12",
+      "name": "mission3.model.prediction",
+      "trace": "4337bb56-e8e4-472d-9886-f50e6664c6d6",
+      "parentSpanId": "0719293d7f504702",
+      "status": "UNSET"
+    },
+    {
+      "id": "c49a926975a240e7",
+      "name": "OpenAI Chat Completions",
+      "trace": "4337bb56-e8e4-472d-9886-f50e6664c6d6",
+      "parentSpanId": "994b45f280c44b12",
+      "status": "OK",
+      "model": "openai/gpt-oss-20b",
+      "provider": "openai"
+    },
+    {
+      "id": "f18206e9afd34435",
+      "name": "mission3.model.observation",
+      "trace": "4337bb56-e8e4-472d-9886-f50e6664c6d6",
+      "parentSpanId": "0719293d7f504702",
+      "status": "UNSET"
+    },
+    {
+      "id": "133be5bbc0fe46b6",
+      "name": "OpenAI Chat Completions",
+      "trace": "4337bb56-e8e4-472d-9886-f50e6664c6d6",
+      "parentSpanId": "f18206e9afd34435",
+      "status": "OK",
+      "model": "openai/gpt-oss-20b",
+      "provider": "openai"
+    }
+  ],
+  "trace": {
+    "id": "4337bb56-e8e4-472d-9886-f50e6664c6d6",
+    "name": "aftermath.mission3.proof.root",
+    "project": "81bf0ff2-b913-4a4e-8c16-c95d09baf3c0",
+    "error": false
+  }
+}

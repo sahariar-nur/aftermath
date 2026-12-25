@@ -1,0 +1,37 @@
+{
+  "runId": "44adefd4-c611-43ce-a24a-892b93f12fdb",
+  "otelTraceId": "027939fd0d7440cb8ac0f40f603a475b",
+  "fixture": "nginx-nodejs-redis",
+  "fixtureProvenance": "2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959",
+  "codespace": "literate-space-pancake-4qrxr74wxwq5hqrr9",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "envPath": "D:\\AFTERMATH\\.env",
+  "toolNames": [
+    "graph",
+    "evidence",
+    "impact"
+  ],
+  "modelResults": [
+    {
+      "phase": "prediction",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "responseIdPresent": true,
+      "status": "PASS",
+      "text": ""
+    }
+  ],
+  "receipt": {
+    "status": 200,
+    "received": true,
+    "attempts": 1,
+    "traceId": "027939fd0d7440cb8ac0f40f603a475b",
+    "spanCount": 7
+  },
+  "remoteExitCodes": {
+    "pre": 0,
+    "redisStop": 0,
+    "post": 0
+  }
+}

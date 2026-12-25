@@ -1,0 +1,6 @@
+{
+  "command": "cd /tmp/aftermath-m3-proof && docker compose stop redis; echo STOP_EXIT=$?; docker inspect -f '{{.Name}}|{{.State.Status}}|{{.State.ExitCode}}|{{.RestartCount}}' aftermath-m3-proof-redis-1",
+  "exitCode": 0,
+  "stdout": "STOP_EXIT=0\n/aftermath-m3-proof-redis-1|exited|0|0\n",
+  "stderr": " Container aftermath-m3-proof-redis-1 Stopping \n Container aftermath-m3-proof-redis-1 Stopped \n"
+}

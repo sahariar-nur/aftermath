@@ -137,3 +137,14 @@ The earlier Mission 002 sections are chronological history. The following is the
 - [x] Codespace stopped after evidence collection; final shutdown verification was requested.
 - [ ] Live model call associated with the exact Codespace run and independently verified Future AGI receipt for graph/evidence/impact tool traces — **NOT VERIFIED**. Mission 004 cannot begin under the proof-gate rule.
 - [x] Separate laptop-side live provider check recorded in `evidence/mission3-final-proof/provider-live.txt`; Groq and Gemini returned `PASS`, and `futureagi-trace.mjs` returned a real response ID for model `openai/gpt-oss-20b`. This is not claimed as the missing same-run tool-trace receipt.
+
+## Mission 003 final proof gate — correlated official fixture run
+
+- [x] Root run `79a07991-e67b-4545-85e0-242b090fe28d` used the exact official `nginx-nodejs-redis` fixture (local provenance commit `2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959`) in Codespace `literate-space-pancake-4qrxr74wxwq5hqrr9`.
+- [x] Graph, file-evidence, and impact calls executed under one OpenTelemetry root trace `8b3facd0609f47da9effe64ca384e3ee`; Future AGI receipt retrieval returned HTTP 200 with all three child tool spans and both model spans.
+- [x] Genuine live Groq inference succeeded twice in the same root run using model `openai/gpt-oss-20b`; response IDs were present. Future AGI labels the OpenAI-compatible span provider as `openai`; the orchestrator records the actual provider as Groq.
+- [x] Future AGI receipt `evidence/mission3-final-proof/correlated-2026-12-25T09-36-07-080Z-4f551965/futureagi-receipt.json` independently contains root span `659eeebeca834435`, graph `1b2243e5d701416b`, evidence `d4d17ac11f2d43e0`, impact `5e86587e5fc648eb`, and model spans `a0807742f6a948c8` and `62e283523f27458f`, all on the same trace.
+- [x] Baseline was HTTP 200 with Redis/web1/web2/nginx running and restart count 0. Redis stop exited 0; post-stop Redis was exited, web1/web2 were restarting (count 5 in the captured sample), nginx remained running (count 0), and curl timed out with exit 28. Logs contain `getaddrinfo ENOTFOUND redis`; no 502 was substituted for this run.
+- [x] Strict evidence-cited response validation returned `ok: true`; cleanup exited 0 with no listeners on ports 80, 81, 82, or 6379. Independent reviewer recorded PASS.
+- [x] Codespace stop command exited 0 and `gh codespace list` subsequently reported `state=Shutdown`.
+- [x] Mission 003 proof gate is **PASS**. Mission 004 was not started.

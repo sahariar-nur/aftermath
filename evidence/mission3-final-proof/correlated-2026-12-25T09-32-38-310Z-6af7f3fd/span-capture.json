@@ -1,0 +1,55 @@
+[
+  {
+    "name": "mission3.tool.graph",
+    "traceId": "027939fd0d7440cb8ac0f40f603a475b",
+    "spanId": "37ec966ce1f74f93",
+    "parentSpanId": "baedcf6e0ef24188",
+    "status": 0
+  },
+  {
+    "name": "mission3.tool.evidence",
+    "traceId": "027939fd0d7440cb8ac0f40f603a475b",
+    "spanId": "b9eac502aa014a11",
+    "parentSpanId": "baedcf6e0ef24188",
+    "status": 0
+  },
+  {
+    "name": "mission3.tool.impact",
+    "traceId": "027939fd0d7440cb8ac0f40f603a475b",
+    "spanId": "aecfb1e8cfce49cb",
+    "parentSpanId": "baedcf6e0ef24188",
+    "status": 0
+  },
+  {
+    "name": "OpenAI Chat Completions",
+    "traceId": "027939fd0d7440cb8ac0f40f603a475b",
+    "spanId": "e27cc82e2843467f",
+    "parentSpanId": "cf434231272d4a02",
+    "status": 1,
+    "model": "openai/gpt-oss-20b",
+    "provider": "openai"
+  },
+  {
+    "name": "mission3.model.prediction",
+    "traceId": "027939fd0d7440cb8ac0f40f603a475b",
+    "spanId": "cf434231272d4a02",
+    "parentSpanId": "baedcf6e0ef24188",
+    "status": 0
+  },
+  {
+    "name": "OpenAI Chat Completions",
+    "traceId": "027939fd0d7440cb8ac0f40f603a475b",
+    "spanId": "28f331a878ad41bd",
+    "parentSpanId": "d0e7d84afa374f86",
+    "status": 2,
+    "model": "openai/gpt-oss-20b",
+    "provider": "openai"
+  },
+  {
+    "name": "aftermath.mission3.proof.root",
+    "traceId": "027939fd0d7440cb8ac0f40f603a475b",
+    "spanId": "baedcf6e0ef24188",
+    "parentSpanId": null,
+    "status": 0
+  }
+]

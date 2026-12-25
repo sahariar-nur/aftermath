@@ -95,3 +95,13 @@
 - **Evidence:** `evidence/mission3-final-proof/official-fixture/`.
 - **Remaining gate:** live model execution associated with this exact run and verified Future AGI receipt for graph/evidence/impact tool traces are not established. Mission 004 remains unstarted.
 - **Separate live check:** laptop-side Groq/Gemini calls and a Future AGI-instrumented Groq model call passed and were saved in `evidence/mission3-final-proof/provider-live.txt` and `futureagi-live.txt`; they are not misrepresented as same-run tool-trace proof.
+
+### M003-004 — correlated official fixture proof gate completed
+
+- **Failure investigated:** the prior audit had separate provider and Future AGI checks, so it did not prove that the official fixture's graph/evidence/impact calls and a live model call belonged to one execution.
+- **Safe correction:** used the official Future AGI OpenTelemetry exporter and Management API retrieval endpoint from the laptop orchestrator. One root run ID was propagated through read-only tool spans, two real Groq calls, Redis stop/observation capture, and strict response validation. Credentials remained on the laptop.
+- **Verification:** root `79a07991-e67b-4545-85e0-242b090fe28d`, Future AGI trace `8b3facd0609f47da9effe64ca384e3ee`, receipt HTTP 200 and `received=true`; receipt tree contains the root, graph/evidence/impact children, and two successful `openai/gpt-oss-20b` model spans with parent IDs. The actual provider was Groq through its OpenAI-compatible endpoint; Future AGI's span metadata names the transport provider `openai`.
+- **Fixture result:** pre-stop HTTP 200 and all restart counts 0; Redis stopped with exit 0; web1/web2 entered restarting state, nginx remained running; the captured post-stop request timed out with curl exit 28 and logs showed `getaddrinfo ENOTFOUND redis`. The run did not relabel the timeout as 502.
+- **Recovery evidence:** an earlier correlated attempt hit Groq HTTP 413 because an oversized prompt requested 10,163 TPM against an 8,000 limit. The prompt was bounded, the corrected run succeeded, and both model calls returned response IDs. This failure and correction are preserved in the earlier correlated evidence directory.
+- **Independent review:** PASS; no unsupported claims, missing spans, credential transfer, or cleanup failure found. Codespace cleanup and shutdown were verified.
+- **Evidence:** `evidence/mission3-final-proof/correlated-2026-12-25T09-36-07-080Z-4f551965/`.
