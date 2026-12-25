@@ -282,6 +282,6 @@
 - **Finding:** independent review identified a crash window between consumed-record persistence and receipt creation, plus a non-atomic completion write.
 - **Fix:** receipt creation now uses an atomic temp-file rename; consumption is recoverable in either half-written state, while a completed receipt still rejects replay. Completion verifies the receipt and updates it atomically.
 - **Regression:** 	est/mission6-approval.test.js simulates a consumed record without a receipt and proves recovery plus replay rejection.
-- **Verification:** 
+- **Verification:**
 pm test passed 46/46.
 
