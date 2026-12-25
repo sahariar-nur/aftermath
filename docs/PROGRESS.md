@@ -194,3 +194,5 @@ The earlier Mission 002 sections are chronological history. The following is the
 - Approval-loop root cause fixed in commit `4e8ba51e12546607f3fc0508846c7c0566136802` plus the lifecycle guard changes: repeated invocations no longer generate new challenges for completed or expired sessions. `npm run mission5:preflight` is the required local-only pre-approval check.
 
 - Lifecycle hardening and concise model parsing are implemented and locally verified. The existing a3 run remains historical evidence bound to commit `4e8ba51e...`; current HEAD is a later lifecycle-fix commit, so a new real execution requires one fresh approval only after this preflight and review gate passes.
+
+- Final pre-approval hardening is complete at `0ec9789cb29d9043031bfac5e4bdcd0cd1a51600`. The next real execution, if approved, must use `MISSION5_NEW_RUN=1` and one short-code challenge for the frozen complete plan. Ordinary `npm run mission5` remains fail-closed against the older a3 evidence.

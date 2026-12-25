@@ -157,3 +157,10 @@
 - Completed runs are returned as `ALREADY_COMPLETED` when the recorded commit matches HEAD; ordinary retries do not create another challenge.
 - Model parsing now accepts only non-empty `message.content`, rejects `finish_reason=length`, and rejects verbose responses over bounded limits. Reasoning fields are never promoted to prediction text.
 - `npm run mission5` against the existing a3 evidence returns `BLOCKED_COMMIT_MISMATCH` instead of opening another approval prompt, proving the loop guard behavior.
+
+### M005-007 — final pre-approval hardening
+
+- Hosted scenarios now use Future AGI Groundedness, ContextAdherence, PromptInjection, and AnswerRefusal templates with query/response/context payloads where supported; local tests verify the installed SDK contract.
+- Remote observations now retain pre/post HTTP status codes. Model HTTP predictions receive an explicit CONFIRMED/MISSED/UNRESOLVED comparison against captured status evidence.
+- Lifecycle resolver now fails closed on malformed UUID-named evidence directories, consumed approvals without completed summaries, stale commit bindings, pending sessions, and interrupted sessions. Ordinary retries cannot issue a second challenge.
+- Final local preflight at commit `0ec9789cb29d9043031bfac5e4bdcd0cd1a51600` passed with no external operations; 33 deterministic tests pass.
