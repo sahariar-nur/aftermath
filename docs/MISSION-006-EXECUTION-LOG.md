@@ -85,3 +85,12 @@ Independent review caveat: the current Node filesystem API hardens final-compone
 ## Final independent review result — 2026-12-25
 
 The independent reviewer verified 50/50 tests, the hosted Groq 3/3 evaluation, zero moderate and one documented high dependency advisory, and the typed remote push. The final security result is PARTIAL because portable Node path APIs still leave a parent-directory replacement window between verification and open on Windows. This limitation is preserved as a known blocker; no PASS claim is made.
+
+### Mission 006 final security closure attempt — 2026-12-26
+
+A Windows-specific `CreateFileW` adapter now protects write-side artifact, lock-owner, and approval-store operations with held directory handles, no delete sharing, reparse rejection, exclusive create, and secure replacement. Deterministic barrier coverage and the full suite pass 51/51.
+
+Independent review is required before classification. The current implementation still uses portable `readFile` for approval-store reads; that read-side parent replacement limitation is recorded in `artifacts/mission-006/windows-filesystem-closure.md` and prevents an unsupported PASS claim until independently closed or explicitly accepted by the contract.
+
+### Reopened 2026-12-28
+Local and private origin/main verified at 82d97ba363e1cec7b0ea8470e8b4f67dc330615c. Named Codespace Shutdown. Eight interrupted edits and historical untracked Mission 005 directories. No new approval consumed. Prior 51/51 claim withdrawn as proof of race protection. Barrier file was never created, successful rename was accepted, approval reads remained unguarded and in-place replacement lost atomicity. Prior Zod override test failure was in Windows helper compilation, unrelated to schema compatibility. Next implement in-process pinning and audit installed evaluator.

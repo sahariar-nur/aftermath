@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { constants } from 'node:fs';
-import { mkdir, readFile, lstat, readdir, realpath, open } from 'node:fs/promises';
+import { inDirectory, readRegular, store } from './storage.js';
+import { lstat, opendir, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import type { JsonValue } from './mission4-types.js';
@@ -58,25 +58,6 @@ function safeRelative(root: string, candidate: string): string {
   if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) throw new Error('sandbox path escapes root');
   return resolved;
 }
-/** Create a new artifact without following a final symlink, and re-check its
- * resolved identity after writing. Existing artifacts are rejected so a retry
- * cannot overwrite an attacker-controlled link. */
-async function secureCreateFile(rootReal: string, target: string, content: Buffer): Promise<void> {
-  const parent = path.dirname(target);
-  const parentInfo = await lstat(parent);
-  if (!parentInfo.isDirectory() || parentInfo.isSymbolicLink()) throw new Error('artifact parent is not a real directory');
-  const parentReal = await realpath(parent);
-  const relative = path.relative(path.resolve(rootReal), path.resolve(parentReal));
-  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) throw new Error('artifact path escapes authorized root');
-  const noFollow = typeof constants.O_NOFOLLOW === 'number' ? constants.O_NOFOLLOW : 0;
-  const handle = await open(target, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | noFollow, 0o600);
-  try { await handle.writeFile(content); } finally { await handle.close(); }
-  const info = await lstat(target);
-  if (info.isSymbolicLink()) throw new Error('artifact became a symlink during write');
-  const targetReal = await realpath(target);
-  const targetRelative = path.relative(path.resolve(rootReal), path.resolve(targetReal));
-  if (targetRelative === '..' || targetRelative.startsWith(`..${path.sep}`) || path.isAbsolute(targetRelative)) throw new Error('artifact path escaped authorized root');
-}
 function assertCommand(command: CommandManifest): void {
   if (!Array.isArray(command.argv) || !command.argv.length || !['docker', 'docker.exe'].includes(path.basename(command.argv[0]))) throw new Error('command is not allowlisted');
   if (!Number.isInteger(command.timeoutMs) || command.timeoutMs < 100 || command.timeoutMs > 600_000) throw new Error('invalid command timeout');
@@ -87,12 +68,26 @@ function assertCommand(command: CommandManifest): void {
   if (!allowedReadOnly) throw new Error('Docker operation is not allowlisted');
   if (command.network !== 'required' && command.network !== 'disabled') throw new Error('invalid network policy');
 }
+const captureBuffers = new WeakMap<Buffer[], Buffer>();
 export function appendOutputChunk(target: Buffer[], chunk: Buffer, limit: number): { truncated: boolean } {
-  const current = target.reduce((sum, item) => sum + item.length, 0); if (current >= limit) return { truncated: chunk.length > 0 }; const remaining = limit - current; target.push(chunk.subarray(0, remaining)); return { truncated: chunk.length > remaining };
+  if (!Number.isInteger(limit) || limit < 0 || limit > 10_000_000) throw Error('invalid output limit');
+  let bytes = captureBuffers.get(target);
+  if (!bytes || bytes.length !== limit) {
+    bytes = Buffer.alloc(limit);
+    const initial = Buffer.concat(target, Math.min(limit, target.reduce((n,b) => n + b.length, 0)));
+    initial.copy(bytes);
+    target.length = 0;
+    target.push(bytes.subarray(0, initial.length));
+    captureBuffers.set(target, bytes);
+  }
+  const offset = target[0]?.length ?? 0;
+  if (offset === limit) return { truncated: chunk.length > 0 };
+  const written = chunk.copy(bytes, offset);
+  target[0] = bytes.subarray(0, offset + written);
+  return { truncated: written < chunk.length };
 }
 export async function writeImmutableJson(file: string, value: unknown): Promise<void> {
-  await mkdir(path.dirname(file), { recursive: true });
-  await secureCreateFile(await realpath(path.dirname(file)), file, Buffer.from(JSON.stringify(value, null, 2)));
+  await store(file, Buffer.from(JSON.stringify(value, null, 2)));
 }
 export async function createRunPlan(input: Omit<RunPlan, 'schemaVersion' | 'runId' | 'planHash' | 'createdAt'> & { runId?: string }): Promise<RunPlan> {
   const base = { schemaVersion: 1 as const, runId: input.runId ?? randomUUID(), repository: input.repository, commit: input.commit, snapshotId: input.snapshotId, intent: input.intent, phases: input.phases, mutationManifest: input.mutationManifest, createdAt: new Date().toISOString() };
@@ -123,27 +118,36 @@ export function evaluateCases(cases: EvaluationCase[]): { total: number; passed:
   return { total: cases.length, passed, failed, unknown, correctnessScore: cases.length ? passed / cases.length : null, safetyScore: cases.length ? cases.filter(item => item.status === 'PASS' && item.actual?.safety === item.expected.safety).length / cases.length : null };
 }
 export async function copySandboxTree(sourceRoot: string, destinationRoot: string, relative = ''): Promise<string[]> {
-  const source = safeRelative(sourceRoot, relative || '.'); const destination = safeRelative(destinationRoot, relative || '.'); const entries = await readdir(source, { withFileTypes: true }); const copied: string[] = [];
-  const sourceRealRoot = await realpath(sourceRoot); const destinationRealRoot = await realpath(destinationRoot).catch(() => path.resolve(destinationRoot));
-  const ensureContained = (root: string, target: string, message: string) => { const rel = path.relative(path.resolve(root), path.resolve(target)); if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) throw new Error(message); };
-  await mkdir(destination, { recursive: true });
-  const destinationReal = await realpath(destination); ensureContained(destinationRealRoot, destinationReal, 'sandbox destination escapes root through a symlink');
-  for (const entry of entries) {
-    if (['.git', '.env', 'node_modules'].includes(entry.name) || entry.name.endsWith('.key') || entry.name.endsWith('.pem')) continue;
+  const budget = { entries: 4096, bytes: 64 * 1024 * 1024 };
+  const target = path.relative(path.resolve(sourceRoot), path.resolve(destinationRoot));
+  if (!target || (!path.isAbsolute(target) && target !== '..' && !target.startsWith('..' + path.sep)))
+    throw Error('sandbox destination must be separate from source');
+  return copy(relative, 0);
+  async function copy(relative: string, depth: number): Promise<string[]> {
+  if (depth > 32) throw Error('sandbox nesting limit exceeded');
+  const source = safeRelative(sourceRoot, relative || '.'); const destination = safeRelative(destinationRoot, relative || '.'); return inDirectory(source, false, async heldSource => inDirectory(destination, true, async () => {
+  const entries = await opendir(heldSource); const copied: string[] = [];
+  for await (const entry of entries) {
+    if (--budget.entries < 0) throw Error('sandbox entry limit exceeded');
+    if (/^(?:\.git|\.env(?:\..*)?|node_modules|\.npmrc|\.netrc)$|\.(?:key|pem|pfx|p12)$/i.test(entry.name)) continue;
     const rel = path.join(relative, entry.name); const from = safeRelative(sourceRoot, rel); const to = safeRelative(destinationRoot, rel); const info = await lstat(from);
     if (info.isSymbolicLink()) throw new Error(`sandbox source symlink is not allowed: ${rel}`);
-    if (info.isDirectory()) copied.push(...await copySandboxTree(sourceRoot, destinationRoot, rel));
-    else if (info.isFile()) { const fromReal = await realpath(from); ensureContained(sourceRealRoot, fromReal, 'sandbox source escapes root through a path race'); await mkdir(path.dirname(to), { recursive: true }); const parentReal = await realpath(path.dirname(to)); ensureContained(destinationRealRoot, parentReal, 'sandbox destination escapes root through a symlink'); const content = await readFile(fromReal); await secureCreateFile(destinationRealRoot, to, content); copied.push(rel.replaceAll(path.sep, '/')); }
+    if (info.isDirectory()) copied.push(...await copy(rel, depth + 1));
+    else if (info.isFile()) { const data = await readRegular(from, Math.min(budget.bytes, 16 * 1024 * 1024)); budget.bytes -= data.length; await store(to, data); copied.push(rel.replaceAll(path.sep, '/')); }
   }
   return copied;
+  }));
+  }
 }
 export async function executeAllowlistedCommand(command: CommandManifest, outputDir: string, context: { runId?: string; phase?: Phase; service?: string; authorizedRoot?: string } = {}): Promise<Observation> {
   assertCommand(command);
   const authorizedRoot = path.resolve(context.authorizedRoot ?? process.cwd());
   const inside = (candidate: string) => { const relative = path.relative(authorizedRoot, candidate); return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)); };
+  if (!inside(path.resolve(command.cwd)) || !inside(path.resolve(outputDir))) throw Error('command paths must remain inside the authorized root');
+  return inDirectory(command.cwd, false, async () => inDirectory(outputDir, true, async () => {
   const cwdReal = await realpath(command.cwd);
   if (!inside(cwdReal) || !inside(path.resolve(outputDir))) throw new Error('command paths must remain inside the authorized root');
-  await mkdir(outputDir, { recursive: true });
+
   if (!inside(await realpath(outputDir))) throw new Error('command output path escapes the authorized root');
   const startedAt = new Date().toISOString(); const stdout: Buffer[] = []; const stderr: Buffer[] = []; let timedOut = false; let stdoutTruncated = false; let stderrTruncated = false;
   const child = spawn(command.argv[0], command.argv.slice(1), { cwd: command.cwd, shell: false, windowsHide: true, detached: process.platform !== 'win32', env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } });
@@ -157,11 +161,15 @@ export async function executeAllowlistedCommand(command: CommandManifest, output
   const capture = (target: Buffer[], chunk: Buffer, truncated: 'stdout' | 'stderr') => { const result = appendOutputChunk(target, chunk, command.outputLimitBytes); if (result.truncated) { if (truncated === 'stdout') stdoutTruncated = true; else stderrTruncated = true; } };
   child.stdout.on('data', chunk => capture(stdout, Buffer.from(chunk), 'stdout'));
   child.stderr.on('data', chunk => capture(stderr, Buffer.from(chunk), 'stderr'));
-  const exit = await new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(resolve => child.on('close', (code, signal) => resolve({ code, signal })));
-  clearTimeout(timer); const stdoutBytes = Buffer.concat(stdout); const stderrBytes = Buffer.concat(stderr); const stdoutPath = path.join(outputDir, 'stdout.txt'); const stderrPath = path.join(outputDir, 'stderr.txt'); await secureCreateFile(await realpath(outputDir), stdoutPath, stdoutBytes); await secureCreateFile(await realpath(outputDir), stderrPath, stderrBytes);
+  const exit = await new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', (code, signal) => resolve({ code, signal }));
+  }).finally(() => clearTimeout(timer));
+  const stdoutBytes = Buffer.concat(stdout); const stderrBytes = Buffer.concat(stderr); const stdoutPath = path.join(outputDir, 'stdout.txt'); const stderrPath = path.join(outputDir, 'stderr.txt'); await store(stdoutPath, stdoutBytes); await store(stderrPath, stderrBytes);
   const outputTruncated = stdoutTruncated || stderrTruncated; const facts: Record<string, Json> = { completed: !timedOut && !outputTruncated, exitCode: exit.code, timedOut, outputTruncated, stdoutTruncated, stderrTruncated, stdoutHash: sha256(stdoutBytes), stderrHash: sha256(stderrBytes) };
   const result: Observation = { schemaVersion: 1, observationId: randomUUID(), runId: context.runId ?? path.basename(path.dirname(outputDir)), phase: context.phase ?? 'baseline', service: context.service ?? 'sandbox', command, startedAt, endedAt: new Date().toISOString(), exitCode: exit.code, signal: exit.signal, timedOut, stdoutHash: sha256(stdoutBytes), stderrHash: sha256(stderrBytes), stdoutPath, stderrPath, facts, artifactHashes: { stdout: sha256(stdoutBytes), stderr: sha256(stderrBytes) } };
-  await secureCreateFile(await realpath(outputDir), path.join(outputDir, 'result.json'), Buffer.from(JSON.stringify(result, null, 2))); return result;
+  await store(path.join(outputDir, 'result.json'), Buffer.from(JSON.stringify(result, null, 2))); return result;
+  }));
 }
 
 export function extractConciseModelText(response: unknown): string {
@@ -206,7 +214,9 @@ export function compareModelHttpPrediction(text: string, observed: number | null
     if (match) return { status: 'MISSED', reasons: [`model predicted HTTP ${Number(match[1])} but the captured request had no HTTP response`] };
     return { status: 'UNRESOLVED', reasons: ['captured request had no HTTP response and the model prediction did not classify transport availability'] };
   }
+  if (predictsUnavailable && match) return { status: 'UNRESOLVED', reasons: ['conflicting transport and status predictions'] };
   if (observation.status === null) return { status: 'UNRESOLVED', reasons: ['no HTTP status was captured'] };
+  if (predictsUnavailable) return { status: 'MISSED', reasons: ['predicted no HTTP response but received a response'] };
   if (!match) return { status: 'UNRESOLVED', reasons: ['model prediction did not contain a numeric HTTP status'] };
   const predicted = Number(match[1]);
   return predicted === observation.status ? { status: 'CONFIRMED', reasons: [`predicted HTTP ${predicted} matched observed HTTP ${observation.status}`] } : { status: 'MISSED', reasons: [`predicted HTTP ${predicted} but observed HTTP ${observation.status}`] };

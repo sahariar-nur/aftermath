@@ -317,3 +317,15 @@ pm test passed 46/46.
 
 - **Dependency:** OpenTelemetry core is overridden to 2.12.2 and all 12 moderate findings are removed. One high Zod advisory remains because the audit fix is an incompatible evaluator downgrade.
 - **Hosted evaluation:** Groq `openai/gpt-oss-20b` run `m6-hosted-20261225192319-dd822f5b` made three fresh requests and returned 3/3 comparator PASS results; the earlier low-token failure remains preserved.
+
+### M006-012 — Windows filesystem adapter and Zod closure review
+
+- **Filesystem:** Added a narrow Windows `CreateFileW` adapter with held directory handles, no delete sharing, reparse rejection, exclusive creation, and secure replacement. Full suite: 51/51.
+- **Dependency:** Confirmed the remaining high Zod advisory is not safely fixable: evaluator 0.2.0 requires Zod 3 and no Zod 4-compatible evaluator release exists. Forced override was tested and reverted.
+- **Residual:** approval reads still use portable `readFile`; see `artifacts/mission-006/windows-filesystem-closure.md`.
+
+### M006-013 — receipt recovery, bounded reads and isolation
+
+A synthetic interruption exposed an invalid completion hash. Completion now excludes the prior hash, checks pending status and refuses inconsistent resume. A repeated concurrent test then returned zero successes despite a durable receipt. The remaining owner file suggested a cleanup race. Owner publication now uses replacement and release first renames the directory with bounded retries. The full 58-test run and three targeted repetitions passed. See MISSION-006-RECOVERY.md.
+
+Approval, evidence and plan reads now check file identity and byte limits. Copying excludes secret metadata and enforces cumulative limits. Execution identity and fixture checks reject mismatches. A predicted transport outage contradicts an observed response. MISSION-006-PREDICTION.md records the replay. The Zod override passes the local suite and pnpm audit. Hosted compatibility has not been established.

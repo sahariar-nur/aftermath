@@ -6,7 +6,7 @@ Mission 006 only. Mission 005 remains closed and historical. Mission 007 is not 
 
 ## Initial findings and fixes
 
-- The Mission 005 model miss is preserved: Groq predicted HTTP 200 from source evidence, while the proposed request captured no HTTP response with curl exit 28. Nginx logs showed a backend response path while the client timed out, so the evidence supports a transport/observation completion mismatch rather than a fabricated status.
+- The Mission 005 model miss is preserved: Groq predicted HTTP 200 from source evidence, while the proposed request captured no HTTP response with curl exit 28. The earlier Nginx entry preceded the final probe. Its status cannot be attributed to that request.
 - `executeAllowlistedCommand` previously accepted `bash -c`, allowing arbitrary shell execution. The allowlist now rejects shell interpreters and inline scripting.
 - Output capture previously truncated bytes while reporting completion. It now records truncation flags and marks evidence incomplete.
 - Sandbox copying now checks real paths for source and destination containment and rejects destination symlink escapes.
@@ -82,6 +82,20 @@ Security status remains PARTIAL at final review because Node's portable path API
 
 
 
-## Official final result
+## Historical result at the earlier checkpoint
 
 **PARTIAL.** All runtime, hosted evaluation, approval, lock identity, dependency mitigation, clean-clone, push, and Codespace gates have evidence. Closure is blocked only by the residual portable-filesystem parent-directory TOCTOU window and the one high Zod advisory without a compatible fix. Mission 007 was not started.
+
+### Final closure review — 2026-12-26
+
+The Windows write-side TOCTOU remediation is independently reviewed and covered by deterministic tests. The remaining high Zod advisory is confirmed genuinely unfixable with the current Future AGI evaluator release. Because approval reads still use portable path resolution and the dependency audit has one unresolved high, Mission 006 remains **PARTIAL**.
+
+## 2026-12-28 verification checkpoint
+
+**PARTIAL.** This section supersedes earlier status summaries. See [prediction](MISSION-006-PREDICTION.md), [resource and restart checks](MISSION-006-RECOVERY.md), [second fixture](MISSION-006-FIXTURE.md) and [operator instructions](TROUBLESHOOTING.md).
+
+The original MISSED stands. Three offline comparator replays are separate from the required container demonstrations. Local preflight 30160f4b-e5ac-484d-9951-9d9a60816655 lacked Docker and Compose. Fixture identity check 10139951-4864-4c53-8891-91974800f049 passed. The named Codespace was Shutdown at inspection.
+
+Windows x64 Node 26.13.1 passed 58/58 local tests with experimental FFI. Three further independent one-time consumption checks passed. The frozen project dependency audit reported zero findings with the Zod 4.6.7 override. Evaluator import exposed 75 templates. Live hosted evaluation compatibility remains unverified. Prior hosted results predate this override.
+
+The adapter verifies regular file identity under held ancestors. File reads are capped at 16 MiB. Sandbox copies allow 64 MiB total, 4096 entries and depth 32. Keep the workspace private. Directory handles do not authenticate contents against another writer with the same privileges. No general archive extractor or untrusted archives are required. Linux procfs behavior, stale-lock contention and power loss during writes require separate verification. No exhaustive attack certification is claimed.

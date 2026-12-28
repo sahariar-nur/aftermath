@@ -49,3 +49,13 @@ test('crash recovery reconstructs a consumed receipt without permitting replay',
   const recovered = await service.consume(p, issued.approvalId); assert.equal(recovered.status, 'AUTHORIZED_CONSUMED_PENDING_PUSH'); assert.equal(verifyMission6PushReceipt(recovered, p), true);
   await assert.rejects(() => service.consume(p, issued.approvalId), /already been consumed/);
 });
+test('rehashing cannot change execution identity or escape the run directory', () => {
+  const base = {schemaVersion:1,mission:'006',kind:'mission6-execution',runId:'safe',commit:'2'.repeat(40),
+    authorizedCodespace:'literate-space-pancake-4qrxr74wxwq5hqrr9',repository:'sahariar-nur/aftermath',
+    fixture:{name:'fixture'},operations:['read'],boundedRecovery:{maxAttemptsPerOperation:1},
+    cleanup:['cleanup'],evidenceRoot:'artifacts/mission-006/safe',createdAt:new Date().toISOString()};
+  for (const delta of [{runId:'../other'}, {repository:'other'}, {authorizedCodespace:'other'}, {evidenceRoot:'elsewhere'}]) {
+    const changed = {...base,...delta};
+    assert.throws(()=>validateMission6ExecutionPlan({...changed,planHash:mission6PlanHash(changed)}), /identity|target/);
+  }
+});

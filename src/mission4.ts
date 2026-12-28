@@ -1,9 +1,10 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, rename, rmdir, unlink } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
 import type { JsonValue } from './mission4-types.js';
+import { inDirectory, readRegular, store } from './storage.js';
 
 export type Json = JsonValue;
 const DOMAIN = 'AFTERMATH-MISSION-004-CERTIFICATE-V1';
@@ -77,7 +78,7 @@ async function safeRealPath(root: string, target: string): Promise<string> {
 export async function createEvidenceRecord(root: string, repository: string, commit: string, relativePath: string, lineStart: number, lineEnd: number, facts: Record<string, Json> = {}): Promise<EvidenceRecord> {
   const file = await safeRealPath(root, safePath(root, relativePath));
   if (!Number.isInteger(lineStart) || !Number.isInteger(lineEnd) || lineStart < 1 || lineEnd < lineStart) throw new Error('invalid evidence line range');
-  const source = await readFile(file, 'utf8'); const lines = source.split(/\r?\n/);
+  const source = (await readRegular(file)).toString('utf8'); const lines = source.split(/\r?\n/);
   if (lineEnd > lines.length) throw new Error('evidence line range exceeds file');
   const excerpt = lines.slice(lineStart - 1, lineEnd).join('\n'); const fileHash = `sha256:${sha256(source)}`; const excerptHash = `sha256:${sha256(excerpt)}`;
   const id = `ev_${sha256(`${repository}:${commit}:${relativePath}:${lineStart}:${lineEnd}:${excerptHash}`).slice(0, 24)}`;
@@ -113,7 +114,7 @@ export async function verifyEvidenceBundle(bundle: EvidenceBundle, claims: Evide
     if (record.repository !== options.repository) errors.push(error('repository_mismatch', 'evidence belongs to another repository', { evidenceId: record.id }));
     if (record.commit !== options.commit) errors.push(error('commit_mismatch', 'evidence is bound to a stale commit', { evidenceId: record.id }));
     try {
-      const source = await readFile(await safeRealPath(options.root, safePath(options.root, record.path)), 'utf8'); const lines = source.split(/\r?\n/);
+      const source = (await readRegular(await safeRealPath(options.root, safePath(options.root, record.path)))).toString('utf8'); const lines = source.split(/\r?\n/);
       if (record.lineEnd > lines.length) { errors.push(error('line_range_invalid', `line range exceeds ${record.path}`, { evidenceId: record.id })); continue; }
       const excerpt = lines.slice(record.lineStart - 1, record.lineEnd).join('\n');
       if (excerpt !== record.excerpt) errors.push(error('excerpt_mismatch', `stored excerpt differs from ${record.path}:${record.lineStart}-${record.lineEnd}`, { evidenceId: record.id }));
@@ -173,38 +174,53 @@ async function processStartIdentity(pid: number): Promise<string | null> {
   } catch { /* unavailable: callers fail closed */ }
   return null;
 }
-async function withFileLock<T>(file: string, operation: () => Promise<T>): Promise<T> {
+// Move the lock out of the acquisition path before removing its known owner.
+// On Windows an inspecting peer can briefly hold a no-delete directory pin.
+async function retireLock(dir: string) {
+  const retired = dir + '.' + randomUUID();
+  for (let attempt = 0; ; attempt++) {
+    try { await rename(dir, retired); break; }
+    catch (error) {
+      if (attempt >= 20 || !['EPERM','EBUSY','EACCES'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
+      await new Promise(resolve => setTimeout(resolve, 15));
+    }
+  }
+  await unlink(path.join(retired, 'owner.json'));
+  await rmdir(retired);
+}
+export async function withFileLock<T>(file: string, operation: () => Promise<T>): Promise<T> {
+  return inDirectory(path.dirname(file), true, async () => {
   const lockDirectory = `${file}.lock`;
   const ownerFile = path.join(lockDirectory, 'owner.json');
   const ownerToken = randomUUID();
   const started = Date.now();
-  await mkdir(path.dirname(file), { recursive: true });
+
   while (true) {
     try {
       await mkdir(lockDirectory);
       const identity = await processStartIdentity(process.pid);
-      await writeFile(ownerFile, JSON.stringify({ version: 2, pid: process.pid, identity, token: ownerToken, createdAt: new Date().toISOString() }), { mode: 0o600, flag: 'wx' });
+      await store(ownerFile, Buffer.from(JSON.stringify({ version: 2, pid: process.pid, identity, token: ownerToken, createdAt: new Date().toISOString() })), true);
       break;
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw new ApprovalError('approval_store_unavailable', 'approval storage lock could not be acquired');
       try {
-        const owner = JSON.parse(await readFile(ownerFile, 'utf8')) as { version?: number; pid?: number; identity?: string | null; createdAt?: string };
-        let alive = false;
-        if (typeof owner.pid === 'number') {
+        const owner = JSON.parse((await readRegular(ownerFile)).toString('utf8')) as { version?: number; pid?: number; identity?: string | null; createdAt?: string };
+        let alive = true;
+        if (typeof owner.pid === 'number' && Number.isSafeInteger(owner.pid) && owner.pid > 0 && (Date.now() - Date.parse(owner.createdAt ?? '') >= LOCK_STALE_GRACE_MS)) {
           try {
             process.kill(owner.pid, 0);
             const currentIdentity = await processStartIdentity(owner.pid);
             // A PID is not an identity. Unknown identity is treated as live so
             // an unavailable probe cannot cause an unsafe stale-lock reclaim.
             alive = owner.identity == null || currentIdentity == null || currentIdentity === owner.identity;
-          } catch { alive = false; }
+          } catch (err) { alive = (err as NodeJS.ErrnoException).code !== 'ESRCH'; }
         }
         // PID reuse is not proof that the original owner is still running. Be
         // conservative: only reclaim a lock whose owner is demonstrably dead
         // and whose metadata has aged beyond the crash-recovery grace period.
         const created = typeof owner.createdAt === 'string' ? Date.parse(owner.createdAt) : Number.NaN;
         const oldEnough = Number.isFinite(created) && Date.now() - created >= LOCK_STALE_GRACE_MS;
-        if (!alive && oldEnough) await rm(lockDirectory, { recursive: true, force: true });
+        if (!alive && oldEnough) await retireLock(lockDirectory);
       } catch (ownerError) {
         if ((ownerError as NodeJS.ErrnoException).code !== 'ENOENT') throw new ApprovalError('approval_store_unavailable', 'approval storage lock could not be inspected');
       }
@@ -214,13 +230,14 @@ async function withFileLock<T>(file: string, operation: () => Promise<T>): Promi
   }
   try { return await operation(); } finally {
     try {
-      const owner = JSON.parse(await readFile(ownerFile, 'utf8')) as { token?: string };
-      if (owner.token === ownerToken) await rm(lockDirectory, { recursive: true, force: true });
+      const owner = JSON.parse((await readRegular(ownerFile)).toString('utf8')) as { token?: string };
+      if (owner.token === ownerToken) await retireLock(lockDirectory);
     } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
   }
+  });
 }
-async function readApprovals(file: string): Promise<ApprovalRecord[]> { try { return JSON.parse(await readFile(file, 'utf8')) as ApprovalRecord[]; } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []; throw e; } }
-async function writeApprovals(file: string, records: ApprovalRecord[]): Promise<void> { await mkdir(path.dirname(file), { recursive: true }); const temp = `${file}.${randomUUID()}.tmp`; await writeFile(temp, JSON.stringify(records, null, 2), { mode: 0o600 }); await rename(temp, file); }
+async function readApprovals(file: string): Promise<ApprovalRecord[]> { try { return JSON.parse((await readRegular(file)).toString('utf8')) as ApprovalRecord[]; } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []; throw e; } }
+async function writeApprovals(file: string, records: ApprovalRecord[]): Promise<void> {  await store(file, Buffer.from(JSON.stringify(records, null, 2)), true); }
 function requestHashes(request: MutationRequest) {
   // A frozen plan's planHash is the hash of the plan body without the self-referential field.
   // Keep the approval binding aligned with the producer/verifier contract.

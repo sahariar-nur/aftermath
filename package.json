@@ -26,7 +26,12 @@
     "openai": "^7.82.1",
     "yaml": "^2.8.1"
   },
+  "overrides": {
+    "@future-agi/ai-evaluation@0.2.0": { "zod": "4.6.7" },
+    "@opentelemetry/core": "2.12.2"
+  },
   "devDependencies": {
+    "zod": "4.6.7",
     "@future-agi/ai-evaluation": "0.2.0",
     "@future-agi/sdk": "^0.4.0",
     "@types/node": "^22.15.0",

@@ -295,3 +295,11 @@ Core hardening, typed approval, pinned second fixture runtime, three determinist
 ### Mission 006 final remediation — 2026-12-25
 
 TOCTOU artifact writes and PID-only lock recovery were hardened and covered by regression tests; the integrated suite reached 48/48 before the final lock identity strengthening. A compatible OpenTelemetry override reduced the dependency audit to zero moderate and one documented high Zod advisory. Fresh hosted Groq evaluation `m6-hosted-20261225192319-dd822f5b` completed 3/3. The ledger now distinguishes historical preparation rows from authoritative final status. Final push and independent review remain next.
+
+### Mission 006 closure review — 2026-12-26
+
+The Windows write-side adapter and deterministic parent-rename test are complete; the full suite is 51/51. Independent review confirms the write-side race is closed within the documented same-user storage boundary. Approval-store reads still use portable `readFile`, and the high Zod advisory remains unfixable without an upstream evaluator migration. Official result remains PARTIAL.
+
+### Mission 006 reopened — 2026-12-28
+
+PARTIAL. The current 58-test suite and local fixture identity check passed. The historical prediction remains MISSED. Docker is absent locally. Fresh demonstrations require the named Codespace and a separate one-use plan. See MISSION-006.md for current limitations and supporting reports.

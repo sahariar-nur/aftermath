@@ -175,3 +175,8 @@ test('Mission 005 certificate binds run, commit, plan, manifest and fails closed
   assert.equal(verifyMission5Certificate(tampered, 'test-key', expected).ok, false);
   assert.equal(verifyMission5Certificate(certificate, 'wrong-key', expected).ok, false);
 });
+
+test('transport prediction is contradicted by a real response', async () => {
+  const {compareModelHttpPrediction} = await import('../dist/mission5.js');
+  assert.equal(compareModelHttpPrediction('NO_HTTP_RESPONSE', 200).status, 'MISSED');
+});

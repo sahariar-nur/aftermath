@@ -60,6 +60,24 @@ Path traversal, symlink escapes, shell interpreters, inline scripting, output ov
 
 - **Symptom:** concurrent artifact generation reports `EEXIST`, or an approval store contains a lock directory after a crash.
 - **Diagnosis:** inspect only the bounded artifact directory and lock `owner.json`; do not follow links or treat a PID alone as ownership proof.
-- **Recovery:** retry the operation. A lock is reclaimed only after its grace period when process identity is demonstrably dead; a live or reused PID fails closed and eventually times out for manual review.
+- **Recovery:** retry the operation. A lock is reclaimed only after its grace period when process identity is demonstrably dead; a matching or unverifiable live identity fails closed and eventually times out for manual review.
 - **Verification:** run `npm test` and inspect Mission 006 security remediation evidence.
 - **Never:** delete a live lock, overwrite an existing artifact, follow a destination symlink, or weaken exclusive creation.
+
+### Windows filesystem closure and remaining limits
+
+Windows writes use held directory handles and `CreateFileW` reparse protections. If a secure operation fails after a directory move, preserve the failure and retry from the authorized root. Do not replace the adapter with path checks alone. The current adapter also bounds reads and verifies the opened file identity.
+
+### Mission 006 clean verification and approved runtime
+
+Use README clean setup with an unused path. Run pnpm audit and npm test. Expect zero listed advisories and all tests passing. Windows needs symlink permission. Tests need no copied secrets. For operational preflight provide the approved local fixture, bundled tools/gh/bin/gh.exe, existing GitHub authentication and .env locally. No credentials or private evidence belong in a clone. The replay command node scripts/mission6-replay.mjs requires the retained private gate files and refuses hash changes.
+
+Run npm run mission6:compose-audit then npm run mission6:preflight. Expect READ_ONLY_IDENTITY and check each preflight entry. A missing local daemon requires the approved Codespace. Never start the original Compose file. Generate a fresh npm run mission6:plan, verify its commit, hash and full operation list, then run npm run mission6:approve -- --plan <exact-file> and enter the human challenge. Require APPROVED_PENDING_EXECUTION for that exact plan once. Run node scripts/mission6-claim.mjs <run-uuid> once from the verified local commit and require EXECUTION_CLAIMED before starting the Codespace. Preserve receipts and failed attempts.
+
+Inside the named Codespace use an empty directory outside the backing repository. Check docker version and docker compose version. Stage scripts/mission6-demo.sh with LF, scripts/mission6-fixture/{package.json,package-lock.json,LICENSE} under api/ and only server.js and redis-client.js from the verified fixture api/ beside those files. Run the following from the staging root with the approved UUID assigned to RUN_ID.
+
+```bash
+bash scripts/mission6-demo.sh "$RUN_ID" 662d41d64b4651c2bcc856511e626f7c0f1bc13ff40450dd7ca98c8452de0a18
+```
+
+Require three distinct logs with successful baseline and recovery reads, timeout during Redis interruption, comparison=CONFIRMED, residual_resources=0 and final cleanup_exit=0. Preserve logs before cleanup. If interrupted inspect only the recorded Compose project. From its m6-UUID directory with M6_IMAGE set to aftermath-m6:UUID run docker compose --env-file /dev/null -f isolated.yml -p PROJECT down -v for the exact owned project only. Verify no matching resources remain. Never combine partial runs. Respect the plan retry and timeout bounds. Verify shutdown using the named Codespace metadata.

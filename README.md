@@ -4,8 +4,8 @@ AFTERMATH is an evidence-driven audit and sandbox workflow. Mission 005 is close
 
 ## Requirements
 
-- Node.js 22 or newer
-- npm
+- Node.js 26.13.1 on Windows x64 with local NTFS and built-in experimental node:ffi enabled, or Node.js 22+ on Linux with procfs
+- npm and pnpm 11.25.0
 - Docker Engine and Docker Compose for real Compose execution
 - GitHub CLI for the authorized Codespace workflow
 - User-provided provider credentials in a local `.env` file only
@@ -15,17 +15,19 @@ Copy `.env.example` to `.env` and fill only credentials required for the operati
 ## Clean setup
 
 ```powershell
-git clone https://github.com/sahariar-nur/aftermath.git
-Set-Location aftermath
-Copy-Item .env.example .env
-npm install --ignore-scripts
+Set-Location D:\AFTERMATH
+$env:TEMP = $env:TMP = (New-Item -Force -ItemType Directory test-tmp).FullName
+$env:npm_config_cache = "$PWD\npm-cache"
+git clone https://github.com/sahariar-nur/aftermath.git test-tmp/clean-006
+Set-Location test-tmp/clean-006
+pnpm install --frozen-lockfile --ignore-scripts --store-dir .pnpm-store
 npm run build
 npm test
 ```
 
 ## Preflight
 
-Run the read-only Mission 006 preflight before any external operation:
+See docs/TROUBLESHOOTING.md for the separate private prerequisites. Run the Mission 006 preflight before any external operation:
 
 ```powershell
 npm run mission6:preflight
