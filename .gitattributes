@@ -1,2 +1,3 @@
 scripts/mission6-demo.sh text eol=lf
 scripts/mission6-fixture/*.json text eol=lf
+arena/** text eol=lf

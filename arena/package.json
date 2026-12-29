@@ -1,0 +1,16 @@
+{
+  "name": "aftermath-arena",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@future-agi/agent-learning-kit": "0.4.1"
+  },
+  "overrides": {
+    "@traceai/fi-core": {
+      "@opentelemetry/exporter-trace-otlp-grpc": "0.303.0"
+    }
+  },
+  "scripts": {
+    "test": "node --test *.test.mjs"
+  }
+}

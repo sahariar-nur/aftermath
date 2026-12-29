@@ -1,0 +1,37 @@
+x-common: &common
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  cpus: 0.50
+  mem_limit: 192m
+  pids_limit: 64
+  logging:
+    driver: json-file
+    options: {max-size: "1m", max-file: "1"}
+services:
+  api:
+    <<: *common
+    image: ${ARENA_IMAGE:?}
+    pull_policy: never
+    environment: {NODE_ENV: production}
+    depends_on:
+      redis: {condition: service_healthy}
+  proxy:
+    <<: *common
+    image: traefik:v2.10@sha256:6341b98aec5ec8969b99e9730f4c5b22cca3103d42b6bbe4b7a3c910758fe565
+    user: "65534:65534"
+    command: ["--entrypoints.web.address=:8000", "--providers.file.filename=/routes.yml", "--providers.file.watch=false", "--global.checknewversion=false"]
+    volumes: ["./routes.yml:/routes.yml:ro"]
+  redis:
+    <<: *common
+    image: redis:7-bookworm@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
+    user: redis
+    tmpfs: ["/data:size=32m,mode=1777"]
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "16mb", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+networks:
+  default: {internal: true}

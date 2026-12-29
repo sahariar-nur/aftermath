@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+[[ ${CODESPACE_NAME:-} == literate-space-pancake-4qrxr74wxwq5hqrr9 ]]
+[[ $ARENA_ID =~ ^af-[a-f0-9-]{36}$ && $PWD == /tmp/"$ARENA_ID" ]]
+[[ $(docker context show) == default && -z ${DOCKER_HOST:-} ]]
+export COMPOSE_DISABLE_ENV_FILE=1 ARENA_IMAGE=aftermath-arena:"$ARENA_ID"
+unset COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES
+export npm_config_cache="$PWD/.npm" npm_config_registry=https://registry.npmjs.org/
+compose(){ timeout 120 docker compose --env-file /dev/null -p "$ARENA_ID" -f isolated.yml "$@"; }
+empty(){
+  local type items flags
+  for type in container network volume; do
+    flags=-q
+    if [[ $type == container ]]; then flags=-aq; fi
+    items=$(timeout 20 docker "$type" ls "$flags" --filter "label=com.docker.compose.project=$ARENA_ID") || return 1
+    [[ -z "$items" ]] || return 1
+  done
+}
+empty
+if docker image inspect "$ARENA_IMAGE" >/dev/null 2>&1; then exit 1; fi
+stage=versions
+cleanup(){
+  local rc=$?
+  trap - EXIT
+  set +e
+  if [[ $rc != 0 ]]; then
+    echo "FAILED $stage exit=$rc"
+    grep -Eo '(ERR_[A-Z_]+|EAI_AGAIN|ENOTFOUND|ECONNRESET|ETIMEDOUT|E[0-9]{3}|[a-zA-Z.-]+\.mjs:[0-9]+:[0-9]+|manifest unknown|no space left on device|too many requests|command not found)' session.log | tail -8
+  fi
+  compose down --volumes --timeout 5 >>session.log 2>&1 || rc=1
+  if docker image inspect "$ARENA_IMAGE" >/dev/null 2>&1; then
+    timeout 45 docker image rm "$ARENA_IMAGE" >>session.log 2>&1 || rc=1
+  fi
+  if empty; then echo "RESIDUAL 0"; else rc=1; fi
+  exit "$rc"
+}
+trap cleanup EXIT
+trap 'exit 130' TERM INT
+docker version --format 'DOCKER {{.Server.Version}}'
+docker compose version
+node --version
+npm --version
+stage=install
+timeout 300 npm ci --ignore-scripts --no-audit --no-fund >session.log 2>&1
+stage=kit
+node --test reward.test.mjs >>session.log 2>&1
+stage=build
+chmod 644 routes.yml api/*.js api/*.json
+timeout 300 docker build -t "$ARENA_IMAGE" api >>session.log 2>&1
+stage=launch
+compose up -d --wait --wait-timeout 70 >>session.log 2>&1
+compose images -q
+stage=trial
+timeout 180 node feasibility.mjs 2>>session.log
