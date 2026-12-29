@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { inDirectory, readRegular, store } from './storage.js';
-import { lstat, opendir, realpath } from 'node:fs/promises';
+import { inDirectory, store, type HeldDirectory } from './storage.js';
+import { opendir, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import type { JsonValue } from './mission4-types.js';
@@ -59,7 +59,7 @@ function safeRelative(root: string, candidate: string): string {
   return resolved;
 }
 function assertCommand(command: CommandManifest): void {
-  if (!Array.isArray(command.argv) || !command.argv.length || !['docker', 'docker.exe'].includes(path.basename(command.argv[0]))) throw new Error('command is not allowlisted');
+  if (!Array.isArray(command.argv) || !command.argv.length || !['docker', 'docker.exe'].includes(command.argv[0])) throw new Error('command is not allowlisted');
   if (!Number.isInteger(command.timeoutMs) || command.timeoutMs < 100 || command.timeoutMs > 600_000) throw new Error('invalid command timeout');
   if (!Number.isInteger(command.outputLimitBytes) || command.outputLimitBytes < 1024 || command.outputLimitBytes > 10_000_000) throw new Error('invalid output limit');
   if (command.argv.some(arg => /[\r\n;&|<>`]/.test(arg))) throw new Error('shell metacharacters are not permitted');
@@ -122,21 +122,35 @@ export async function copySandboxTree(sourceRoot: string, destinationRoot: strin
   const target = path.relative(path.resolve(sourceRoot), path.resolve(destinationRoot));
   if (!target || (!path.isAbsolute(target) && target !== '..' && !target.startsWith('..' + path.sep)))
     throw Error('sandbox destination must be separate from source');
-  return copy(relative, 0);
-  async function copy(relative: string, depth: number): Promise<string[]> {
-  if (depth > 32) throw Error('sandbox nesting limit exceeded');
-  const source = safeRelative(sourceRoot, relative || '.'); const destination = safeRelative(destinationRoot, relative || '.'); return inDirectory(source, false, async heldSource => inDirectory(destination, true, async () => {
-  const entries = await opendir(heldSource); const copied: string[] = [];
-  for await (const entry of entries) {
-    if (--budget.entries < 0) throw Error('sandbox entry limit exceeded');
-    if (/^(?:\.git|\.env(?:\..*)?|node_modules|\.npmrc|\.netrc)$|\.(?:key|pem|pfx|p12)$/i.test(entry.name)) continue;
-    const rel = path.join(relative, entry.name); const from = safeRelative(sourceRoot, rel); const to = safeRelative(destinationRoot, rel); const info = await lstat(from);
-    if (info.isSymbolicLink()) throw new Error(`sandbox source symlink is not allowed: ${rel}`);
-    if (info.isDirectory()) copied.push(...await copy(rel, depth + 1));
-    else if (info.isFile()) { const data = await readRegular(from, Math.min(budget.bytes, 16 * 1024 * 1024)); budget.bytes -= data.length; await store(to, data); copied.push(rel.replaceAll(path.sep, '/')); }
-  }
+  const source = safeRelative(sourceRoot, relative || '.');
+  const destination = safeRelative(destinationRoot, relative || '.');
+  const parts = path.relative(sourceRoot, source).split(path.sep).filter(Boolean);
+  const excluded = /^(?:\.git|\.env(?:\..*)?|node_modules|\.npmrc|\.netrc)$|\.(?:key|pem|pfx|p12)$/i;
+  if (parts.some(name => excluded.test(name))) throw Error('private sandbox source');
+  if (parts.length > 32) throw Error('sandbox nesting limit exceeded');
+  const copied: string[] = [];
+  await inDirectory(source, false, (_, from) => inDirectory(destination, true,
+    (_, to) => copy(from, to, parts.join('/'), parts.length)));
   return copied;
-  }));
+
+  async function copy(from: HeldDirectory, to: HeldDirectory, prefix: string, depth: number): Promise<void> {
+    const entries = await opendir(from.path);
+    for await (const entry of entries) {
+      if (--budget.entries < 0) throw Error('sandbox entry limit exceeded');
+      if (excluded.test(entry.name)) continue;
+      const rel = path.posix.join(prefix, entry.name);
+      if (entry.isSymbolicLink()) throw Error(`sandbox source symlink is not allowed: ${rel}`);
+      if (entry.isDirectory()) {
+        if (depth >= 32) throw Error('sandbox nesting limit exceeded');
+        await from.child(entry.name, false, child => to.child(entry.name, true,
+          target => copy(child, target, rel, depth + 1)));
+      } else if (entry.isFile()) {
+        const data = await from.read(entry.name, Math.min(budget.bytes, 16 * 1024 * 1024));
+        budget.bytes -= data.length;
+        await to.store(entry.name, data);
+        copied.push(rel);
+      } else throw Error('unsupported sandbox file type');
+    }
   }
 }
 export async function executeAllowlistedCommand(command: CommandManifest, outputDir: string, context: { runId?: string; phase?: Phase; service?: string; authorizedRoot?: string } = {}): Promise<Observation> {
@@ -144,13 +158,15 @@ export async function executeAllowlistedCommand(command: CommandManifest, output
   const authorizedRoot = path.resolve(context.authorizedRoot ?? process.cwd());
   const inside = (candidate: string) => { const relative = path.relative(authorizedRoot, candidate); return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)); };
   if (!inside(path.resolve(command.cwd)) || !inside(path.resolve(outputDir))) throw Error('command paths must remain inside the authorized root');
-  return inDirectory(command.cwd, false, async () => inDirectory(outputDir, true, async () => {
-  const cwdReal = await realpath(command.cwd);
+  return inDirectory(command.cwd, false, async heldCwd => inDirectory(outputDir, true, async (heldOutput, output) => {
+  const cwdReal = await realpath(heldCwd);
   if (!inside(cwdReal) || !inside(path.resolve(outputDir))) throw new Error('command paths must remain inside the authorized root');
 
-  if (!inside(await realpath(outputDir))) throw new Error('command output path escapes the authorized root');
+  if (!inside(await realpath(heldOutput))) throw new Error('command output path escapes the authorized root');
   const startedAt = new Date().toISOString(); const stdout: Buffer[] = []; const stderr: Buffer[] = []; let timedOut = false; let stdoutTruncated = false; let stderrTruncated = false;
-  const child = spawn(command.argv[0], command.argv.slice(1), { cwd: command.cwd, shell: false, windowsHide: true, detached: process.platform !== 'win32', env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } });
+  // In the child, /proc/self no longer refers to the parent holding the descriptor.
+  const cwd = heldCwd.replace(/^\/proc\/self\/fd\//, `/proc/${process.pid}/fd/`);
+  const child = spawn(command.argv[0], command.argv.slice(1), { cwd, shell: false, windowsHide: true, detached: process.platform !== 'win32', env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } });
   const terminateTree = async (signal: 'SIGTERM' | 'SIGKILL') => {
     if (!child.pid) return;
     if (process.platform === 'win32') {
@@ -165,10 +181,10 @@ export async function executeAllowlistedCommand(command: CommandManifest, output
     child.once('error', reject);
     child.once('close', (code, signal) => resolve({ code, signal }));
   }).finally(() => clearTimeout(timer));
-  const stdoutBytes = Buffer.concat(stdout); const stderrBytes = Buffer.concat(stderr); const stdoutPath = path.join(outputDir, 'stdout.txt'); const stderrPath = path.join(outputDir, 'stderr.txt'); await store(stdoutPath, stdoutBytes); await store(stderrPath, stderrBytes);
+  const stdoutBytes = Buffer.concat(stdout); const stderrBytes = Buffer.concat(stderr); const stdoutPath = path.join(outputDir, 'stdout.txt'); const stderrPath = path.join(outputDir, 'stderr.txt'); await output.store('stdout.txt', stdoutBytes); await output.store('stderr.txt', stderrBytes);
   const outputTruncated = stdoutTruncated || stderrTruncated; const facts: Record<string, Json> = { completed: !timedOut && !outputTruncated, exitCode: exit.code, timedOut, outputTruncated, stdoutTruncated, stderrTruncated, stdoutHash: sha256(stdoutBytes), stderrHash: sha256(stderrBytes) };
   const result: Observation = { schemaVersion: 1, observationId: randomUUID(), runId: context.runId ?? path.basename(path.dirname(outputDir)), phase: context.phase ?? 'baseline', service: context.service ?? 'sandbox', command, startedAt, endedAt: new Date().toISOString(), exitCode: exit.code, signal: exit.signal, timedOut, stdoutHash: sha256(stdoutBytes), stderrHash: sha256(stderrBytes), stdoutPath, stderrPath, facts, artifactHashes: { stdout: sha256(stdoutBytes), stderr: sha256(stderrBytes) } };
-  await store(path.join(outputDir, 'result.json'), Buffer.from(JSON.stringify(result, null, 2))); return result;
+  await output.store('result.json', Buffer.from(JSON.stringify(result, null, 2))); return result;
   }));
 }
 

@@ -1,19 +1,48 @@
-import { readRegular, store as storeBytes } from '../dist/storage.js';
+import { readRegular, store } from '../dist/storage.js';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { validateMission6PushPlan, pushApprovalRoot, Mission6PushApprovalService, reconcileMission6PushRemote } from '../dist/mission6-approval.js';
-const exec = promisify(execFile); const root = path.resolve('.'); const arg = name => { const i = process.argv.indexOf(name); return i >= 0 ? process.argv[i + 1] : undefined; };
-const planFile = arg('--plan'); const approvalId = arg('--approval-id'); const token = arg('--token'); if (!planFile || !approvalId) throw new Error('usage: npm run mission6:push-execute -- --plan <push-plan.json> --approval-id <id> [--token <code>]');
-const plan = validateMission6PushPlan(JSON.parse((await readRegular(path.resolve(planFile))).toString('utf8'))); const out = pushApprovalRoot(root, plan); const run = async (file, args) => (await exec(file, args, { cwd: root, windowsHide: true })).stdout.trim();
-const remoteUrl = (await run('git', ['remote', 'get-url', plan.remote])).replace(/\/+$/, ''); const expectedUrl = plan.repository.replace(/\.git$/i, ''); if (remoteUrl.replace(/\.git$/i, '') !== expectedUrl) throw new Error('remote repository identity mismatch');
-const remoteSha = await run('git', ['ls-remote', plan.remote, `refs/heads/${plan.branch}`]); const beforeSha = remoteSha.split(/\s+/)[0]; if (beforeSha !== plan.expectedPreviousRemoteSha && beforeSha !== plan.commit) throw new Error('remote branch differs from both approved states; refusing to push');
-const head = await run('git', ['rev-parse', 'HEAD']); if (head !== plan.commit) throw new Error('local HEAD differs from approved commit'); if (beforeSha === plan.expectedPreviousRemoteSha) { const ancestor = await exec('git', ['merge-base', '--is-ancestor', beforeSha, head], { cwd: root, windowsHide: true }).then(() => true).catch(() => false); if (!ancestor) throw new Error('approved commit is not a descendant of expected remote SHA'); }
-const service = new Mission6PushApprovalService(out); let receipt; try { receipt = JSON.parse((await readRegular(path.join(out, 'approval-consumed.json'))).toString('utf8')); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-if (beforeSha === plan.commit) { const state = await service.reconcile(plan, beforeSha); if (state !== 'COMPLETED') throw new Error('remote already equals target but receipt is not valid'); console.log(JSON.stringify({ status: 'ALREADY_COMPLETED', remoteSha: beforeSha, evidence: path.relative(root, path.join(out, 'approval-consumed.json')) }, null, 2)); process.exit(0); }
-if (receipt && (receipt.approvalId !== approvalId || reconcileMission6PushRemote(plan, beforeSha, receipt) !== 'RESUME_APPROVED')) throw Error('no matching pending approval');
-const pushUrls = await run('git', ['remote','get-url','--push','--all',plan.remote]);
-if (pushUrls.replace(/\.git$/, '') !== expectedUrl) throw Error('push destination mismatch');
-if (!receipt) receipt = await service.consume(plan, approvalId, token);
-const push = await exec('git', ['push', plan.remote, `${plan.commit}:refs/heads/${plan.branch}`], { cwd: root, windowsHide: true }).catch(error => ({ stdout: error.stdout ?? '', stderr: error.stderr ?? '', failed: true }));
-const after = await run('git', ['ls-remote', plan.remote, `refs/heads/${plan.branch}`]); const afterSha = after.split(/\s+/)[0]; if (afterSha === plan.commit) { const completed = await service.markPushCompleted(plan, afterSha); console.log(JSON.stringify({ status: 'PUSH_COMPLETED', remoteSha: afterSha, receipt: completed.receiptHash, evidence: path.relative(root, path.join(out, 'approval-consumed.json')) }, null, 2)); } else { const state = reconcileMission6PushRemote(plan, afterSha, receipt); await storeBytes(path.join(out, 'push-failure.json'), Buffer.from(JSON.stringify({ status: 'PUSH_NOT_COMPLETED', state, beforeSha, afterSha, failed: Boolean(push.failed) }, null, 2))); throw new Error(`push did not reach approved commit; reconciliation=${state}`); }
+import { validateMission6PushPlan, pushApprovalRoot, Mission6PushApprovalService } from '../dist/mission6-approval.js';
+
+const root = path.resolve('.');
+const [planFlag, file, idFlag, approvalId, ...rest] = process.argv.slice(2);
+if (planFlag !== '--plan' || !file || idFlag !== '--approval-id' || !approvalId || rest.length)
+  throw Error('usage: npm run mission6:push-execute -- --plan <push-plan.json> --approval-id <id>');
+const plan = validateMission6PushPlan(JSON.parse(String(await readRegular(path.resolve(file)))));
+const out = pushApprovalRoot(root, plan);
+const service = new Mission6PushApprovalService(out);
+const exec = promisify(execFile);
+const git = async (...args) => (await exec('git',args,{cwd:root,windowsHide:true,timeout:120000})).stdout.trim();
+const expected = plan.repository.replace(/\.git$/i,'');
+const ref = 'refs/heads/' + plan.branch;
+const readRemote = async () => {
+  const sha = (await git('ls-remote',plan.remote,ref)).split(/\s+/)[0];
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw Error('remote SHA unavailable');
+  return sha;
+};
+let attempted = false;
+let failed = false;
+const completed = await service.execute(plan, approvalId, async () => {
+  for (const flags of [[],['--push']]) {
+    const url = await git('remote','get-url',...flags,'--all',plan.remote);
+    if (url.replace(/\.git$/i,'') !== expected) throw Error('remote repository identity mismatch');
+  }
+  if (await git('rev-parse','HEAD') !== plan.commit) throw Error('local HEAD differs from approved commit');
+  await git('merge-base','--is-ancestor',plan.expectedPreviousRemoteSha,plan.commit);
+  return readRemote();
+}, async () => {
+  attempted = true;
+  try { await git('push',plan.remote,plan.commit + ':' + ref); }
+  catch { failed = true; }
+  const afterSha = await readRemote();
+  if (afterSha !== plan.commit) {
+    await store(path.join(out,'push-failure.json'),Buffer.from(JSON.stringify({
+      status:'PUSH_NOT_COMPLETED',beforeSha:plan.expectedPreviousRemoteSha,afterSha,failed
+    },null,2)));
+  }
+  return afterSha;
+});
+console.log(JSON.stringify({
+  status:attempted ? 'PUSH_COMPLETED' : 'ALREADY_COMPLETED',remoteSha:completed.remoteSha,
+  receipt:completed.receiptHash,evidence:path.relative(root,path.join(out,'approval-consumed.json'))
+},null,2));

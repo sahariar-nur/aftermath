@@ -94,3 +94,9 @@ Independent review is required before classification. The current implementation
 
 ### Reopened 2026-12-28
 Local and private origin/main verified at 82d97ba363e1cec7b0ea8470e8b4f67dc330615c. Named Codespace Shutdown. Eight interrupted edits and historical untracked Mission 005 directories. No new approval consumed. Prior 51/51 claim withdrawn as proof of race protection. Barrier file was never created, successful rename was accepted, approval reads remained unguarded and in-place replacement lost atomicity. Prior Zod override test failure was in Windows helper compilation, unrelated to schema compatibility. Next implement in-process pinning and audit installed evaluator.
+
+## 2026-12-29 — approved recovery and review
+
+The original summary hash matched the recovery plan. The plan-owned temporary directory was absent. SSH setup failed before execution, then the approved fallback ran once. The independent [demo review](MISSION-006-DEMOS.md) verifies all 30 observations and cleanup. No previous approval or result was reused. Shutdown was verified through the Codespace API.
+
+The review found a missing push-store size bound and requested explicit staging checks. Both are included with regressions. The final local suite passed twice with 75 tests and no skips. Use the separate exact-commit approval and fresh-clone records for Git closeout.

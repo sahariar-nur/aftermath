@@ -329,3 +329,11 @@ pm test passed 46/46.
 A synthetic interruption exposed an invalid completion hash. Completion now excludes the prior hash, checks pending status and refuses inconsistent resume. A repeated concurrent test then returned zero successes despite a durable receipt. The remaining owner file suggested a cleanup race. Owner publication now uses replacement and release first renames the directory with bounded retries. The full 58-test run and three targeted repetitions passed. See MISSION-006-RECOVERY.md.
 
 Approval, evidence and plan reads now check file identity and byte limits. Copying excludes secret metadata and enforces cumulative limits. Execution identity and fixture checks reject mismatches. A predicted transport outage contradicts an observed response. MISSION-006-PREDICTION.md records the replay. The Zod override passes the local suite and pnpm audit. Hosted compatibility has not been established.
+
+### M006-014 — final review follow-up, 2026-12-29
+
+- Replaced lock owner publication and retirement with a kernel-owned local endpoint. Six independent contenders serialize writes. Process death before the first write releases ownership. Legacy migration rejects recent markers, unknown content and live owners.
+- Changed approval storage and nested copies to use held directory operations. Added the same 16 MiB bound to both push-store reads and writes. A rejected write preserves the prior store.
+- Retained output in one bounded buffer per stream. One million one-byte chunks now have regression coverage.
+- Bound publication to matching store and receipt state. The new tests reproduced three failures before remediation. Historical delegation cannot publish. The execution claim validates the complete manifest and stages only six verified inputs.
+- Repeated final suite twice with 75/75 passes. See MISSION-006.md for the supported environment and remaining measurement limits.

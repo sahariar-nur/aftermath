@@ -303,3 +303,7 @@ The Windows write-side adapter and deterministic parent-rename test are complete
 ### Mission 006 reopened — 2026-12-28
 
 PARTIAL. The current 58-test suite and local fixture identity check passed. The historical prediction remains MISSED. Docker is absent locally. Fresh demonstrations require the named Codespace and a separate one-use plan. See MISSION-006.md for current limitations and supporting reports.
+
+### Mission 006 — 2026-12-29 verification
+
+This entry supersedes earlier Mission 006 checkpoints. [Current evidence](MISSION-006.md) includes the approved fresh three-run sequence, 75/75 twice, offline evaluator checks and dependency audits with zero findings. The earlier detailed logs could not be recovered. The original Mission 005 forecast remains MISSED. Codespace Shutdown verified. Use the exact Git and approval receipts for publication status.

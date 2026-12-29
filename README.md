@@ -4,7 +4,7 @@ AFTERMATH is an evidence-driven audit and sandbox workflow. Mission 005 is close
 
 ## Requirements
 
-- Node.js 26.13.1 on Windows x64 with local NTFS and built-in experimental node:ffi enabled, or Node.js 22+ on Linux with procfs
+- Node.js 26.13.1 on Windows x64 with local NTFS and built-in experimental node:ffi enabled, or Linux with Node.js 22+, procfs and a single network namespace (Windows tested)
 - npm and pnpm 11.25.0
 - Docker Engine and Docker Compose for real Compose execution
 - GitHub CLI for the authorized Codespace workflow
@@ -52,4 +52,4 @@ The pinned local fixture is `fixtures/docker-multi-container-demo`, licensed MIT
 npm run mission6:compose-audit
 ```
 
-Real Compose execution requires the approved isolated override, the authorized Codespace, and one valid human approval bound to the complete Mission 006 plan.
+See [Mission 006](docs/MISSION-006.md) and [staging and recovery](docs/TROUBLESHOOTING.md). Real Compose execution requires the approved isolated override, the authorized Codespace, and one valid human approval bound to the complete Mission 006 plan.

@@ -1,6 +1,6 @@
 # Mission 006 — second Compose fixture evidence review
 
-**PARTIAL.** This review uses retained AFTERMATH evidence and the authorized read-only local fixture. No fetch, remote repository contact, container startup or Codespace operation occurred in this review. These records do not count as new demonstrations.
+**Historical preparation review.** See [fresh runtime verification](MISSION-006-DEMOS.md). This review uses retained AFTERMATH evidence and the authorized read-only local fixture. No fetch, remote repository contact, container startup or Codespace operation occurred in this review. These records do not count as new demonstrations.
 
 ## Identity and redistribution
 

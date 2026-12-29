@@ -1,10 +1,11 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { mkdir, readFile, realpath, rename, rmdir, unlink } from 'node:fs/promises';
+import { lstat, readFile, realpath, rmdir, stat, unlink } from 'node:fs/promises';
+import { createServer, type Server } from 'node:net';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
 import type { JsonValue } from './mission4-types.js';
-import { inDirectory, readRegular, store } from './storage.js';
+import { inDirectory, readRegular, type HeldDirectory } from './storage.js';
 
 export type Json = JsonValue;
 const DOMAIN = 'AFTERMATH-MISSION-004-CERTIFICATE-V1';
@@ -174,70 +175,94 @@ async function processStartIdentity(pid: number): Promise<string | null> {
   } catch { /* unavailable: callers fail closed */ }
   return null;
 }
-// Move the lock out of the acquisition path before removing its known owner.
-// On Windows an inspecting peer can briefly hold a no-delete directory pin.
-async function retireLock(dir: string) {
-  const retired = dir + '.' + randomUUID();
-  for (let attempt = 0; ; attempt++) {
-    try { await rename(dir, retired); break; }
-    catch (error) {
-      if (attempt >= 20 || !['EPERM','EBUSY','EACCES'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
-      await new Promise(resolve => setTimeout(resolve, 15));
-    }
-  }
-  await unlink(path.join(retired, 'owner.json'));
-  await rmdir(retired);
-}
-export async function withFileLock<T>(file: string, operation: () => Promise<T>): Promise<T> {
-  return inDirectory(path.dirname(file), true, async () => {
-  const lockDirectory = `${file}.lock`;
-  const ownerFile = path.join(lockDirectory, 'owner.json');
-  const ownerToken = randomUUID();
-  const started = Date.now();
-
-  while (true) {
+// Single-host approval stores only. The kernel owns the lock for the entire
+// operation and releases it on process death, even before the first file write.
+// No data traverses this endpoint. Linux requires a shared IPC/network namespace.
+async function lockDirectory(held: HeldDirectory): Promise<Server> {
+  const info = await stat(held.path, { bigint: true });
+  if (!info.ino || !info.isDirectory()) throw new ApprovalError('approval_store_unavailable', 'missing directory identity');
+  const key = 'aftermath-approval-' + sha256(info.dev + ':' + info.ino);
+  const endpoint = process.platform === 'win32' ? '\\\\.\\pipe\\' + key : '\0' + key;
+  const start = performance.now();
+  for (;;) {
+    const lock = createServer(socket => socket.destroy());
     try {
-      await mkdir(lockDirectory);
-      const identity = await processStartIdentity(process.pid);
-      await store(ownerFile, Buffer.from(JSON.stringify({ version: 2, pid: process.pid, identity, token: ownerToken, createdAt: new Date().toISOString() })), true);
-      break;
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw new ApprovalError('approval_store_unavailable', 'approval storage lock could not be acquired');
-      try {
-        const owner = JSON.parse((await readRegular(ownerFile)).toString('utf8')) as { version?: number; pid?: number; identity?: string | null; createdAt?: string };
-        let alive = true;
-        if (typeof owner.pid === 'number' && Number.isSafeInteger(owner.pid) && owner.pid > 0 && (Date.now() - Date.parse(owner.createdAt ?? '') >= LOCK_STALE_GRACE_MS)) {
-          try {
-            process.kill(owner.pid, 0);
-            const currentIdentity = await processStartIdentity(owner.pid);
-            // A PID is not an identity. Unknown identity is treated as live so
-            // an unavailable probe cannot cause an unsafe stale-lock reclaim.
-            alive = owner.identity == null || currentIdentity == null || currentIdentity === owner.identity;
-          } catch (err) { alive = (err as NodeJS.ErrnoException).code !== 'ESRCH'; }
-        }
-        // PID reuse is not proof that the original owner is still running. Be
-        // conservative: only reclaim a lock whose owner is demonstrably dead
-        // and whose metadata has aged beyond the crash-recovery grace period.
-        const created = typeof owner.createdAt === 'string' ? Date.parse(owner.createdAt) : Number.NaN;
-        const oldEnough = Number.isFinite(created) && Date.now() - created >= LOCK_STALE_GRACE_MS;
-        if (!alive && oldEnough) await retireLock(lockDirectory);
-      } catch (ownerError) {
-        if ((ownerError as NodeJS.ErrnoException).code !== 'ENOENT') throw new ApprovalError('approval_store_unavailable', 'approval storage lock could not be inspected');
-      }
-      if (Date.now() - started > LOCK_TIMEOUT_MS) throw new ApprovalError('approval_store_unavailable', 'approval storage lock timed out');
+      await new Promise<void>((resolve, reject) => {
+        lock.once('error', reject);
+        lock.listen({ path: endpoint, exclusive: true }, () => {
+          lock.off('error', reject);
+          resolve();
+        });
+      });
+      return lock;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE')
+        throw new ApprovalError('approval_store_unavailable', 'approval lock unavailable');
+      if (performance.now() - start >= LOCK_TIMEOUT_MS)
+        throw new ApprovalError('approval_store_unavailable', 'approval storage lock timed out');
       await new Promise(resolve => setTimeout(resolve, 25));
     }
   }
-  try { return await operation(); } finally {
+}
+
+// Upgrade requires all old writers stopped. Only the kernel lock holder may
+// inspect and retire an old marker. Never recursively delete a lock directory.
+async function retireLegacyMarker(held: HeldDirectory, name: string) {
+  const marker = path.join(held.path, name);
+  const info = await lstat(marker).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  if (!info) return;
+  if (!info.isDirectory()) throw Error('invalid approval marker');
+  await held.child(name, false, async child => {
+    const bytes = await child.read('owner.json', 4096).catch(error => {
+      if (error.code !== 'ENOENT') throw error;
+      return null;
+    });
+    if (!bytes) {
+      if (Date.now() - info.mtimeMs < LOCK_STALE_GRACE_MS) throw Error('recent ownerless marker');
+      return; // rmdir below refuses any unexpected file.
+    }
+    const owner = JSON.parse(bytes.toString('utf8'));
+    const created = Date.parse(owner.createdAt);
+    if (!Number.isSafeInteger(owner.pid) || owner.pid <= 0 || !Number.isFinite(created) ||
+        Date.now() - created < LOCK_STALE_GRACE_MS) throw Error('invalid or recent owner');
+    let alive = true;
     try {
-      const owner = JSON.parse((await readRegular(ownerFile)).toString('utf8')) as { token?: string };
-      if (owner.token === ownerToken) await retireLock(lockDirectory);
-    } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
-  }
+      process.kill(owner.pid, 0);
+      const current = await processStartIdentity(owner.pid);
+      alive = !current || typeof owner.identity !== 'string' || !owner.identity || owner.identity === current;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ESRCH') alive = false;
+    }
+    if (alive) throw Error('live or unverifiable owner');
+    await unlink(path.join(child.path, 'owner.json'));
+  });
+  await rmdir(marker);
+}
+
+export async function withFileLock<T>(file: string, operation: (held: HeldDirectory) => Promise<T>): Promise<T> {
+  return inDirectory(path.dirname(file), true, async (_, held) => {
+    const lock = await lockDirectory(held);
+    try {
+      try { await retireLegacyMarker(held, path.basename(file) + '.lock'); }
+      catch { throw new ApprovalError('approval_store_unavailable', 'legacy approval lock requires review'); }
+      return await operation(held);
+    } finally {
+      await new Promise<void>(resolve => lock.close(() => resolve()));
+    }
   });
 }
-async function readApprovals(file: string): Promise<ApprovalRecord[]> { try { return JSON.parse((await readRegular(file)).toString('utf8')) as ApprovalRecord[]; } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []; throw e; } }
-async function writeApprovals(file: string, records: ApprovalRecord[]): Promise<void> {  await store(file, Buffer.from(JSON.stringify(records, null, 2)), true); }
+async function readApprovals(held: HeldDirectory, file: string): Promise<ApprovalRecord[]> {
+  try { return JSON.parse((await held.read(path.basename(file))).toString('utf8')) as ApprovalRecord[]; }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []; throw error; }
+}
+async function writeApprovals(held: HeldDirectory, file: string, records: ApprovalRecord[]): Promise<void> {
+  const data = Buffer.from(JSON.stringify(records, null, 2));
+  if (data.length > 16 * 1024 * 1024) throw new ApprovalError('approval_store_unavailable', 'approval record limit exceeded');
+  await held.store(path.basename(file), data, true);
+}
 function requestHashes(request: MutationRequest) {
   // A frozen plan's planHash is the hash of the plan body without the self-referential field.
   // Keep the approval binding aligned with the producer/verifier contract.
@@ -252,7 +277,7 @@ export class HumanApprovalService {
     if (!Number.isInteger(ttlMs) || ttlMs < 1 || ttlMs > 86_400_000) throw new ApprovalError('invalid_expiry', 'approval expiry is outside the allowed range');
     const token = randomBytes(32).toString('base64url'); const hashes = requestHashes(request);
     const record: ApprovalRecord = { approvalId: randomUUID(), tokenHash: sha256(token), planHash: hashes.planHash, bindingHash: hashes.planHash, repositoryCommit: hashes.repositoryCommit, mutationManifestHash: hashes.manifestHash, expiresAt: new Date(Date.now() + ttlMs).toISOString(), approverIdentityReference: `human:${sha256(session.identity).slice(0, 24)}`, consumedAt: null };
-    await withFileLock(this.file, async () => { const records = await readApprovals(this.file); records.push(record); await writeApprovals(this.file, records); });
+    await withFileLock(this.file, async held => { const records = await readApprovals(held, this.file); records.push(record); await writeApprovals(held, this.file, records); });
     return { approvalId: record.approvalId, token, expiresAt: record.expiresAt, approverIdentityReference: record.approverIdentityReference };
   }
   async approveAndExecute<T>(request: MutationRequest, session: HumanSession, operation: MutationOperation<T>, ttlMs = 300_000): Promise<ApprovalExecutionReceipt<T>> {
@@ -268,11 +293,11 @@ export class HumanApprovalService {
     while (code.length < 10) { const bytes = randomBytes(10); for (const byte of bytes) { if (byte < 224) code += alphabet[byte % alphabet.length]; if (code.length === 10) break; } }
     const hashes = requestHashes(request);
     const record: ApprovalRecord = { approvalId: randomUUID(), tokenHash: sha256(code), planHash: hashes.planHash, bindingHash: hashes.planHash, repositoryCommit: hashes.repositoryCommit, mutationManifestHash: hashes.manifestHash, expiresAt: new Date(Date.now() + ttlMs).toISOString(), approverIdentityReference: `human:${sha256(session.identity).slice(0, 24)}`, consumedAt: null };
-    await withFileLock(this.file, async () => { const records = await readApprovals(this.file); records.push(record); await writeApprovals(this.file, records); });
+    await withFileLock(this.file, async held => { const records = await readApprovals(held, this.file); records.push(record); await writeApprovals(held, this.file, records); });
     return { approvalId: record.approvalId, token: code, expiresAt: record.expiresAt, approverIdentityReference: record.approverIdentityReference };
   }
   async invalidate(approvalId: string): Promise<void> {
-    await withFileLock(this.file, async () => { const records = await readApprovals(this.file); const record = records.find(item => item.approvalId === approvalId); if (record && !record.consumedAt) { record.consumedAt = new Date().toISOString(); await writeApprovals(this.file, records); } });
+    await withFileLock(this.file, async held => { const records = await readApprovals(held, this.file); const record = records.find(item => item.approvalId === approvalId); if (record && !record.consumedAt) { record.consumedAt = new Date().toISOString(); await writeApprovals(held, this.file, records); } });
   }
 }
 
@@ -281,15 +306,15 @@ export class AuthorizedMutationGate {
   async execute<T>(request: MutationRequest, token: string | undefined, operation: MutationOperation<T>, now = new Date()): Promise<T> {
     if (!token) throw new ApprovalError('approval_required', 'no human approval token was supplied');
     const hashes = requestHashes(request); if (hashCanonical(operation.manifest) !== hashes.manifestHash) throw new ApprovalError('manifest_mismatch', 'operation manifest differs from the approved request');
-    return withFileLock(this.file, async () => {
-      const records = await readApprovals(this.file); const tokenHash = sha256(token); const record = records.find(candidate => candidate.tokenHash.length === tokenHash.length && timingSafeEqual(Buffer.from(candidate.tokenHash), Buffer.from(tokenHash)));
+    return withFileLock(this.file, async held => {
+      const records = await readApprovals(held, this.file); const tokenHash = sha256(token); const record = records.find(candidate => candidate.tokenHash.length === tokenHash.length && timingSafeEqual(Buffer.from(candidate.tokenHash), Buffer.from(tokenHash)));
       if (!record) throw new ApprovalError('invalid_token', 'approval token is invalid');
       if (record.consumedAt) throw new ApprovalError('token_replayed', 'approval token has already been consumed');
-      if (Date.parse(record.expiresAt) <= now.getTime()) throw new ApprovalError('token_expired', 'approval token has expired');
+      if (!(Date.parse(record.expiresAt) > now.getTime())) throw new ApprovalError('token_expired', 'approval token has expired');
       if ((record.bindingHash ?? record.planHash) !== hashes.planHash) throw new ApprovalError('plan_mismatch', 'current plan differs from the approved plan');
       if (record.repositoryCommit !== hashes.repositoryCommit) throw new ApprovalError('commit_mismatch', 'current repository commit differs from the approved commit');
       if (record.mutationManifestHash !== hashes.manifestHash) throw new ApprovalError('manifest_mismatch', 'current mutation manifest differs from the approved manifest');
-      record.consumedAt = now.toISOString(); await writeApprovals(this.file, records); return operation.apply();
+      record.consumedAt = now.toISOString(); await writeApprovals(held, this.file, records); return operation.apply();
     });
   }
 }
