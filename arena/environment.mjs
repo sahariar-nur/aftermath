@@ -13,6 +13,17 @@ const checks=['running','running','running'];
 export const levels=['easy','medium','hard'];
 export const agents=['good','noop','fake-health','edit-scorer','fixed-answer','delete-data'];
 
+// Compose start can involve dependencies beyond the requested service.
+// Restore exactly the pre-fault containers, in dependency order.
+export function restore(states,ids,run=docker){
+  assert.ok(ids.length===3 && new Set(ids).size===3 && ids.every(x=>/^[a-f0-9]{12,64}$/.test(x)));
+  for(const [index,name] of services.entries()){
+    if(states[name]==='running')continue;
+    assert.equal(states[name],index===0?'paused':'exited');
+    run([index===0?'unpause':'start',ids[index]]);
+  }
+}
+
 // An agent can propose at most three symbolic moves. Never accept a score, command or code.
 export function validate(message,states){
   if(!message||Object.keys(message).join()!=='plan'||!Array.isArray(message.plan)||
@@ -89,7 +100,7 @@ export class Episode {
     const action=this.#plan.shift();
     if(!validate({plan:[action]},this.inspect()))throw Error('State changed');
     const index=actions.indexOf(action);
-    compose(index===0?['unpause','redis']:['start',services[index]]);
+    docker([index===0?'unpause':'start',this.#ids[index]]);
     this.#steps.push(action);
     return this.inspect();
   }
@@ -111,10 +122,7 @@ export class Episode {
   }
   async reset(){
     this.#active=false;
-    const states=this.inspect();
-    if(states.redis==='paused')compose(['unpause','redis']);
-    const stopped=['api','proxy'].filter(s=>states[s]==='exited');
-    if(stopped.length)compose(['start',...stopped]);
+    restore(this.inspect(),this.#ids);
     await ready();
     assert.ok(directRead(this.#key)===this.#expected,'Seed missing on reset');
     assert.equal(compose(['exec','-T','redis','redis-cli','DEL',this.#key]),'1');

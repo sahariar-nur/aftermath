@@ -11,6 +11,9 @@ for(const level of levels){
       const proposal=isolated(kind,observation);
       if(env.plan(proposal))for(const _ of proposal.plan)env.step();
       result=await env.score();
+    }catch(error){
+      console.error(error.stack?.match(/environment\.mjs:\d+:\d+/)?.[0]??'EPISODE_FAILED');
+      throw error;
     }finally{await env.reset()}
     const episode={level,kind,observation,...result,reset:true};
     episodes.push(episode);
