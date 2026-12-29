@@ -1,5 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AFTERMATH — Shockwave study</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head>
-<body><canvas id="sky"></canvas><main><small>AFTERMATH / PROTOTYPE</small><h1>See it break before it breaks.</h1>
-<button id="execute">Hold to execute</button><p id="phase">Particle study</p></main><script type="module" src="/main.js"></script></body></html>
+<title>AFTERMATH — See it break before it breaks</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header><strong>AFTERMATH</strong><span>Recorded replay</span></header>
+<main><small>Redis interruption</small><h1>See it break<br>before it breaks.</h1>
+<button id="execute" disabled>Hold to execute</button><p id="phase" role="status">Loading evidence</p></main>
+<footer><span id="path"></span><button id="open" disabled>View evidence ↗</button></footer>
+<dialog id="proof" aria-label="Recorded evidence"><nav><select aria-label="Recorded run"></select><button aria-label="Close evidence">Close ×</button></nav><article></article></dialog>
+<script type="module" src="/main.js"></script></body></html>

@@ -1,0 +1,88 @@
+{
+  "kind": "replay",
+  "sourceCommit": "b14f9210bafe140dbc7ae0b05483a535ab53bae4",
+  "scriptHash": "22c7185ab523bfe37c9c45387916f9b660b3cccfc6a117d76bb1d2662422f852",
+  "summaryHash": "b3bb66a9f4a171e98ad56a811fd906458cde6f5e9e34f8a7c7dc928e289847c0",
+  "nodes": [
+    {
+      "id": "proxy",
+      "name": "Traefik",
+      "source": "scripts/mission6-demo.sh:62-67"
+    },
+    {
+      "id": "api",
+      "name": "Node.js API",
+      "source": "scripts/mission6-demo.sh:23-29,55-61"
+    },
+    {
+      "id": "redis",
+      "name": "Redis",
+      "source": "scripts/mission6-demo.sh:68-76"
+    }
+  ],
+  "edges": [
+    {
+      "from": "proxy",
+      "to": "api",
+      "source": "scripts/mission6-demo.sh:31-42,66-67"
+    },
+    {
+      "from": "api",
+      "to": "redis",
+      "source": "scripts/mission6-demo.sh:60-61"
+    }
+  ],
+  "runs": [
+    {
+      "id": "m6-aaa2d297-3cab-4498-8c5a-c48cb5dd84e0",
+      "startedAt": "2026-12-29T04:43:22.000Z",
+      "hash": "7fff2b8376528ca3a6b308a8b023e1f8b594338a01915669356374ddec51f01b",
+      "source": "m6-aaa2d297-3cab-4498-8c5a-c48cb5dd84e0.log:42-59,160",
+      "baseline": 200,
+      "baselineMs": 5,
+      "emptyBeforeWrite": 404,
+      "outage": null,
+      "outageError": "TimeoutError",
+      "outageHealth": 200,
+      "outageMs": 3503,
+      "recovery": 200,
+      "recoveryMs": 5,
+      "emptyAfterRestart": 404,
+      "residualResources": 0
+    },
+    {
+      "id": "m6-8cb0c471-ed68-4c4f-acdd-b1527fdca053",
+      "startedAt": "2026-12-29T04:43:52.000Z",
+      "hash": "2b3e09f882b9f3ecaa014b8be5b72e7a487df85d2e4651402a0095f409bbf681",
+      "source": "m6-8cb0c471-ed68-4c4f-acdd-b1527fdca053.log:42-59,160",
+      "baseline": 200,
+      "baselineMs": 81,
+      "emptyBeforeWrite": 404,
+      "outage": null,
+      "outageError": "TimeoutError",
+      "outageHealth": 200,
+      "outageMs": 3503,
+      "recovery": 200,
+      "recoveryMs": 4,
+      "emptyAfterRestart": 404,
+      "residualResources": 0
+    },
+    {
+      "id": "m6-f23b805e-cc71-45d2-b8e7-18e949148da1",
+      "startedAt": "2026-12-29T04:44:21.000Z",
+      "hash": "a2eb611a93864648fff51c2f7356107e109d6b34773207d165746ac7d2832efb",
+      "source": "m6-f23b805e-cc71-45d2-b8e7-18e949148da1.log:42-59,160",
+      "baseline": 200,
+      "baselineMs": 4,
+      "emptyBeforeWrite": 404,
+      "outage": null,
+      "outageError": "TimeoutError",
+      "outageHealth": 200,
+      "outageMs": 3502,
+      "recovery": 200,
+      "recoveryMs": 75,
+      "emptyAfterRestart": 404,
+      "residualResources": 0
+    }
+  ]
+}
