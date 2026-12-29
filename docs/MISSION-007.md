@@ -11,3 +11,9 @@ Prototype evidence at `artifacts/mission-007/prototype/2026-12-29T09-14-18.937Z/
 The browser checks the canonical replay digest before drawing. The three districts represent Traefik, Node.js API and Redis. Buildings and particles are decorative. Request direction follows the two verified edges. Failure propagates in reverse. The mint route represents the successful GET after a fresh write, without implying data persistence or authorizing a live change.
 
 Run `node scripts/mission7-export.mjs` with the retained private captures for full hash and probe verification. In a clean clone `node --test test/mission7-data.test.js` verifies the tracked projection against the runner, log digests and recorded values. The evidence dialog switched successfully among all three recordings in Chrome. Timing is choreographed for replay.
+
+## 03 · Camera and light
+
+A single seeded WebGL point cloud traces windows, streets, dust and dependency arcs. A sparse halo pass and depth-dependent point diffusion soften distant highlights. The disturbance travels from Redis to its dependents. During rewind the shader reuses the original positions. Brightness and camera movement distinguish the outage from recovery. The audio toggle creates local filtered noise only on request.
+
+Chrome at 1440×900 on the same Intel GPU averaged 58.83 fps during the interaction, with first frame at 1005 ms and no console errors. See `artifacts/mission-007/prototype/2026-12-29T09-24-25.191Z/benchmark.json`. The renderer reduces backing resolution after slow frames and restores it when frame time improves.
