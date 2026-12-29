@@ -343,3 +343,9 @@ Approval, evidence and plan reads now check file identity and byte limits. Copyi
 - Cached repeated Canvas paths by palette. The fallback measured 55.08 FPS on desktop and 58.22 FPS in mobile emulation. Blending the mobile scene against the background removed the dark particle outlines and visible canvas edge.
 - Added checks for changed replay timings, preview asset responses and full keyboard and touch journeys.
 - The first screen recording timed out during playback verification. A later attempt stopped at the capture surface check. Both attempts remain separate from the verified tab recording. [Mission 007](MISSION-007.md) gives the playback counts, digest and reproduction steps.
+
+### M008-001 — presentation and review
+
+- Reverified both sandbox histories independently. Their city labels and source captions now change with the evidence. The block recommendation comes from a replay rule. The model miss and six hosted checks remain separate.
+- Limited amber to affected services and arcs. Rewind reverses the trails and shows the request clock. The evidence panel now scrolls separately from its controls.
+- During desktop verification, PNG capture took long enough to skip a timed chapter. Switched screenshots to JPEG and added an assertion that capture finishes in the intended chapter. All ten steps and both manual pauses passed on the isolated rerun.

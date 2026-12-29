@@ -311,3 +311,7 @@ This entry supersedes earlier Mission 006 checkpoints. [Current evidence](MISSIO
 ### Mission 007 — recorded dependency replay
 
 [Mission 007](MISSION-007.md) connects the three recorded runs to the WebGL city and the HTML evidence panel. The local browser checks passed in eight configurations. The replay shows an empty Redis restart followed by a successful new write and read. It makes no live change. The original Mission 005 prediction remains MISSED.
+
+### Mission 008 — private presentation
+
+The [offline presenter](MISSION-008.md) shows the investigation, timeout, replay recommendation and separately verified alternative. A video-only review led to distinct sandbox labels and an explicit comparison of the forecast and outcome. See the [pitch](PITCH.md) and [current requirements](TRACK-02.md). Omega Memory and a public runnable repository remain missing. No submission or public release was made.

@@ -1,5 +1,7 @@
 # Rules and verified constraints
 
+**Current routing.** Use the [Mission 008 rules checklist](TRACK-02.md). The current guide separates Problem 02 (engineering) from Track 02 (memory). The notes below preserve the original check.
+
 Source: official [Future AGI Hacks page](https://spaces.geekroom.co.in/hackathons/future-agi-hacks), checked 2026-12-24.
 
 - Online global hackathon; six tracks include Problem 02, Engineering at enterprise scale.
