@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readRegular } from '../dist/storage.js';
 
-const web = ['style.css','main.js','city.js','sound.js','fallback.js','replay.json','evidence.js','timeline.js'];
+const web = ['style.css','main.js','city.js','sound.js','fallback.js','replay.json','evidence.js'];
 const routes = new Map([['/', 'index.html'], ...web.map(name => ['/' + name, name])]);
 const types = {html:'text/html',css:'text/css',js:'text/javascript',json:'application/json'};
 // pnpm may hard-link these two modules. Validate their bytes before exposing them.

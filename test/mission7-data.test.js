@@ -3,9 +3,17 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { graph, projectRun } from '../scripts/mission7-export.mjs';
+import { checkedReplay } from '../web/evidence.js';
 
 const sha = data => createHash('sha256').update(data).digest('hex');
 const replay = JSON.parse(await readFile(new URL('../web/replay.json', import.meta.url),'utf8'));
+
+test('browser accepts the reviewed recording and refuses altered timings', async () => {
+  assert.equal(await checkedReplay(replay),replay);
+  const changed = structuredClone(replay);
+  changed.runs[0].outageMs++;
+  await assert.rejects(checkedReplay(changed),/Replay integrity check failed/);
+});
 
 test('the clean-clone projection is the exact reviewed replay of three distinct runs', async () => {
   // No private captures are distributed. Pin the sanitized projection independently of line endings.

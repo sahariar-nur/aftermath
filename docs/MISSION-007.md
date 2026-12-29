@@ -23,3 +23,26 @@ Chrome at 1440×900 on the same Intel GPU averaged 58.83 fps during the interact
 Skip intro moves directly to the initial camera. Hold Execute for 850 ms using a pointer, touch, Space or Enter. Short presses cancel. During playback scroll to move through the sequence. Escape closes the evidence dialog. Replay resets the baseline. Reduced motion shows the result without moving the camera or scattering particles. A fresh 2D canvas takes over if WebGL is unavailable or its context is lost.
 
 Initial interactive checks passed for keyboard and emulated touch in Chrome with normal and reduced motion, both with hardware WebGL and WebGL disabled. A physical phone was not used.
+
+## 05 · Reproduce the checks
+
+Follow the [clean setup](../README.md#clean-setup) with Node 26.13.1 and pnpm 11.25.0 on Windows x64. Run `npm run experience` from the checkout and leave the loopback preview open. Use a second PowerShell terminal in the same checkout. The browser checks use the installed Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe` and create isolated profiles under `test-tmp`.
+
+```powershell
+$env:TEMP = $env:TMP = (New-Item -Force -ItemType Directory test-tmp).FullName
+$env:npm_config_cache = "$PWD\npm-cache"
+node scripts/mission7-check.mjs
+node scripts/mission7-check.mjs --fallback
+node scripts/mission7-record.mjs
+```
+
+Each check prints its local output path. The two checks cover keyboard and emulated touch, motion preferences, short-hold cancellation, evidence for all three runs, source hashes, reset, sound off by default and opt-in audio controls. A mismatch in renderer, replay data, phase order or the three-second readiness budget fails the check. Inspect the per-case JSON and PNGs in `artifacts/mission-007/qa`. Close the preview with Ctrl+C when finished.
+
+| Chrome viewport | WebGL FPS | Canvas FPS | WebGL ready | Canvas ready |
+|---|---:|---:|---:|---:|
+| Desktop 1440 × 900 | 59.47 | 55.08 | 738 ms | 439 ms |
+| Emulated mobile 390 × 844 | 59.81 | 58.22 | 693 ms | 442 ms |
+
+These local measurements count rendered frames from hold to evidence. Ready means the first observed rendered frame with Execute enabled. Reduced motion renders on demand and skips the animated phases. All eight cases were ready in under 800 ms with zero console errors. See `qa/2026-12-29T14-07-22.622Z` and `qa/2026-12-29T14-08-08.574Z` under the local artifact directory. Device performance varies.
+
+The recorder requests the isolated browser tab only, without audio. It requires a 1280 × 800 browser surface and WebCodecs. If Chrome reports a different capture surface, the recorder stops. Check the reported dimensions before retrying. It checks phase order, encodes the original compositor timestamps and plays the full WebM in Chrome. See `recordings/2026-12-29T14-06-43.141Z-4k6Jh7/capture.json` and `flow.webm` for the verified 14.088 s capture at 26.33 FPS, 371 frames and zero playback drops. SHA-256 is `660877bde0773d2001c494c43d8556cebbfe573617db213d79f40c02d2b6f32e`. Captures, profiles and private logs stay local.

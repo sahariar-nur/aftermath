@@ -307,3 +307,7 @@ PARTIAL. The current 58-test suite and local fixture identity check passed. The 
 ### Mission 006 — 2026-12-29 verification
 
 This entry supersedes earlier Mission 006 checkpoints. [Current evidence](MISSION-006.md) includes the approved fresh three-run sequence, 75/75 twice, offline evaluator checks and dependency audits with zero findings. The earlier detailed logs could not be recovered. The original Mission 005 forecast remains MISSED. Codespace Shutdown verified. Use the exact Git and approval receipts for publication status.
+
+### Mission 007 — recorded dependency replay
+
+[Mission 007](MISSION-007.md) connects the three recorded runs to the WebGL city and the HTML evidence panel. The local browser checks passed in eight configurations. The replay shows an empty Redis restart followed by a successful new write and read. It makes no live change. The original Mission 005 prediction remains MISSED.

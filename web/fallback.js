@@ -43,11 +43,41 @@ function architecture(site, random) {
       ribs.lineTo(0, -height);
       ribs.lineTo(w, -height - w * .45);
       const angle = random() * tau;
-      towers.push({x, y, face, windows, ribs, delay: radius * .035, angle,
+      towers.push({x, y, face, windows, ribs, height, delay: radius * .035, angle,
         dx: Math.cos(angle) * (30 + random() * 72), dy: -random() * 85});
     }
   }
   return {...site, towers: towers.sort((a, b) => a.y - b.y), floor};
+}
+
+// Rasterize repeated paths once per palette. Blitting avoids rebuilding thousands
+// of tiny rectangles per frame on the software renderer.
+function sprite(item, palette) {
+  item.cache ??= new Map();
+  if (item.cache.has(palette)) return item.cache.get(palette);
+  const tile = document.createElement('canvas');
+  const half = item.floor ? 220 : 20;
+  const top = item.floor ? 110 : Math.ceil(item.height + 22);
+  tile.width = half * 4;
+  tile.height = (top + (item.floor ? 110 : 3)) * 2;
+  const pen = tile.getContext('2d');
+  pen.scale(2,2);
+  pen.translate(half,top);
+  pen.fillStyle = palette[0];
+  if (item.floor) pen.fill(item.floor);
+  else {
+    pen.globalAlpha = .095;
+    pen.fill(item.face);
+    pen.strokeStyle = palette[0];
+    pen.globalAlpha = .44;
+    pen.stroke(item.ribs);
+    pen.fillStyle = palette[1];
+    pen.globalAlpha = .82;
+    pen.fill(item.windows);
+  }
+  const paint = ctx => ctx.drawImage(tile,-half,-top,tile.width/2,tile.height/2);
+  item.cache.set(palette,paint);
+  return paint;
 }
 
 export function city(canvas, nodes, edges) {
@@ -112,7 +142,7 @@ export function city(canvas, nodes, edges) {
       ctx.translate(site.x, site.y);
       ctx.fillStyle = color[0];
       ctx.globalAlpha = .4;
-      ctx.fill(site.floor);
+      sprite(site,color)(ctx);
       ctx.lineWidth = Math.max(.8, .66 / scale);
       for (const tower of site.towers) {
         const local = elapsed - tower.delay;
@@ -121,15 +151,8 @@ export function city(canvas, nodes, edges) {
         ctx.save();
         ctx.translate(tower.x + tower.dx * fracture, tower.y + tower.dy * fracture);
         ctx.rotate(fracture * Math.cos(tower.angle) * .85);
-        ctx.fillStyle = shade[0];
-        ctx.globalAlpha = .095;
-        ctx.fill(tower.face);
-        ctx.strokeStyle = shade[0];
-        ctx.globalAlpha = .44 - .24 * fracture;
-        ctx.stroke(tower.ribs);
-        ctx.fillStyle = shade[1];
-        ctx.globalAlpha = .68 + .19 * Math.sin(t * 1.8 + tower.angle);
-        ctx.fill(tower.windows);
+        ctx.globalAlpha = .83 + .16 * Math.sin(t * 1.8 + tower.angle);
+        sprite(tower,shade)(ctx);
         ctx.restore();
       }
       ctx.restore();

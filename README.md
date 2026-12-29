@@ -1,6 +1,10 @@
 # AFTERMATH
 
-AFTERMATH is an evidence-driven audit and sandbox workflow. Mission 005 is closed. Mission 006 covers core audit, security hardening, reliability, and reproducibility.
+AFTERMATH is an evidence-driven audit and sandbox workflow.
+
+## See it break before it breaks
+
+After [clean setup](#clean-setup), run `npm run experience` and open http://127.0.0.1:4177/. Hold **Execute** to replay a recorded Redis outage. Watch the request path rewind, then inspect the evidence for recovery after a fresh write. The local replay needs no credentials, Docker or cloud services. [Mission 007](docs/MISSION-007.md) covers controls, provenance and browser checks.
 
 ## Requirements
 

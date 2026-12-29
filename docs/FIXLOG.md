@@ -337,3 +337,9 @@ Approval, evidence and plan reads now check file identity and byte limits. Copyi
 - Retained output in one bounded buffer per stream. One million one-byte chunks now have regression coverage.
 - Bound publication to matching store and receipt state. The new tests reproduced three failures before remediation. Historical delegation cannot publish. The execution claim validates the complete manifest and stages only six verified inputs.
 - Repeated final suite twice with 75/75 passes. See MISSION-006.md for the supported environment and remaining measurement limits.
+
+### M007-001 — playback and verification
+
+- Cached repeated Canvas paths by palette. The fallback measured 55.08 FPS on desktop and 58.22 FPS in mobile emulation. Blending the mobile scene against the background removed the dark particle outlines and visible canvas edge.
+- Added checks for changed replay timings, preview asset responses and full keyboard and touch journeys.
+- The first screen recording timed out during playback verification. A later attempt stopped at the capture surface check. Both attempts remain separate from the verified tab recording. [Mission 007](MISSION-007.md) gives the playback counts, digest and reproduction steps.
