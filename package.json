@@ -9,6 +9,7 @@
   "scripts": {
     "build": "tsc",
     "arena": "npm run build && node arena/operator.mjs tournament",
+    "advise": "npm run build && node arena/operator.mjs compare",
     "test": "npm run build && node --test test/*.test.js",
     "start": "node dist/cli.js",
     "certificate:verify": "npm run build && node scripts/certificate-verify.mjs",

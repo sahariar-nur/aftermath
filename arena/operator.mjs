@@ -8,7 +8,11 @@ import { transport } from './transport.mjs';
 import { verifyTournament } from './verify.mjs';
 
 const mode=process.argv[2]??'feasibility';
-assert.ok(['feasibility','tournament'].includes(mode) && process.argv.length<=3);
+const compare=mode==='compare';
+assert.ok(['feasibility','tournament','compare'].includes(mode));
+if(compare)assert.ok(process.argv.length===4 && /^(?:1[7-9]|2\d|3[0-2])$/.test(process.argv[3]));
+else assert.ok(process.argv.length<=3);
+const mib=compare?Number(process.argv[3]):null;
 
 const git=(...args)=>execFileSync('git',args,{maxBuffer:1048576});
 const head=()=>git('rev-parse','HEAD').toString().trim();
@@ -18,6 +22,7 @@ const names=['api/Dockerfile','api/server.js','api/redis-client.js','api/package
   'api/LICENSE','isolated.yml','routes.yml','run.sh','package.json','package-lock.json','reward.mjs',
   'reward.test.mjs','compose.mjs','feasibility.mjs'];
 if(mode==='tournament')names.push('policies.mjs','policies.test.mjs','environment.mjs','environment.test.mjs','tournament.mjs','verify.mjs');
+if(compare)names.push('compare.mjs','compare.test.mjs');
 const files=names.map(name=>[name,git('show',commit+':arena/'+name)]);
 const commands=['set -euo pipefail','umask 077','cd /tmp','export ARENA_ID=af-'+id,
   'mkdir "$ARENA_ID"','cd "$ARENA_ID"','trap \'cd /tmp && rm -rf -- /tmp/af-'+id+'\' EXIT',
@@ -26,13 +31,15 @@ for(const [name,data] of files){
   commands.push('echo '+data.toString('base64')+' | base64 -d > '+name,
     'echo "'+sha256(data)+'  '+name+'" | sha256sum --check --status -');
 }
-commands.push('timeout 1050 env -i PATH="$PATH" HOME="$PWD" CODESPACE_NAME="$CODESPACE_NAME" ARENA_ID="$ARENA_ID" bash run.sh '+mode+' </dev/null','echo COMPLETE');
+commands.push('timeout 1050 env -i PATH="$PATH" HOME="$PWD" CODESPACE_NAME="$CODESPACE_NAME" ARENA_ID="$ARENA_ID" bash run.sh '+mode+(compare?' '+mib:'')+' </dev/null','echo COMPLETE');
 const script=commands.join('\n')+'\n';
 const manifest={repository:'sahariar-nur/aftermath',codespace:'literate-space-pancake-4qrxr74wxwq5hqrr9',
   staging:'/tmp/af-'+id,files:Object.fromEntries(files.map(([name,data])=>[name,sha256(data)])),
   scriptHash:sha256(script),operations:[
     'Start only the named Codespace. Verify identity. Dispatch the reviewed script once over SSH.',
     'Install pinned ALK with npm ci, test offline evaluator, build isolated API and run Compose with pinned Redis and Traefik.',
+    compare?
+      'Operator calls Groq openai/gpt-oss-20b once for a prediction from configuration facts. Future AGI receives run metadata and three synthetic outcome claims for tracing and groundedness. No credentials in sandbox. In this project only, seed one value, compare live CONFIG SET maxmemory to '+mib+' MiB vs Redis restart plus the same setting. Probe HTTP and Redis during both, restore 16 MiB and empty the store. No deployment.':
     mode==='tournament'?
       '18 trials with isolated policies. Seed fresh data. Pause Redis and/or stop API or proxy in this project only. Allow only unpause and start repairs. Grade HTTP and Redis reads, restore services and remove each trial key.':
       'Probe an absent random key, write a fresh synthetic value and compare proxy and Redis reads. Check positive and negative rewards.',
@@ -60,14 +67,24 @@ assert.ok(/^APPROVE [A-Z0-9]{10}$/.test(answer),'Approval declined');
 await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,apply:async()=>{
   clean();
   await save('claim',{id,planHash,commit,approvalId:approval.approvalId,started:new Date().toISOString()});
-  const states=[];
-  const result=await transport({id,script,onState:message=>{states.push(message);console.log(message)}});
-  const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |EPISODE |SCORES |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
-  await save('result',{id,commit,planHash,states,exitCode:result.exitCode,lines,finished:new Date().toISOString()});
-  console.log(lines.join('\n'));
-  assert.equal(result.exitCode,0);
-  assert.equal(lines.at(-1),'COMPLETE');
-  assert.ok(lines.includes('RESIDUAL 0'));
+  async function dispatch(){
+    const states=[];
+    const result=await transport({id,script,onState:message=>{states.push(message);console.log(message)}});
+    const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |EPISODE |SCORES |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
+    if(compare)lines.splice(-1,0,...result.stdout.split(/\r?\n/).filter(s=>s.startsWith('COMPARISON ')));
+    await save('result',{id,commit,planHash,states,exitCode:result.exitCode,lines,finished:new Date().toISOString()});
+    console.log(lines.join('\n'));
+    assert.equal(result.exitCode,0);
+    assert.equal(lines.at(-1),'COMPLETE');
+    assert.equal(result.stdout.trim().split(/\r?\n/).at(-1),'COMPLETE');
+    assert.ok(lines.includes('RESIDUAL 0'));
+    return lines;
+  }
+  if(compare){
+    const {advise}=await import('./advisor.mjs');
+    return advise({id,mib,files,save,dispatch,planHash});
+  }
+  const lines=await dispatch();
   if(mode==='tournament'){
     verifyTournament(lines.filter(s=>s.startsWith('EPISODE ')).map(s=>JSON.parse(s.slice(8))),
       JSON.parse(lines.find(s=>s.startsWith('SCORES ')).slice(7)));

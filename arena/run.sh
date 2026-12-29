@@ -56,5 +56,6 @@ stage=trial
 case "$1" in
   feasibility) timeout 180 node feasibility.mjs 2>>session.log ;;
   tournament) timeout 690 node tournament.mjs 2>>session.log ;;
+  compare) timeout 180 node compare.mjs "$2" 2>>session.log ;;
   *) exit 2 ;;
 esac
