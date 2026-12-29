@@ -1,46 +1,50 @@
 import * as T from './three.module.js';
 
 const vertexShader = `
-uniform float front, time, recovery, scale;
+uniform float front, time, recovery, scale, rewind;
 attribute vec4 meta;
-varying vec3 tone; varying float blur;
+varying vec4 light; varying float blur;
 void main(){
   float seed=meta.x, level=meta.y, delay=meta.z, type=meta.w;
   vec3 p=position;
   float local=front-delay;
-  float haze=step(2.5,type);
-  float hit=smoothstep(0.,.45,local);
-  float flare=exp(-abs(local)*13.);
-  vec3 drift=vec3(sin(seed*287.),sin(seed*917.)*.7+.6,cos(seed*479.));
-  float block=floor(position.y*1.8)+floor(position.x*1.7)*7.;
-  vec3 shear=vec3(sin(block*3.),.65,cos(block*8.));
-  p+=(drift*(.08+.26*hit*hit)+shear*.8)*hit*(.25+position.y*.54)*step(type,1.);
-  p.y+=flare*.23*(1.-haze);
-  p.y+=.015*sin(time*1.7+seed*6.);
+  // Only the three service towers and the two recorded links carry state.
+  float service=1.-step(.5,type);
+  float beam=1.-step(.5,abs(type-2.));
+  float chain=service+beam;
+  float hit=smoothstep(0.,.22,local)*chain;
+  float flare=exp(-abs(local)*19.)*chain;
+  float block=floor(position.y*2.3);
+  vec3 shear=vec3(sin(block*4.),.44*block,cos(block*7.));
+  p+=shear*service*hit*.105*smoothstep(0.,1.4,position.y);
+  p.y+=flare*.075+.012*sin(time*1.7+seed*6.);
   vec4 mv=modelViewMatrix*vec4(p,1.);
   gl_Position=projectionMatrix*mv;
-  float beam=step(1.5,type)*(1.-haze);
-  float pulse=pow(max(0.,sin(delay*17.-time*3.)),10.)*beam;
-  float bright=(.74+.26*sin(seed*80.+time*1.8))*level;
-  tone=mix(mix(vec3(.21,.52,1.),vec3(.89,.96,1.),min(1.,level*.73)),vec3(1.,.52,.13),min(1.,hit*1.5+flare));
-  tone=mix(tone,vec3(.33,1.,.78),recovery*(.52+.48*beam)*(1.-haze));
-  tone*=bright*(.91+pulse+flare*2.5);
-  tone*=mix(vec3(.79,.9,1.),vec3(1.),min(1.,hit+recovery));
-  tone+=beam*vec3(.12,.21,.32)*(1.-hit);
+  // Delay increases from Redis to the proxy. Flip both travel and the
+  // asymmetric tail at rewind so the brightest point always leads.
+  float phase=front<0. ? time*.74+delay*2.7 : local*2.7*(1.-2.*rewind);
+  float pulse=exp(-fract(phase)*6.)*beam;
+  float bright=(.76+.24*sin(seed*80.+time*1.8))*level;
+  vec3 ice=mix(vec3(.19,.44,.82),vec3(.78,.9,1.),min(1.,level*.71));
+  vec3 tone=mix(ice,vec3(1.,.53,.155),min(1.,hit*1.6+flare));
+  tone=mix(tone,vec3(.3,.94,.73),recovery*chain);
+  tone=mix(tone,vec3(.75,.89,1.),rewind*pulse);
+  tone*=min(1.,.54+.38*bright+.32*pulse+.23*flare);
   blur=smoothstep(3.,12.,abs(-mv.z-19.));
-  tone*=1.-.58*blur;
-  gl_PointSize=clamp((1.45+level+flare*3.+pulse+3.*blur)*scale*20./-mv.z,1.,8.);
+  float opacity=min(.94,bright*.84+.46*pulse+.18*flare)*(1.-.65*blur);
+  gl_PointSize=clamp((1.45+level+flare*.85+pulse*1.85+2.*blur)*scale*20./-mv.z,1.,6.);
   #ifdef HALO
-    gl_PointSize*=9.;
-    tone*=.038;
+    gl_PointSize*=6.;
+    opacity*=.065;
   #endif
+  light=vec4(tone,opacity);
 }`;
 const fragmentShader = `
-varying vec3 tone; varying float blur;
+varying vec4 light; varying float blur;
 void main(){
   vec2 c=gl_PointCoord-.5;
   float r=dot(c,c);
-  gl_FragColor=vec4(tone,exp(-r*(14.-6.*blur)));
+  gl_FragColor=vec4(light.rgb,light.a*exp(-r*(14.-6.*blur)));
 }`;
 
 export function city(canvas, nodes, edges) {
@@ -50,7 +54,7 @@ export function city(canvas, nodes, edges) {
   const sites={proxy:[-4,.8],api:[0,-1.4],redis:[4,1.3]};
   let state=71;
   const rnd=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
-  function dot(x,y,z,level,delay,type=0){
+  function dot(x,y,z,level,delay,type){
     positions.push(x,y,z);
     attributes.push(rnd(),level,delay,type);
   }
@@ -62,11 +66,12 @@ export function city(canvas, nodes, edges) {
       const cx=x+.46*a+.18*b, cz=z+.46*b-.18*a;
       const h=d===0?[2.7,4.6,3.15][i]:(.4+2.9*rnd()**2)*Math.exp(-.26*d);
       const w=d===0?.34:.09+rnd()*.09;
+      const type=d===0?0:1;
       for(let k=0;k<h*240;k++){
         const side=k%4,u=rnd()*2-1,v=rnd();
         const dx=side<2?u:side===2?-1:1,dz=side>=2?u:side===0?-1:1;
         const y=k%11===0?h:Math.round(h*v*17)/17;
-        dot(cx+w*(dx+.35*dz),y,cz+w*(dz-.35*dx),.35+rnd()*.95, .18+(2-i)*.37+.04*d+.02*y);
+        dot(cx+w*(dx+.35*dz),y,cz+w*(dz-.35*dx),.35+rnd()*.95,.18+(2-i)*.37+.02*y,type);
       }
       // Group windows into narrow, stepped towers with a bright cornice.
       if(d<2.3||h>1.1){
@@ -74,15 +79,15 @@ export function city(canvas, nodes, edges) {
           const dx=k%2?1:-1,dz=k<2?1:-1;
           for(let n=0;n<42*h;n++){
             const y=n/42;
-            dot(cx+w*(dx+.35*dz),y,cz+w*(dz-.35*dx),.85+rnd()*.5,.18+(2-i)*.37+.04*d+.02*y);
+            dot(cx+w*(dx+.35*dz),y,cz+w*(dz-.35*dx),.85+rnd()*.5,.18+(2-i)*.37+.02*y,type);
           }
           for(let n=-1;n<1;n+=.065){
             const u=k%2?n:dx*dz,v=k%2?dz:n;
-            dot(cx+w*(u+.35*v),h,cz+w*(v-.35*u),1.04,.18+(2-i)*.37+.04*d);
+            dot(cx+w*(u+.35*v),h,cz+w*(v-.35*u),1.04,.18+(2-i)*.37+.02*h,type);
           }
         }
       }
-      for(let k=0;k<65;k++)dot(cx+rnd()*.42,0,cz+rnd()*.42,.15+rnd()*.45,.18+(2-i)*.37+.04*d);
+      for(let k=0;k<65;k++)dot(cx+rnd()*.42,0,cz+rnd()*.42,.15+rnd()*.45,0,1);
     }
   }
   for(const [i,{from,to}] of edges.entries()){
@@ -108,8 +113,9 @@ export function city(canvas, nodes, edges) {
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   geo.setAttribute('meta',new T.Float32BufferAttribute(attributes,4));
-  const uniforms=Object.fromEntries(['front','time','recovery','scale'].map(k=>[k,{value:0}]));
-  const mat=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+  const uniforms=Object.fromEntries(['front','time','recovery','scale','rewind'].map(k=>[k,{value:0}]));
+  // Source-over compositing keeps dense overlaps within the chosen palette.
+  const mat=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false});
   scene.add(new T.Points(geo,mat));
   // A sparse second pass scatters light around the brightest samples.
   const halos=new T.BufferGeometry();
@@ -122,8 +128,10 @@ export function city(canvas, nodes, edges) {
   halos.setAttribute('position',new T.Float32BufferAttribute(glowPoints,3));
   halos.setAttribute('meta',new T.Float32BufferAttribute(glowMeta,4));
   const halo=new T.ShaderMaterial({uniforms,vertexShader:'#define HALO\n'+vertexShader,
-    fragmentShader,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
-  scene.add(new T.Points(halos,halo));
+    fragmentShader,transparent:true,depthWrite:false});
+  const diffusion=new T.Points(halos,halo);
+  diffusion.renderOrder=-1;
+  scene.add(diffusion);
   const ring=new T.Mesh(new T.RingGeometry(.986,1,160),new T.MeshBasicMaterial({color:0xff9a37,side:T.DoubleSide,transparent:true,depthWrite:false}));
   ring.rotation.x=-Math.PI/2; ring.position.set(4,.1,1.3); scene.add(ring);
   const tags=document.querySelector('#tags');
@@ -144,9 +152,10 @@ export function city(canvas, nodes, edges) {
   }
   resize();addEventListener('resize',resize);
   let last=0,dt=0,count=0;
-  return (t,front,recovery,intro=1)=>{
+  const fixed=new URLSearchParams(location.search).get('render')==='1';
+  return (t,front,recovery,intro=1,reverse=false)=>{
     const now=performance.now();
-    if(last && now-last<150){dt+=now-last;count++}
+    if(!fixed && last && now-last<150){dt+=now-last;count++}
     last=now;
     if(count>=48){
       const avg=dt/count;
@@ -158,8 +167,11 @@ export function city(canvas, nodes, edges) {
     uniforms.time.value=t;
     uniforms.front.value=front;
     uniforms.recovery.value=recovery;
+    uniforms.rewind.value=reverse?1:0;
     ring.visible=front>0;
-    ring.scale.setScalar(Math.max(.01,front*7));ring.material.opacity=.6*Math.max(0,1-front/1.65);
+    ring.scale.setScalar(Math.max(.01,front*7));
+    ring.material.color.setHex(reverse?0xa1caff:0xff9a37);
+    ring.material.opacity=.35*Math.max(0,1-front/1.65);
     const zoom=Math.max(0,front)/1.65;
     const distance=Math.max(1.04, (compact?1.29:1.86)/camera.aspect)*(1-zoom*.095+.24*(1-intro));
     const angle=.12*Math.sin(t*.12)+zoom*.15-(1-intro)*.26;
@@ -168,8 +180,8 @@ export function city(canvas, nodes, edges) {
     renderer.render(scene,camera);
     for(const {el,point} of markers){
       const p=point.clone().project(camera);
-      el.style.left=(p.x+1)*50+'%';el.style.top=(1-p.y)*50+'%';
-      el.style.opacity=String(intro*(1-zoom));
+      el.style.left=Math.min(w-54,Math.max(54,(p.x+1)*w*.5))+'px';
+      el.style.top=Math.max(compact?46:Math.max(72,h*.18),(1-p.y)*h*.5)+'px';
     }
   };
 }

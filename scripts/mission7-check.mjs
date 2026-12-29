@@ -146,9 +146,9 @@ async function exercise(result){
         '200  ·  '+run.baselineMs+' ms','Timeout  ·  '+run.outageMs+' ms',
         '200','404  ·  Empty','200  ·  '+run.recoveryMs+' ms'
       ].map(text=>text.trim()));
-      assert.ok((await proof.locator('pre').textContent()).includes(run.hash));
+      assert.ok((await proof.locator('details').first().locator('pre').textContent()).includes(run.hash));
     }
-    await proof.locator('summary').click();
+    await proof.locator('details').first().locator('summary').click();
     await checkWidth('source');
     await page.keyboard.press('Escape');
     await proof.waitFor({state:'hidden'});

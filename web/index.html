@@ -1,20 +1,22 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AFTERMATH — See it break before it breaks</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head>
+<title>AFTERMATH — See it break before it breaks</title><link rel="icon" href="data:,"><link rel="preload" href="/space-grotesk.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css"></head>
 <body>
 <div id="world" aria-hidden="true"><canvas id="sky"></canvas><div id="tags"></div></div>
 <header>
 <div class="wordmark"><svg width="36" height="32" viewBox="0 0 36 32" fill="currentColor" aria-hidden="true"><path d="M0 29 16 2h5L5 29zm9 0L22.9 5.7l2.5 4.4L14 29zm9 0 9.4-15.6L36 29h-5.2l-3.6-6.5-4 6.5z"/></svg>AFTERMATH</div>
-<div class="tools"><button id="skip" hidden>Skip intro</button><button id="audio" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Sound off</span></button>
+<div class="tools"><button id="skip" hidden>Skip intro</button><button id="present" disabled>Presenter</button><button id="audio" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Sound off</span></button>
 <button id="open" disabled>Evidence <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></button></div>
 </header>
 <main>
-<div class="kicker"><span></span> Dependency replay <b>/</b> 01</div>
+<div class="kicker"><span></span><strong id="eyebrow">Dependency replay</strong></div>
 <h1>See it break<br>before it breaks<span>.</span></h1>
+<div id="detail"></div>
 <p id="phase" role="status">Loading recorded evidence…</p>
+<div id="guide" hidden><button id="next" aria-keyshortcuts="Space ArrowRight">Start presentation</button><button id="back" aria-keyshortcuts="ArrowLeft" aria-label="Previous chapter">←</button><button id="reset" aria-keyshortcuts="R">Reset · R</button><small>Space or → to advance</small></div>
 <div class="actions"><button id="execute" aria-label="Hold to execute replay" aria-describedby="phase" disabled><span class="symbol"><svg width="15" height="16" viewBox="0 0 15 16" fill="currentColor" aria-hidden="true"><path d="M2 1 14 8 2 15Z"/></svg></span><span id="action">Execute</span><span class="hint">Hold</span></button><button id="replay" hidden>↺ &nbsp; Replay</button></div>
 </main>
 <footer><progress id="track" max="6750" value="0" aria-label="Replay progress" hidden></progress><div class="chapters"><span>Baseline</span><span>Impact</span><span>Rewind</span><span>Recovery</span></div>
-<div class="source"><span id="mode"></span>Recorded run <b>/</b> 01</div></footer>
+<div class="source"><span id="mode"></span><span id="case"></span></div></footer>
 <dialog id="proof" aria-label="Recorded evidence"><nav><select aria-label="Recorded run"></select><button aria-label="Close evidence">Close ×</button></nav><article></article></dialog>
 <script type="module" src="/main.js"></script></body></html>

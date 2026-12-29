@@ -43,8 +43,7 @@ function architecture(site, random) {
       ribs.lineTo(0, -height);
       ribs.lineTo(w, -height - w * .45);
       const angle = random() * tau;
-      towers.push({x, y, face, windows, ribs, height, delay: radius * .035, angle,
-        dx: Math.cos(angle) * (30 + random() * 72), dy: -random() * 85});
+      towers.push({x, y, face, windows, ribs, height, service: radius === 0, angle});
     }
   }
   return {...site, towers: towers.sort((a, b) => a.y - b.y), floor};
@@ -100,7 +99,7 @@ export function city(canvas, nodes, edges) {
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
   let last;
-  return (t, front, recovery) => {
+  return (t, front, recovery, intro=1, reverse=false) => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
     if (!w || !h) return;
@@ -109,9 +108,9 @@ export function city(canvas, nodes, edges) {
       front = front > 0 ? 1.65 : -.4;
       recovery = recovery > 0 ? 1 : 0;
     }
-    if (last && last.t === t && last.front === front && last.recovery === recovery &&
+    if (last && last.t === t && last.front === front && last.recovery === recovery && last.reverse === reverse &&
         last.w === w && last.h === h && last.ratio === ratio) return;
-    last = {t, front, recovery, w, h, ratio};
+    last = {t, front, recovery, reverse, w, h, ratio};
     if (canvas.width !== Math.round(w * ratio)) canvas.width = Math.round(w * ratio);
     if (canvas.height !== Math.round(h * ratio)) canvas.height = Math.round(h * ratio);
     const scale = Math.min(w / 940, h / 460);
@@ -120,13 +119,13 @@ export function city(canvas, nodes, edges) {
     ctx.translate(w / 2, h * .61);
     ctx.scale(scale, scale);
     ctx.translate(-500, 0);
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = 'source-over';
     const restored = recovery > .15;
     const origin = districts.get('redis');
     if (front > 0 && front < 1.65) {
       for (let k = 0; k < 3; k++) {
-        ctx.strokeStyle = amber[0];
-        ctx.globalAlpha = (.56 - .15 * k) * (1 - front / 1.65);
+        ctx.strokeStyle = reverse ? ice[0] : amber[0];
+        ctx.globalAlpha = (.38 - .1 * k) * (1 - front / 1.65);
         ctx.lineWidth = 1.4;
         const radius = front * (490 - k * 22);
         ctx.beginPath();
@@ -137,22 +136,30 @@ export function city(canvas, nodes, edges) {
     for (const site of districts.values()) {
       const elapsed = front - site.delay;
       const color = restored ? mint : elapsed > 0 ? amber : ice;
-      haze(site.x, site.y - 50, 200, color[0], .09 + .15 * Math.exp(-Math.abs(elapsed) * 12));
+      haze(site.x, site.y - 80, 110, color[0], .09 + .15 * Math.exp(-Math.abs(elapsed) * 12));
       ctx.save();
       ctx.translate(site.x, site.y);
-      ctx.fillStyle = color[0];
       ctx.globalAlpha = .4;
-      sprite(site,color)(ctx);
-      ctx.lineWidth = Math.max(.8, .66 / scale);
+      sprite(site,ice)(ctx);
       for (const tower of site.towers) {
-        const local = elapsed - tower.delay;
-        const fracture = smooth(local / .45);
-        const shade = local > 0 ? amber : color;
+        const fracture = tower.service ? smooth(elapsed / .25) : 0;
         ctx.save();
-        ctx.translate(tower.x + tower.dx * fracture, tower.y + tower.dy * fracture);
-        ctx.rotate(fracture * Math.cos(tower.angle) * .85);
-        ctx.globalAlpha = .83 + .16 * Math.sin(t * 1.8 + tower.angle);
-        sprite(tower,shade)(ctx);
+        ctx.translate(tower.x, tower.y);
+        ctx.globalAlpha = tower.service ? 1 : .78 + .15 * Math.sin(t * 1.8 + tower.angle);
+        const paint = sprite(tower, tower.service ? color : ice);
+        if (fracture) {
+          // Split only the service tower into narrow, reversible sections.
+          for (let i=0; i<6; i++) {
+            const step=(tower.height+25)/6;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(-36,3-(i+1)*step,72,step);
+            ctx.clip();
+            ctx.translate(Math.sin(i*4)*fracture*9,0);
+            paint(ctx);
+            ctx.restore();
+          }
+        } else paint(ctx);
         ctx.restore();
       }
       ctx.restore();
@@ -165,10 +172,11 @@ export function city(canvas, nodes, edges) {
         const arrival = a.delay + u * (b.delay - a.delay);
         const color = restored ? mint : front > arrival ? amber : ice;
         const crest = Math.exp(-Math.abs(front - arrival) * 35);
-        const pulse = Math.max(0, Math.cos(t * 2.5 - u * tau)) ** 12;
-        ctx.globalAlpha = .55 + .42 * pulse;
-        ctx.fillStyle = color[1];
-        const size = 1.6 + 1.6 * pulse + 1.8 * crest;
+        const phase = front<0 ? t*.74+arrival*2.7 : (front-arrival)*2.7*(reverse ? -1 : 1);
+        const pulse = Math.exp(-6*(phase-Math.floor(phase)));
+        ctx.globalAlpha = .42 + .55 * pulse;
+        ctx.fillStyle = reverse && pulse>.45 ? ice[1] : color[1];
+        const size = 1.6 + 3.4 * pulse + 1.1 * crest;
         for (let lane = 0; lane < 5; lane++) {
           ctx.fillRect(x, y - Math.sin(u * Math.PI) * (92 + lane * 7), size, size);
         }

@@ -21,7 +21,8 @@
     "mission6:push-plan": "npm run build && node scripts/mission6-push-plan.mjs",
     "mission6:push-approve": "npm run build && node scripts/mission6-push-approve.mjs",
     "mission6:push-execute": "npm run build && node scripts/mission6-push-execute.mjs",
-    "experience": "node scripts/mission7-serve.mjs"
+    "experience": "node scripts/mission7-serve.mjs",
+    "present": "npm run build && node scripts/mission7-serve.mjs --present"
   },
   "dependencies": {
     "@traceai/fi-core": "1.4.2",
