@@ -5,6 +5,10 @@ import assert from 'node:assert/strict';
 import { HumanApprovalService,AuthorizedMutationGate,sha256,canonicalize } from '../dist/mission4.js';
 import { store } from '../dist/storage.js';
 import { transport } from './transport.mjs';
+import { verifyTournament } from './verify.mjs';
+
+const mode=process.argv[2]??'feasibility';
+assert.ok(['feasibility','tournament'].includes(mode) && process.argv.length<=3);
 
 const git=(...args)=>execFileSync('git',args,{maxBuffer:1048576});
 const head=()=>git('rev-parse','HEAD').toString().trim();
@@ -13,6 +17,7 @@ const id=randomUUID(), root='artifacts/track05/'+id+'/';
 const names=['api/Dockerfile','api/server.js','api/redis-client.js','api/package.json','api/package-lock.json',
   'api/LICENSE','isolated.yml','routes.yml','run.sh','package.json','package-lock.json','reward.mjs',
   'reward.test.mjs','compose.mjs','feasibility.mjs'];
+if(mode==='tournament')names.push('policies.mjs','policies.test.mjs','environment.mjs','environment.test.mjs','tournament.mjs','verify.mjs');
 const files=names.map(name=>[name,git('show',commit+':arena/'+name)]);
 const commands=['set -euo pipefail','umask 077','cd /tmp','export ARENA_ID=af-'+id,
   'mkdir "$ARENA_ID"','cd "$ARENA_ID"','trap \'cd /tmp && rm -rf -- /tmp/af-'+id+'\' EXIT',
@@ -21,17 +26,19 @@ for(const [name,data] of files){
   commands.push('echo '+data.toString('base64')+' | base64 -d > '+name,
     'echo "'+sha256(data)+'  '+name+'" | sha256sum --check --status -');
 }
-commands.push('timeout 1050 env -i PATH="$PATH" HOME="$PWD" CODESPACE_NAME="$CODESPACE_NAME" ARENA_ID="$ARENA_ID" bash run.sh </dev/null','echo COMPLETE');
+commands.push('timeout 1050 env -i PATH="$PATH" HOME="$PWD" CODESPACE_NAME="$CODESPACE_NAME" ARENA_ID="$ARENA_ID" bash run.sh '+mode+' </dev/null','echo COMPLETE');
 const script=commands.join('\n')+'\n';
 const manifest={repository:'sahariar-nur/aftermath',codespace:'literate-space-pancake-4qrxr74wxwq5hqrr9',
   staging:'/tmp/af-'+id,files:Object.fromEntries(files.map(([name,data])=>[name,sha256(data)])),
   scriptHash:sha256(script),operations:[
     'Start only the named Codespace. Verify identity. Dispatch the reviewed script once over SSH.',
     'Install pinned ALK with npm ci, test offline evaluator, build isolated API and run Compose with pinned Redis and Traefik.',
-    'Probe an absent random key, write a fresh synthetic value and compare proxy and Redis reads. Check positive and negative rewards.',
+    mode==='tournament'?
+      '18 trials with isolated policies. Seed fresh data. Pause Redis and/or stop API or proxy in this project only. Allow only unpause and start repairs. Grade HTTP and Redis reads, restore services and remove each trial key.':
+      'Probe an absent random key, write a fresh synthetic value and compare proxy and Redis reads. Check positive and negative rewards.',
     'Remove this project, its image and staging files. Stop the named Codespace and verify Shutdown. No API credentials or host ports.'
   ]};
-const plan={id,commit,createdAt:new Date().toISOString(),purpose:'Track 05 phase 1 feasibility',manifest};
+const plan={id,commit,createdAt:new Date().toISOString(),purpose:'Track 05 '+mode,manifest};
 const planHash='sha256:'+sha256(canonicalize(plan));
 const request={plan,repositoryCommit:commit,mutationManifest:manifest};
 const db=root+'approval.json';
@@ -55,12 +62,18 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
   await save('claim',{id,planHash,commit,approvalId:approval.approvalId,started:new Date().toISOString()});
   const states=[];
   const result=await transport({id,script,onState:message=>{states.push(message);console.log(message)}});
-  const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
+  const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |EPISODE |SCORES |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
   await save('result',{id,commit,planHash,states,exitCode:result.exitCode,lines,finished:new Date().toISOString()});
   console.log(lines.join('\n'));
   assert.equal(result.exitCode,0);
   assert.equal(lines.at(-1),'COMPLETE');
   assert.ok(lines.includes('RESIDUAL 0'));
+  if(mode==='tournament'){
+    verifyTournament(lines.filter(s=>s.startsWith('EPISODE ')).map(s=>JSON.parse(s.slice(8))),
+      JSON.parse(lines.find(s=>s.startsWith('SCORES ')).slice(7)));
+    console.log('TOURNAMENT VERIFIED');
+    return;
+  }
   const row=JSON.parse(lines.find(s=>s.startsWith('RESULT ')).slice(7));
   assert.equal(row.actualHash,row.expectedHash);
   assert.deepEqual([row.initial,row.after,row.noop,row.write,row.wrong],[404,200,0,1,0]);

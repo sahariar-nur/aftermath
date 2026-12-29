@@ -28,6 +28,7 @@ cleanup(){
     echo "FAILED $stage exit=$rc"
     grep -Eo '(ERR_[A-Z_]+|EAI_AGAIN|ENOTFOUND|ECONNRESET|ETIMEDOUT|E[0-9]{3}|[a-zA-Z.-]+\.mjs:[0-9]+:[0-9]+|manifest unknown|no space left on device|too many requests|command not found)' session.log | tail -8
   fi
+  compose unpause redis >>session.log 2>&1 || true
   compose down --volumes --timeout 5 >>session.log 2>&1 || rc=1
   if docker image inspect "$ARENA_IMAGE" >/dev/null 2>&1; then
     timeout 45 docker image rm "$ARENA_IMAGE" >>session.log 2>&1 || rc=1
@@ -44,7 +45,7 @@ npm --version
 stage=install
 timeout 300 npm ci --ignore-scripts --no-audit --no-fund >session.log 2>&1
 stage=kit
-node --test reward.test.mjs >>session.log 2>&1
+node --test *.test.mjs >>session.log 2>&1
 stage=build
 chmod 644 routes.yml api/*.js api/*.json
 timeout 300 docker build -t "$ARENA_IMAGE" api >>session.log 2>&1
@@ -52,4 +53,8 @@ stage=launch
 compose up -d --wait --wait-timeout 70 >>session.log 2>&1
 compose images -q
 stage=trial
-timeout 180 node feasibility.mjs 2>>session.log
+case "$1" in
+  feasibility) timeout 180 node feasibility.mjs 2>>session.log ;;
+  tournament) timeout 690 node tournament.mjs 2>>session.log ;;
+  *) exit 2 ;;
+esac
