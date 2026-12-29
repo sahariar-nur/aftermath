@@ -3,7 +3,9 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "bin": { "aftermath": "dist/cli.js" },
+  "bin": {
+    "aftermath": "dist/cli.js"
+  },
   "scripts": {
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.js",
@@ -18,24 +20,29 @@
     "mission6:approve": "npm run build && node scripts/mission6-approve.mjs",
     "mission6:push-plan": "npm run build && node scripts/mission6-push-plan.mjs",
     "mission6:push-approve": "npm run build && node scripts/mission6-push-approve.mjs",
-    "mission6:push-execute": "npm run build && node scripts/mission6-push-execute.mjs"
+    "mission6:push-execute": "npm run build && node scripts/mission6-push-execute.mjs",
+    "experience": "node scripts/mission7-serve.mjs"
   },
   "dependencies": {
     "@traceai/fi-core": "1.4.2",
     "@traceai/openai": "^0.1.18",
     "openai": "^7.82.1",
+    "three": "0.180.0",
     "yaml": "^2.8.1"
   },
   "overrides": {
-    "@future-agi/ai-evaluation@0.2.0": { "zod": "4.6.7" },
+    "@future-agi/ai-evaluation@0.2.0": {
+      "zod": "4.6.7"
+    },
     "@opentelemetry/core": "2.12.2"
   },
   "devDependencies": {
-    "zod": "4.6.7",
     "@future-agi/ai-evaluation": "0.2.0",
     "@future-agi/sdk": "^0.4.0",
     "@types/node": "^22.15.0",
+    "playwright-core": "1.56.1",
     "tsx": "^4.19.4",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "zod": "4.6.7"
   }
 }
