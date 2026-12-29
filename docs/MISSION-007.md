@@ -17,3 +17,9 @@ Run `node scripts/mission7-export.mjs` with the retained private captures for fu
 A single seeded WebGL point cloud traces windows, streets, dust and dependency arcs. A sparse halo pass and depth-dependent point diffusion soften distant highlights. The disturbance travels from Redis to its dependents. During rewind the shader reuses the original positions. Brightness and camera movement distinguish the outage from recovery. The audio toggle creates local filtered noise only on request.
 
 Chrome at 1440×900 on the same Intel GPU averaged 58.83 fps during the interaction, with first frame at 1005 ms and no console errors. See `artifacts/mission-007/prototype/2026-12-29T09-24-25.191Z/benchmark.json`. The renderer reduces backing resolution after slow frames and restores it when frame time improves.
+
+## 04 · Interaction
+
+Skip intro moves directly to the initial camera. Hold Execute for 850 ms using a pointer, touch, Space or Enter. Short presses cancel. During playback scroll to move through the sequence. Escape closes the evidence dialog. Replay resets the baseline. Reduced motion shows the result without moving the camera or scattering particles. A fresh 2D canvas takes over if WebGL is unavailable or its context is lost.
+
+Initial interactive checks passed for keyboard and emulated touch in Chrome with normal and reduced motion, both with hardware WebGL and WebGL disabled. A physical phone was not used.

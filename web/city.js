@@ -135,12 +135,12 @@ export function city(canvas, nodes, edges) {
   });
   let ratio=1,quality=1,w,h,compact;
   function resize(){
-    w=canvas.clientWidth;h=canvas.clientHeight;compact=w/h<1.16;
+    w=canvas.clientWidth;h=canvas.clientHeight;compact=matchMedia("(max-aspect-ratio: 11/10)").matches;
     camera.aspect=w/h;
     camera.setViewOffset(w,h,compact?0:-.175*w,compact?0:-.025*h,w,h);
     ratio=Math.min(devicePixelRatio,1.45)*quality;
     renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);
-    uniforms.scale.value=ratio*Math.min(1.3,Math.max(.8,h/900));
+    uniforms.scale.value=ratio*Math.min(1.3,Math.max(.58,h/900));
   }
   resize();addEventListener('resize',resize);
   let last=0,dt=0,count=0;
@@ -161,7 +161,7 @@ export function city(canvas, nodes, edges) {
     ring.visible=front>0;
     ring.scale.setScalar(Math.max(.01,front*7));ring.material.opacity=.6*Math.max(0,1-front/1.65);
     const zoom=Math.max(0,front)/1.65;
-    const distance=Math.max(1.04, (compact?1.32:1.86)/camera.aspect)*(1-zoom*.095+.24*(1-intro));
+    const distance=Math.max(1.04, (compact?1.29:1.86)/camera.aspect)*(1-zoom*.095+.24*(1-intro));
     const angle=.12*Math.sin(t*.12)+zoom*.15-(1-intro)*.26;
     camera.position.set(Math.sin(angle)*18*distance,(7.5+zoom*3)*distance,Math.cos(angle)*18*distance);
     camera.lookAt(0,1.1,0);

@@ -1,0 +1,155 @@
+// Canvas 2D projection of the same three services. All geometry is generated once.
+const tau = Math.PI * 2;
+const clamp = v => Math.max(0, Math.min(1, v));
+const smooth = v => clamp(v) ** 2 * (3 - 2 * clamp(v));
+const ice = ['#73b6ff', '#e3f5ff'];
+const amber = ['#ff852c', '#ffce82'];
+const mint = ['#49ecba', '#c5ffe8'];
+
+function architecture(site, random) {
+  const towers = [];
+  const floor = new Path2D();
+  for (let i = -4; i <= 4; i++) {
+    for (let j = -4; j <= 4; j++) {
+      const radius = Math.hypot(i, j);
+      if (radius > 4.4) continue;
+      const x = (i - j) * 20;
+      const y = (i + j) * 9;
+      for (let k = 0; k < 38; k++) {
+        floor.rect(x + random() * 38 - 19, y + random() * 16 - 8, 1.2, 1.2);
+      }
+      if (radius > 2 && random() < .25) continue;
+      const height = radius ? (30 + random() ** 2 * 175) * Math.exp(-radius * .29) : site.height;
+      const w = radius ? 7 + random() * 7 : 18;
+      const windows = new Path2D(), ribs = new Path2D(), face = new Path2D();
+      face.moveTo(-w, -w * .45);
+      face.lineTo(-w, -height - w * .45);
+      face.lineTo(0, -height);
+      face.lineTo(0, 0);
+      face.closePath();
+      for (let column = -w; column <= w; column += 3) {
+        const edge = .45 * Math.abs(column);
+        for (let h = 0; h < height; h += 4) {
+          if (random() < (column > 0 ? .35 : .7)) windows.rect(column, -h - edge, 1.3, 1.6);
+        }
+      }
+      for (const column of [-w, 0, w]) {
+        const edge = .45 * Math.abs(column);
+        ribs.moveTo(column, -edge);
+        ribs.lineTo(column, -height - edge);
+      }
+      ribs.lineTo(0, -height - w * .9);
+      ribs.lineTo(-w, -height - w * .45);
+      ribs.lineTo(0, -height);
+      ribs.lineTo(w, -height - w * .45);
+      const angle = random() * tau;
+      towers.push({x, y, face, windows, ribs, delay: radius * .035, angle,
+        dx: Math.cos(angle) * (30 + random() * 72), dy: -random() * 85});
+    }
+  }
+  return {...site, towers: towers.sort((a, b) => a.y - b.y), floor};
+}
+
+export function city(canvas, nodes, edges) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw Error('A fresh canvas is required for the 2D projection');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let state = 71;
+  const random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const districts = new Map(nodes.map(({id}, i) => [id, architecture({
+    x: 250 * (i + 1), y: [0, 55, -16][i], height: [164, 247, 190][i],
+    delay: .18 + (2 - i) * .37
+  }, random)]));
+  const arcs = edges.map(({from, to}) => [districts.get(from), districts.get(to)]);
+  function haze(x, y, r, color, intensity) {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, color);
+    glow.addColorStop(1, color + '00');
+    ctx.fillStyle = glow;
+    ctx.globalAlpha = intensity;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  let last;
+  return (t, front, recovery) => {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (!w || !h) return;
+    if (motion.matches) {
+      t = 0;
+      front = front > 0 ? 1.65 : -.4;
+      recovery = recovery > 0 ? 1 : 0;
+    }
+    if (last && last.t === t && last.front === front && last.recovery === recovery &&
+        last.w === w && last.h === h && last.ratio === ratio) return;
+    last = {t, front, recovery, w, h, ratio};
+    if (canvas.width !== Math.round(w * ratio)) canvas.width = Math.round(w * ratio);
+    if (canvas.height !== Math.round(h * ratio)) canvas.height = Math.round(h * ratio);
+    const scale = Math.min(w / 940, h / 460);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.translate(w / 2, h * .61);
+    ctx.scale(scale, scale);
+    ctx.translate(-500, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    const restored = recovery > .15;
+    const origin = districts.get('redis');
+    if (front > 0 && front < 1.65) {
+      for (let k = 0; k < 3; k++) {
+        ctx.strokeStyle = amber[0];
+        ctx.globalAlpha = (.56 - .15 * k) * (1 - front / 1.65);
+        ctx.lineWidth = 1.4;
+        const radius = front * (490 - k * 22);
+        ctx.beginPath();
+        ctx.ellipse(origin.x, origin.y, radius, radius * .38, 0, 0, tau);
+        ctx.stroke();
+      }
+    }
+    for (const site of districts.values()) {
+      const elapsed = front - site.delay;
+      const color = restored ? mint : elapsed > 0 ? amber : ice;
+      haze(site.x, site.y - 50, 200, color[0], .09 + .15 * Math.exp(-Math.abs(elapsed) * 12));
+      ctx.save();
+      ctx.translate(site.x, site.y);
+      ctx.fillStyle = color[0];
+      ctx.globalAlpha = .4;
+      ctx.fill(site.floor);
+      ctx.lineWidth = Math.max(.8, .66 / scale);
+      for (const tower of site.towers) {
+        const local = elapsed - tower.delay;
+        const fracture = smooth(local / .45);
+        const shade = local > 0 ? amber : color;
+        ctx.save();
+        ctx.translate(tower.x + tower.dx * fracture, tower.y + tower.dy * fracture);
+        ctx.rotate(fracture * Math.cos(tower.angle) * .85);
+        ctx.fillStyle = shade[0];
+        ctx.globalAlpha = .095;
+        ctx.fill(tower.face);
+        ctx.strokeStyle = shade[0];
+        ctx.globalAlpha = .44 - .24 * fracture;
+        ctx.stroke(tower.ribs);
+        ctx.fillStyle = shade[1];
+        ctx.globalAlpha = .68 + .19 * Math.sin(t * 1.8 + tower.angle);
+        ctx.fill(tower.windows);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    for (const [a, b] of arcs) {
+      for (let i = 0; i <= 130; i++) {
+        const u = i / 130;
+        const x = a.x + u * (b.x - a.x);
+        const y = a.y + u * (b.y - a.y) - 40;
+        const arrival = a.delay + u * (b.delay - a.delay);
+        const color = restored ? mint : front > arrival ? amber : ice;
+        const crest = Math.exp(-Math.abs(front - arrival) * 35);
+        const pulse = Math.max(0, Math.cos(t * 2.5 - u * tau)) ** 12;
+        ctx.globalAlpha = .55 + .42 * pulse;
+        ctx.fillStyle = color[1];
+        const size = 1.6 + 1.6 * pulse + 1.8 * crest;
+        for (let lane = 0; lane < 5; lane++) {
+          ctx.fillRect(x, y - Math.sin(u * Math.PI) * (92 + lane * 7), size, size);
+        }
+      }
+    }
+  };
+}
