@@ -29,17 +29,11 @@ const files=names.map(name=>[name,git('show',commit+':arena/'+name)]);
 const commands=['set -euo pipefail','umask 077','cd /tmp','export ARENA_ID=af-'+id,
   'mkdir "$ARENA_ID"','cd "$ARENA_ID"','trap \'cd /tmp && rm -rf -- /tmp/af-'+id+'\' EXIT',
   'mkdir api'];
-if(prior)commands.push(
-  'export prior=af-'+prior,
-  'test "$(docker context show)" = default && test -z "${DOCKER_HOST:-}" || exit 1',
-  'for kind in container volume network; do flags=-q; if [[ $kind == container ]]; then flags=-aq; fi; found=$(docker "$kind" ls "$flags" --filter "label=com.docker.compose.project=$prior"); test -z "$found" || { echo FAILED prior-$kind; exit 1; }; done',
-  'found=$(docker image ls -q "aftermath-arena:$prior"); test -z "$found" && test ! -e "/tmp/$prior" && test ! -L "/tmp/$prior" || { echo FAILED prior-staging-or-image; exit 1; }',
-  'echo PRIOR_EMPTY');
 for(const [name,data] of files){
   commands.push('echo '+data.toString('base64')+' | base64 -d > '+name,
     'echo "'+sha256(data)+'  '+name+'" | sha256sum --check --status -');
 }
-commands.push('timeout 1050 env -i PATH="$PATH" HOME="$PWD" CODESPACE_NAME="$CODESPACE_NAME" ARENA_ID="$ARENA_ID" bash run.sh '+mode+(compare?' '+mib:'')+' </dev/null','echo COMPLETE');
+commands.push('timeout 1050 env -i PATH="$PATH" HOME="$PWD" CODESPACE_NAME="$CODESPACE_NAME" ARENA_ID="$ARENA_ID" bash run.sh '+mode+(compare?' '+mib:'')+(prior?' af-'+prior:'')+' </dev/null','echo COMPLETE');
 const script=commands.join('\n')+'\n';
 const manifest={repository:'sahariar-nur/aftermath',codespace:'literate-space-pancake-4qrxr74wxwq5hqrr9',
   staging:'/tmp/af-'+id,files:Object.fromEntries(files.map(([name,data])=>[name,sha256(data)])),

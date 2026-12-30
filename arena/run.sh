@@ -3,7 +3,7 @@ set -euo pipefail
 umask 077
 [[ ${CODESPACE_NAME:-} == literate-space-pancake-4qrxr74wxwq5hqrr9 ]]
 [[ $ARENA_ID =~ ^af-[a-f0-9-]{36}$ && $PWD == /tmp/"$ARENA_ID" ]]
-[[ $(docker context show) == default && -z ${DOCKER_HOST:-} ]]
+[[ $(docker context show) == default && -z ${DOCKER_HOST:-} ]] || { echo FAILED context; exit 1; }
 export COMPOSE_DISABLE_ENV_FILE=1 ARENA_IMAGE=aftermath-arena:"$ARENA_ID"
 unset COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES
 export npm_config_cache="$PWD/.npm" npm_config_registry=https://registry.npmjs.org/
@@ -17,7 +17,16 @@ empty(){
     [[ -z "$items" ]] || return 1
   done
 }
-empty
+if [[ -n ${3:-} ]]; then
+  prior=$3
+  [[ $prior =~ ^af-[a-f0-9-]{36}$ && $prior != "$ARENA_ID" ]] || { echo FAILED previous-id; exit 1; }
+  ARENA_ID="$prior" empty || { echo FAILED prior-resources; exit 1; }
+  found=$(timeout 20 docker image ls -q "aftermath-arena:$prior") || { echo FAILED prior-inspect; exit 1; }
+  [[ -z "$found" ]] || { echo FAILED prior-image; exit 1; }
+  [[ ! -e /tmp/$prior && ! -L /tmp/$prior ]] || { echo FAILED prior-staging; exit 1; }
+  echo PRIOR_EMPTY
+fi
+empty || { echo FAILED project-not-empty; exit 1; }
 if docker image inspect "$ARENA_IMAGE" >/dev/null 2>&1; then exit 1; fi
 stage=versions
 cleanup(){
