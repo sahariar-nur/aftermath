@@ -63,6 +63,7 @@ await save('plan',{...plan,planHash});
 const service=new HumanApprovalService(db,async s=>s.role==='human' && s.authenticated);
 const approval=await service.issueShortCode(request,{authenticated:true,identity:'interactive-human',role:'human'},1800000);
 console.log(JSON.stringify({id,commit,planHash,file:root+'plan.json'}));
+process.send?.({id,commit});
 const rl=createInterface({input:process.stdin,output:process.stdout});
 let answer;
 try {answer=(await rl.question('Enter APPROVE '+approval.token+' for this run: ')).trim()}finally{rl.close()}
@@ -72,10 +73,12 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
   await save('claim',{id,planHash,commit,approvalId:approval.approvalId,started:new Date().toISOString()});
   async function dispatch(){
     const states=[];
-    const result=await transport({id,script,onState:message=>{states.push(message);console.log(message)}});
-    const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |EPISODE |SCORES |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
-    if(prior && result.stdout.split(/\r?\n/).includes('PRIOR_EMPTY'))lines.unshift('PRIOR_EMPTY');
-    if(compare)lines.splice(-1,0,...result.stdout.split(/\r?\n/).filter(s=>s.startsWith('COMPARISON ')));
+    const result=await transport({id,script,onState:message=>{
+      states.push(message);
+      console.log(message);
+      if(message==='stopping Codespace')process.send?.({phase:'stopping'});
+    }});
+    const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |COMPARISON |EPISODE |SCORES |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
     await save('result',{id,commit,planHash,states,exitCode:result.exitCode,lines,finished:new Date().toISOString()});
     console.log(lines.join('\n'));
     assert.equal(result.exitCode,0);

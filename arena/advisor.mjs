@@ -49,7 +49,7 @@ export async function evaluateRun(id,data,verdict,env,run=evaluate){
 export async function advise({id,mib,files,save,dispatch,planHash}){
   const {env}=await loadProjectEnv();
   const trace=await startTrace({id,env});
-  const step=(name,fn)=>{console.log('STEP '+name);return trace.step(name,fn)};
+  const step=(name,fn)=>{console.log('STEP '+name);process.send?.({phase:name});return trace.step(name,fn)};
   let report,receipt;
   try{
     await step('approval',()=>({planHash}));
@@ -58,6 +58,7 @@ export async function advise({id,mib,files,save,dispatch,planHash}){
     const prediction=await step('predict',()=>forecast(facts,plan,env));
     await save('prediction',{id,planHash,facts,plan,prediction});
     console.log('PREDICTION '+prediction.prediction);
+    process.send?.({prediction:prediction.prediction});
     const lines=await step('sandbox',dispatch);
     const data=await step('verify',async()=>{
       const output=lines.filter(s=>s.startsWith('COMPARISON '));

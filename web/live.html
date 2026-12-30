@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AFTERMATH — Live change rehearsal</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/live.css">
+</head>
+<body data-phase="connecting">
+  <header>
+    <div class="wordmark"><svg width="36" height="32" viewBox="0 0 36 32" fill="currentColor" aria-hidden="true"><path d="M0 29 16 2h5L5 29zm9 0L22.9 5.7l2.5 4.4L14 29zm9 0 9.4-15.6L36 29h-5.2l-3.6-6.5-4 6.5z"/></svg>AFTERMATH</div>
+    <div class="live"><span id="connection">Connecting</span><time id="elapsed" hidden></time></div>
+  </header>
+  <main>
+    <section aria-live="polite" aria-atomic="true">
+      <p id="step">Change rehearsal</p>
+      <h1 id="headline">Reading the system…</h1>
+      <p id="detail">Waiting for the local operator.</p>
+      <div id="summary"></div>
+    </section>
+    <div id="world" aria-hidden="true"><canvas id="sky"></canvas><div id="tags"></div></div>
+    <form id="controls" hidden>
+      <label id="target">Redis limit <select id="mib" aria-label="Target Redis memory limit"></select></label>
+      <button id="run" type="submit">Test change <span aria-hidden="true">→</span></button>
+      <button id="open" type="button" hidden>See evidence <span aria-hidden="true">↗</span></button>
+      <button id="reset" type="button" hidden>↺ Reset</button>
+    </form>
+    <p id="notice" role="alert" hidden></p>
+  </main>
+  <footer><span id="context">Isolated Compose</span><span id="identity">SoloForge · Track 05</span></footer>
+  <dialog id="proof" aria-labelledby="proofTitle">
+    <nav><h2 id="proofTitle">Run evidence</h2><button id="close" type="button" aria-label="Close evidence" autofocus>Close ×</button></nav>
+    <article id="evidence" tabindex="0"></article>
+  </dialog>
+  <script type="module" src="/live.js"></script>
+</body>
+</html>

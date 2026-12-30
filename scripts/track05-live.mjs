@@ -1,0 +1,126 @@
+import {createServer} from 'node:http';
+import {fork,execFileSync} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {readRegular} from '../dist/storage.js';
+import {parse} from 'yaml';
+import {investigate,planChange,decide} from '../arena/decision.mjs';
+import assert from 'node:assert/strict';
+
+const git=(...args)=>execFileSync('git',args);
+const commit=git('rev-parse','HEAD').toString().trim();
+function topology(){
+  const files=new Map(['isolated.yml','routes.yml','api/server.js','api/redis-client.js'].map(name=>
+    [name,git('show',commit+':arena/'+name)]));
+  const facts=investigate(files);
+  planChange(facts,17);
+  const {services}=parse(files.get('isolated.yml').toString());
+  assert.match(services.proxy.image,/^traefik:/);
+  assert.match(services.redis.image,/^redis:/);
+  assert.equal(services.api.depends_on.redis.condition,'service_healthy');
+  return {nodes:['proxy','api','redis'].map((id,i)=>({id,name:['Traefik','Node.js API','Redis'][i]})),
+    edges:[{from:'proxy',to:new URL(facts.route).hostname},{from:'api',to:'redis'}]};
+}
+const graph=topology();
+const assets=new Map();
+for(const [name,digest] of [
+  ['three.module.js','c8211c69345d2e9949dc7a8ac969380497aa0600a5a8ac6a459c8cd02dd9cb8a'],
+  ['three.core.js','eb077d2417f61d3e6d9264c317cabc4ea35769ed6b0ab533067292a550784c20']
+]){
+  const data=await readFile(new URL('../node_modules/three/build/'+name,import.meta.url));
+  assert.equal(createHash('sha256').update(data).digest('hex'),digest);
+  assets.set('/'+name,['text/javascript',data]);
+}
+for(const name of ['live.html','live.css','live.js','city.js','fallback.js','space-grotesk.woff2']){
+  const type={html:'text/html',css:'text/css',js:'text/javascript',woff2:'font/woff2'}[name.split('.').pop()];
+  assets.set(name==='live.html'?'/':'/'+name,[type,await readRegular(fileURLToPath(new URL('../web/'+name,import.meta.url)))]);
+}
+
+async function summary(state){
+  const {id,mib}=state;
+  assert.match(id,/^[0-9a-f-]{36}$/);
+  const read=async name=>JSON.parse(String(await readRegular(fileURLToPath(
+    new URL('../artifacts/track05/'+id+'/'+name+'.json',import.meta.url)))));
+  const [advice,comparison,trace,result,plan,claim]=await Promise.all(
+    ['advice','comparison','trace','result','plan','claim'].map(read));
+  for(const row of [claim,result,plan,advice]){
+    assert.equal(row.id,id);
+    assert.equal(row.planHash,plan.planHash);
+  }
+  assert.equal(result.commit,commit);
+  assert.equal(result.exitCode,0);
+  assert.equal(result.states.at(-1),'shutdown verified');
+  assert.ok(result.lines.includes('RESIDUAL 0')&&result.lines.at(-1)==='COMPLETE');
+  assert.ok(result.lines.includes('COMPARISON '+JSON.stringify(comparison)));
+  const decision=decide(comparison,mib);
+  assert.deepEqual(advice.decision,decision);
+  assert.equal(advice.plan.mib,mib);
+  assert.equal(trace.verified,true);
+  assert.equal(advice.prediction.prediction,state.prediction);
+  const evaluations=advice.evaluations.map(({name,status,score,agrees})=>({name,status,score,agrees}));
+  return {comparison,decision,trace,evaluations,phase:'complete'};
+}
+
+const idle=()=>({phase:'idle',commit,...graph});
+export function liveServer(port=4185){
+  let state=idle(),busy=false;
+  function launch(mib){
+    busy=true;
+    state={...idle(),mib,startedAt:Date.now(),phase:'approval'};
+    const child=fork(fileURLToPath(new URL('../arena/operator.mjs',import.meta.url)),['compare',String(mib)],
+      {stdio:['inherit','inherit','inherit','ipc'],execArgv:[]});
+    child.on('message',message=>{
+      if(message.commit===commit && /^[0-9a-f-]{36}$/.test(message.id))state.id=message.id;
+      if(['investigate','plan','predict','sandbox','stopping','verify','recommend','evaluate'].includes(message.phase))
+        state.phase=message.phase;
+      if(['SAFE','UNSAFE','UNKNOWN'].includes(message.prediction))state.prediction=message.prediction;
+    });
+    child.on('error',()=>{state.error='Operator unavailable'});
+    child.once('close',async code=>{
+      try{
+        assert.equal(code,0);
+        Object.assign(state,await summary(state));
+      }catch{
+        state.phase='failed';
+        state.error='No verified result. Check operator logs and confirm shutdown before retrying.';
+      }finally{busy=false}
+    });
+  }
+  const server=createServer(async(req,res)=>{
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+    const host='127.0.0.1:'+req.socket.localPort;
+    const end=code=>res.writeHead(code).end();
+    if(req.headers.host!==host)return end(403);
+    if(req.method==='GET'){
+      if(req.url==='/state')return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(state));
+      const asset=assets.get(req.url);
+      if(!asset)return end(404);
+      return res.writeHead(200,{'Content-Type':asset[0]}).end(asset[1]);
+    }
+    if(req.method!=='POST'||!['/run','/reset'].includes(req.url))return end(405);
+    if(req.headers.origin!=='http://'+host||req.headers['content-type']!=='application/json')return end(403);
+    if(!/^\d{1,2}$/.test(req.headers['content-length']??''))return end(413);
+    let data;
+    try{let body='';for await(const chunk of req)body+=chunk;data=JSON.parse(body)}catch{return end(400)}
+    if(!data||typeof data!=='object'||Array.isArray(data))return end(400);
+    if(busy)return end(409);
+    if(req.url==='/reset'){
+      if(Object.keys(data).length||!['failed','complete'].includes(state.phase))return end(409);
+      state=idle();
+    }else{
+      if(Object.keys(data).join()!=='mib'||!Number.isInteger(data.mib)||data.mib<17||data.mib>32)return end(400);
+      if(state.phase!=='idle')return end(409);
+      if(!process.stdin.isTTY||!process.stdout.isTTY)return end(503);
+      try{launch(data.mib)}catch{busy=false;state={...idle(),phase:'failed'};return end(503)}
+    }
+    return end(202);
+  });
+  return server.listen(port,'127.0.0.1');
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+  liveServer().on('listening',()=>console.log('Live operator http://127.0.0.1:4185/'));
+}
