@@ -6,10 +6,13 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readRegular} from '../dist/storage.js';
 import {parse} from 'yaml';
 import {investigate,planChange,decide} from '../arena/decision.mjs';
+import {localProviderMode} from '../arena/advisor.mjs';
 import assert from 'node:assert/strict';
 
 const git=(...args)=>execFileSync('git',args);
 const commit=git('rev-parse','HEAD').toString().trim();
+const local=process.platform==='linux';
+const providers=await localProviderMode();
 function topology(){
   const files=new Map(['isolated.yml','routes.yml','api/server.js','api/redis-client.js'].map(name=>
     [name,git('show',commit+':arena/'+name)]));
@@ -50,19 +53,30 @@ async function summary(state){
   }
   assert.equal(result.commit,commit);
   assert.equal(result.exitCode,0);
-  assert.equal(result.states.at(-1),'shutdown verified');
+  assert.equal(result.states.at(-1),local?'local cleanup verified':'shutdown verified');
+  assert.equal(plan.manifest.codespace===null,local);
+  assert.deepEqual(plan.manifest.providers,advice.providers);
+  assert.deepEqual(state.providers,advice.providers);
   assert.ok(result.lines.includes('RESIDUAL 0')&&result.lines.at(-1)==='COMPLETE');
   assert.ok(result.lines.includes('COMPARISON '+JSON.stringify(comparison)));
   const decision=decide(comparison,mib);
   assert.deepEqual(advice.decision,decision);
   assert.equal(advice.plan.mib,mib);
-  assert.equal(trace.verified,true);
+  if(advice.providers.future){
+    assert.equal(trace.verified,true);
+    assert.equal(advice.evaluations.length,3);
+    assert.ok(advice.evaluations.every(row=>row.status==='COMPLETED'));
+  }else{
+    assert.deepEqual(trace,{status:'OFF',verified:false,traceId:null,steps:[]});
+    assert.deepEqual(advice.evaluations,[]);
+  }
+  if(!advice.providers.llm)assert.deepEqual(advice.prediction,{prediction:'UNKNOWN',status:'OFF'});
   assert.equal(advice.prediction.prediction,state.prediction);
   const evaluations=advice.evaluations.map(({name,status,score,agrees})=>({name,status,score,agrees}));
   return {comparison,decision,trace,evaluations,phase:'complete'};
 }
 
-const idle=()=>({phase:'idle',commit,...graph});
+const idle=()=>({phase:'idle',commit,providers,...graph});
 export function liveServer(port=4185){
   let state=idle(),busy=false;
   function launch(mib){
@@ -71,6 +85,8 @@ export function liveServer(port=4185){
     const child=fork(fileURLToPath(new URL('../arena/operator.mjs',import.meta.url)),['compare',String(mib)],
       {stdio:['inherit','inherit','inherit','ipc'],execArgv:[]});
     child.on('message',message=>{
+      if(typeof message.providers?.llm==='boolean'&&typeof message.providers?.future==='boolean')
+        state.providers=message.providers;
       if(message.commit===commit && /^[0-9a-f-]{36}$/.test(message.id))state.id=message.id;
       if(['investigate','plan','predict','sandbox','stopping','verify','recommend','evaluate'].includes(message.phase))
         state.phase=message.phase;
@@ -83,7 +99,7 @@ export function liveServer(port=4185){
         Object.assign(state,await summary(state));
       }catch{
         state.phase='failed';
-        state.error='No verified result. Check operator logs and confirm shutdown before retrying.';
+        state.error='No verified result. Check terminal output and cleanup before retrying.';
       }finally{busy=false}
     });
   }
@@ -122,5 +138,6 @@ export function liveServer(port=4185){
   return server.listen(port,'127.0.0.1');
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+  console.log('Groq '+(providers.llm?'on':'off')+' | Hosted Future AGI '+(providers.future?'on':'off')+' | Local ALK scoring on');
   liveServer().on('listening',()=>console.log('Live operator http://127.0.0.1:4185/'));
 }

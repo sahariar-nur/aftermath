@@ -1,10 +1,10 @@
 import path from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {canonicalize,sha256,withFileLock} from '../dist/mission4.js';
-import {mission6PlanHash} from '../dist/mission6.js';
+import {codespacePin,mission6PlanHash} from '../dist/mission6.js';
 
 export function executionBody(runId, commit, createdAt) {
-  return { schemaVersion: 1, mission: '006', kind: 'mission6-execution', runId, repository: 'sahariar-nur/aftermath', commit, authorizedCodespace: 'literate-space-pancake-4qrxr74wxwq5hqrr9', fixture: { name: 'docker-multi-container-demo', repository: 'https://github.com/ArtemRivnyi/docker-multi-container-demo.git', license: 'MIT', commit: '58527d51b06e089e398b3a131b097d66f864f9af' }, operations: [
+  return { schemaVersion: 1, mission: '006', kind: 'mission6-execution', runId, repository: 'sahariar-nur/aftermath', commit, authorizedCodespace: codespacePin, fixture: { name: 'docker-multi-container-demo', repository: 'https://github.com/ArtemRivnyi/docker-multi-container-demo.git', license: 'MIT', commit: '58527d51b06e089e398b3a131b097d66f864f9af' }, operations: [
   'start and verify only the authorized Codespace',
   'run Mission 006 preflight inside the authorized Codespace',
   'stage only pinned server.js, redis-client.js, MIT notice, reviewed production package files and scripts/mission6-demo.sh in a fresh temporary directory',
@@ -61,7 +61,7 @@ export const approvedFiles = Object.freeze({
   'api/package.json':'ba3447207840690bcb4b11a0a948c8dea29e8b39aecdbdac80ef856a90629f93',
   'api/package-lock.json':'662d41d64b4651c2bcc856511e626f7c0f1bc13ff40450dd7ca98c8452de0a18',
   'api/LICENSE':'6a9ec1cddca975722e686819a62376cd2fc3fa0f1edd75467b000f620a3eaaca',
-  'scripts/mission6-demo.sh':'22c7185ab523bfe37c9c45387916f9b660b3cccfc6a117d76bb1d2662422f852'
+  'scripts/mission6-demo.sh':'01cf7fa9d4e2c51676b3bdd990f72d829245a212e8c2c9a46918d38650ff1be3'
 });
 
 export function verifiedInput(name,bytes) {

@@ -3,7 +3,7 @@
 # CWD is a fresh plan-owned staging directory, never the backing repository.
 set -euo pipefail
 umask 077
-[[ ${CODESPACE_NAME:-} == literate-space-pancake-4qrxr74wxwq5hqrr9 ]]
+[[ $(printf %s "${CODESPACE_NAME:-}" | sha256sum) == "23c0ac4f78baa827e9e26a6b82409b8a091d123a26c711f3f1b75d05480cde8f  -" ]]
 [[ $# == 2 && $1 =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ && $2 =~ ^[0-9a-f]{64}$ ]]
 [[ -d api && ! -L api ]]
 mkdir "m6-$1"

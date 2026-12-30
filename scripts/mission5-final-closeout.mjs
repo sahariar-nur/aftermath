@@ -1,3 +1,4 @@
+import { authorizedCodespace } from '../dist/mission6.js';
 import { randomUUID } from 'node:crypto';
 import { execFile as execFileCallback } from 'node:child_process';
 import { mkdir, open, readdir, readFile, writeFile } from 'node:fs/promises';
@@ -16,7 +17,7 @@ const runId = randomUUID();
 const traceId = 'a7c32e53ee7840a883c5d8619f948bb1';
 const projectName = 'aftermath-mission-005';
 const legacyProjectId = '81bf0ff2-b913-4a4e-8c16-c95d09baf3c0';
-const codespace = 'literate-space-pancake-4qrxr74wxwq5hqrr9';
+const codespace = authorizedCodespace();
 const expectedCodespaceRepository = 'github/codespaces-blank';
 const normalizeId = value => String(value || '').replaceAll('-', '').toLowerCase();
 const gh = path.join(root, 'tools', 'gh', 'bin', 'gh.exe');

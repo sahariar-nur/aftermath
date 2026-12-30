@@ -1,3 +1,0 @@
-web1_port_8101=NO_LISTENER
-web2_port_8102=NO_LISTENER
-nginx_proxy_port_8180=NO_LISTENER

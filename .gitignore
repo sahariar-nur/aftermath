@@ -11,3 +11,24 @@ test-tmp/
 npm-cache/
 tools/
 graphify-out/
+/evidence/
+# Historical operator material kept locally and in Git history
+/MISSION-001.md
+/docs/mission-008
+/docs/CODESPACE_BASELINE.md
+/docs/ENVIRONMENT.md
+/docs/FIXLOG.md
+/docs/MISSION-003.md
+/docs/MISSION-004.md
+/docs/MISSION-006-EXECUTION-LOG.md
+/docs/MISSION-006-RECOVERY.md
+/docs/MISSION-006.md
+/docs/MISSION-007.md
+/docs/MISSION-008.md
+/docs/PITCH.md
+/docs/PLAN.md
+/docs/PROGRESS.md
+/docs/RESEARCH.md
+/docs/RULES.md
+/docs/TRACK-02.md
+/docs/TROUBLESHOOTING.md

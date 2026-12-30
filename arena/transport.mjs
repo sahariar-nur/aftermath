@@ -4,9 +4,10 @@ import {access} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
+import {authorizedCodespace} from '../dist/mission6.js';
 
 const repo='sahariar-nur/aftermath';
-const name='literate-space-pancake-4qrxr74wxwq5hqrr9';
+const name=authorizedCodespace();
 const cwd=path.resolve('D:/AFTERMATH');
 const gh=path.join(cwd,'tools','gh','bin','gh.exe');
 const key=path.join(homedir(),'.ssh','codespaces.auto');

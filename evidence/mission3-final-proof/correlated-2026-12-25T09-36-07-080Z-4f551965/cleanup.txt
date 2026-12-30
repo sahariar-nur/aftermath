@@ -1,6 +1,0 @@
-{
-  "command": "cd /tmp/aftermath-m3-proof && docker compose down --remove-orphans; echo CLEANUP_EXIT=$?; (ss -ltn 2>/dev/null | grep -E ':(80|81|82|6379) ' || true)",
-  "exitCode": 0,
-  "stdout": "CLEANUP_EXIT=0\n",
-  "stderr": " Container aftermath-m3-proof-redis-1 Stopping \n Container aftermath-m3-proof-nginx-1 Stopping \n Container aftermath-m3-proof-redis-1 Stopped \n Container aftermath-m3-proof-redis-1 Removing \n Container aftermath-m3-proof-redis-1 Removed \n Container aftermath-m3-proof-nginx-1 Stopped \n Container aftermath-m3-proof-nginx-1 Removing \n Container aftermath-m3-proof-nginx-1 Removed \n Container aftermath-m3-proof-web1-1 Stopping \n Container aftermath-m3-proof-web2-1 Stopping \n Container aftermath-m3-proof-web1-1 Stopped \n Container aftermath-m3-proof-web1-1 Removing \n Container aftermath-m3-proof-web1-1 Removed \n Container aftermath-m3-proof-web2-1 Stopped \n Container aftermath-m3-proof-web2-1 Removing \n Container aftermath-m3-proof-web2-1 Removed \n Network aftermath-m3-proof_default Removing \n Network aftermath-m3-proof_default Removed \n"
-}

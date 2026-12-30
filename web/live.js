@@ -23,6 +23,10 @@ const clock=value=>typeof value==='number'?value:Date.parse(value);
 const utc=value=>Number.isFinite(clock(value))?new Date(clock(value)).toISOString():unknown;
 const limit=bytes=>Number.isFinite(bytes)?(bytes/1048576)+' MiB':unknown;
 const quote=value=>['SAFE','UNSAFE','UNKNOWN'].includes(value)?value:unknown;
+const enabled=value=>value===true?'on':value===false?'off':'unknown';
+const hostedOff=s=>s.providers?.future===false||s.trace?.status==='OFF';
+const forecast=s=>s.providers?.llm===false?'Forecast UNKNOWN · Groq off':'Model forecast · '+quote(s.prediction);
+const traceLabel=s=>hostedOff(s)?'Hosted trace off':s.trace?.verified?'Trace verified':'Trace unverified';
 const label=row=>row?.preserved===true?'value retained':row?.http===404&&row?.preserved===false?'key missing':'retention unknown';
 const actual=s=>s?.phase===done&&s.decision?.verdict==='BLOCK'&&s.comparison?.proposed?.http===404&&s.comparison?.proposed?.preserved===false;
 const verified=s=>actual(s)&&s.decision.alternative==='IN_PLACE'&&s.comparison?.alternative?.preserved===true;
@@ -36,19 +40,17 @@ function add(parent,text,cls='',tag='p'){
 function evidence(s){
   const c=s.comparison;
   $('evidence').replaceChildren();
-  add('evidence','Model forecast for a restart · '+quote(s.prediction));
+  add('evidence',forecast(s));
   add('evidence',actual(s)?'Block restart · Health '+c.proposed.health+' · Original key HTTP '+c.proposed.http:'Restart impact unknown',actual(s)?'danger':'');
   add('evidence',verified(s)?'In place · '+limit(c.alternative.limitBytes)+' · '+s.decision.successfulSamples+' matching samples · original value retained':'In-place change unverified',verified(s)?'good':'');
-  add('evidence','Future AGI','','h3');
-  add('evidence','Trace '+(s.trace?.verified?'verified':'unverified')+' · '+(s.trace?.traceId||unknown));
-  if(s.trace?.verified&&s.trace.steps?.length)add('evidence',s.trace.steps.join(' → '));
-  const cases={block:'Restart lost the value',control:'Restart preserved the value (negative control)',alternative:'In-place change preserved the value'};
-  if(!s.evaluations?.length)add('evidence','Groundedness scores unavailable.');
-  else for(const row of s.evaluations){
-    const scored=row.status==='COMPLETED'&&Number.isFinite(row.score);
-    add('evidence',(cases[row.name]||row.name)+' · '+(scored?'Groundedness '+row.score+(row.agrees?'':' · disagrees with probes'):unknown),scored&&!row.agrees?'danger':'');
+  add('evidence','Hosted Future AGI','','h3');
+  if(hostedOff(s))add('evidence','Off · No hosted trace or groundedness scores. ALK checks run locally.');
+  else{
+    add('evidence',traceLabel(s)+' · '+(s.trace?.traceId||unknown));
+    if(s.trace?.verified&&s.trace.steps?.length)add('evidence',s.trace.steps.join(' → '));
+    hostedScores(s.evaluations);
   }
-  add('evidence','Probe details','','h3');
+  add('evidence','Probe details · Local ALK','','h3');
   for(const [path,name] of [['baseline','Before'],['proposed','Restart, then set'],['alternative','Set in place']]){
     const row=c?.[path];
     if(!row){add('evidence',name+' · Missing observation');continue}
@@ -66,6 +68,15 @@ function evidence(s){
   add('evidence','Expected value SHA-256 · '+(c?.expectedHash||unknown));
   add('evidence',c?.reset?'Sandbox reset confirmed. No production change.':'Reset unconfirmed.');
   $('evidence').scrollTop=0;
+}
+
+function hostedScores(rows){
+  const cases={block:'Restart lost the value',control:'Restart preserved the value (negative control)',alternative:'In-place change preserved the value'};
+  if(!rows?.length)add('evidence','Groundedness scores unavailable.');
+  else for(const row of rows){
+    const scored=row.status==='COMPLETED'&&Number.isFinite(row.score);
+    add('evidence',(cases[row.name]||row.name)+' · '+(scored?'Groundedness '+row.score+(row.agrees?'':' · disagrees with probes'):unknown),scored&&!row.agrees?'danger':'');
+  }
 }
 
 function present(s){
@@ -87,18 +98,26 @@ function present(s){
   $('identity').textContent=s.id&&!isIdle?'Run · '+s.id.slice(0,8):'SoloForge · Track 05';
   $('context').textContent=isIdle?'Isolated Compose · Human approval required':'Redis · '+s.mib+' MiB target · Sandbox only';
   $('summary').replaceChildren();
+  const noModel=s.providers?.llm===false;
+  const keyless=noModel&&hostedOff(s);
+  $('groq').textContent='Groq '+enabled(s.providers?.llm);
+  $('hosted').textContent='Hosted Future AGI '+(hostedOff(s)?'off':enabled(s.providers?.future));
+  $('providers').hidden=false;
   let chapter=phases[phase];
   if(isIdle)chapter=['Proposed change','Will a restart\nlose the data?','Raise the Redis memory limit. Let AFTERMATH compare a restart with an in-place change before you decide.'];
+  if(isIdle&&keyless)chapter=['Keyless mode','Will a restart\nlose the data?','Raise the Redis memory limit. AFTERMATH compares both changes with real sandbox requests and local scoring.'];
+  if(phase==='predict'&&noModel)chapter=['Groq off','Forecast unknown.','The sandbox will test both changes without a model prediction.'];
+  if(phase==='evaluate'&&hostedOff(s))chapter=['Local scoring','Check the probes.','ALK scores exact matches locally. Hosted tracing and evaluations are off.'];
   if(complete){
     chapter=['Decision unknown','Evidence incomplete.','The run does not establish a safe change.'];
-    if(actual(s))chapter=['Block restart',s.prediction==='SAFE'?'The model said safe.\nThe sandbox said no.':'Redis is back.\nThe data is not.',
+    if(actual(s))chapter=['Block restart',!noModel&&s.prediction==='SAFE'?'The model said safe.\nThe sandbox said no.':'Redis is back.\nThe data is not.',
       'Health '+s.comparison.proposed.health+' · Original key HTTP '+s.comparison.proposed.http+' after restart.'];
     if(verified(s))add('summary','In place · '+s.mib+' MiB · '+s.decision.successfulSamples+' matching reads. Value retained.','good');
-    add('summary','Model forecast · '+quote(s.prediction)+'   /   '+(s.trace?.verified?'Trace verified':'Trace unverified'));
+    add('summary',keyless?'Keyless mode · Forecast UNKNOWN':forecast(s)+'   /   '+traceLabel(s));
     evidence(s);
   }else{
     if($('proof').open)$('proof').close();
-    if(active&&s.prediction)add('summary','Model forecast · '+quote(s.prediction)+' for restart');
+    if(active&&s.prediction)add('summary',forecast(s));
   }
   [$('step').textContent,$('headline').textContent,$('detail').textContent]=chapter;
   dirty=true;
@@ -163,7 +182,7 @@ async function refresh(){
     const state=await res.json();
     if(sequence!==request)return;
     if(![idle,done,...Object.keys(phases)].includes(state.phase))throw Error();
-    const view=JSON.stringify([state.phase,state.id,state.mib,state.prediction,state.trace?.verified]);
+    const view=JSON.stringify([state.phase,state.id,state.mib,state.prediction,state.trace?.verified,state.trace?.status,state.providers]);
     if(!connected||view!==lastView){
       notice('');
       present(state);
@@ -179,6 +198,7 @@ async function refresh(){
     connected=false;
     document.body.dataset.phase='offline';
     $('connection').textContent='Offline';
+    $('providers').hidden=true;
     $('elapsed').hidden=true;
     notice('Operator unreachable. The last view may be stale. Reconnecting…');
   }finally{buttons()}

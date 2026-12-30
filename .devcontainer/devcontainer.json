@@ -4,5 +4,5 @@
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:2": { "version": "latest", "moby": true }
   },
-  "postCreateCommand": "corepack enable && pnpm install --frozen-lockfile || pnpm install"
+  "postCreateCommand": "node --version"
 }

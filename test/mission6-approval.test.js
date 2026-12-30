@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { mkdtemp, readFile, writeFile, mkdir } from 'node:fs/promises';
-import { validateMission6ExecutionPlan, mission6PlanHash } from '../dist/mission6.js';
+import { authorizedCodespace, codespacePin, validateMission6ExecutionPlan, mission6PlanHash } from '../dist/mission6.js';
 import { mission6PushPlanHash, validateMission6PushPlan, Mission6PushApprovalService, verifyMission6PushReceipt, reconcileMission6PushRemote, pushApprovalRoot } from '../dist/mission6-approval.js';
 import { canonicalJson, sha256 } from '../dist/mission5.js';
 
@@ -14,7 +14,7 @@ function plan(overrides = {}) {
 const temp = () => mkdtemp(path.join(os.tmpdir(), 'aftermath-m6-push-'));
 
 test('push and execution plans are discriminated and strict', () => {
-  const execution = { schemaVersion: 1, mission: '006', kind: 'mission6-execution', runId: 'run-1', repository: 'sahariar-nur/aftermath', commit: '2'.repeat(40), authorizedCodespace: 'literate-space-pancake-4qrxr74wxwq5hqrr9', fixture: { name: 'fixture' }, operations: ['read'], boundedRecovery: { maxAttemptsPerOperation: 1 }, cleanup: ['cleanup'], evidenceRoot: 'artifacts/mission-006/run-1', createdAt: '2026-12-25T00:00:00.000Z' }; execution.planHash = mission6PlanHash(execution); assert.equal(validateMission6ExecutionPlan(execution).kind, 'mission6-execution'); assert.throws(() => validateMission6ExecutionPlan(plan()), /unknown fields|discriminator/);
+  const execution = { schemaVersion: 1, mission: '006', kind: 'mission6-execution', runId: 'run-1', repository: 'sahariar-nur/aftermath', commit: '2'.repeat(40), authorizedCodespace: codespacePin, fixture: { name: 'fixture' }, operations: ['read'], boundedRecovery: { maxAttemptsPerOperation: 1 }, cleanup: ['cleanup'], evidenceRoot: 'artifacts/mission-006/run-1', createdAt: '2026-12-25T00:00:00.000Z' }; execution.planHash = mission6PlanHash(execution); assert.equal(validateMission6ExecutionPlan(execution).kind, 'mission6-execution'); assert.throws(() => validateMission6ExecutionPlan(plan()), /unknown fields|discriminator/);
   const p = plan(); assert.equal(validateMission6PushPlan(p).kind, 'push-only');
   assert.throws(() => validateMission6PushPlan({ ...p, kind: 'mission6-execution' }), /discriminator/);
   assert.throws(() => validateMission6PushPlan({ ...p, operations: ['git push'] }), /unknown fields/);
@@ -51,11 +51,27 @@ test('crash recovery reconstructs a consumed receipt without permitting replay',
 });
 test('rehashing cannot change execution identity or escape the run directory', () => {
   const base = {schemaVersion:1,mission:'006',kind:'mission6-execution',runId:'safe',commit:'2'.repeat(40),
-    authorizedCodespace:'literate-space-pancake-4qrxr74wxwq5hqrr9',repository:'sahariar-nur/aftermath',
+    authorizedCodespace:codespacePin,repository:'sahariar-nur/aftermath',
     fixture:{name:'fixture'},operations:['read'],boundedRecovery:{maxAttemptsPerOperation:1},
     cleanup:['cleanup'],evidenceRoot:'artifacts/mission-006/safe',createdAt:new Date().toISOString()};
   for (const delta of [{runId:'../other'}, {repository:'other'}, {authorizedCodespace:'other'}, {evidenceRoot:'elsewhere'}]) {
     const changed = {...base,...delta};
     assert.throws(()=>validateMission6ExecutionPlan({...changed,planHash:mission6PlanHash(changed)}), /identity|target/);
+  }
+});
+
+test('the owner-only Codespace resolver rejects absent, substituted and digest-only inputs', () => {
+  const previous = process.env.AFTERMATH_CODESPACE;
+  try {
+    assert.equal(codespacePin, 'sha256:23c0ac4f78baa827e9e26a6b82409b8a091d123a26c711f3f1b75d05480cde8f');
+    delete process.env.AFTERMATH_CODESPACE;
+    assert.throws(authorizedCodespace, /unapproved/);
+    for (const name of ['other-space', codespacePin]) {
+      process.env.AFTERMATH_CODESPACE = name;
+      assert.throws(authorizedCodespace, /unapproved/);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.AFTERMATH_CODESPACE;
+    else process.env.AFTERMATH_CODESPACE = previous;
   }
 });

@@ -1,3 +1,4 @@
+import { authorizedCodespace } from '../dist/mission6.js';
 import { randomUUID } from 'node:crypto';
 import { execFile as execFileCallback } from 'node:child_process';
 import { spawn } from 'node:child_process';
@@ -25,7 +26,7 @@ import { runMission5Evaluations } from './mission5-evaluate.mjs';
 const execFile = promisify(execFileCallback);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const gh = path.join(root, 'tools', 'gh', 'bin', process.platform === 'win32' ? 'gh.exe' : 'gh');
-const codespace = 'literate-space-pancake-4qrxr74wxwq5hqrr9';
+const codespace = authorizedCodespace();
 const fixture = path.join(root, 'fixtures', 'awesome-compose', 'nginx-nodejs-redis');
 const provenance = '2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959';
 const evidenceRoot = path.join(root, 'evidence', 'mission5', 'gate');

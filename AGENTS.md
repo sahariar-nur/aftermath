@@ -37,7 +37,7 @@ Mission 005 of 8 is the active mission for this workspace because the user expli
 
 - The only authorized GitHub repository is `https://github.com/sahariar-nur/aftermath`.
 - Never access, list, inspect, clone, fetch, modify, or publish any other repository. Never access AXIOM or other competition repositories.
-- The only additional permitted GitHub resource is the existing Codespace `literate-space-pancake-4qrxr74wxwq5hqrr9`; never inspect or modify its `github/codespaces-blank` backing repository.
+- The only additional permitted GitHub resource is the existing authorized Codespace verified by the fixed SHA-256 pin in `src/mission6.ts`; never inspect or modify its `github/codespaces-blank` backing repository.
 - Push is permitted only to the private AFTERMATH repository after all Mission 004 security gates pass, after exact identity/private visibility/history/outgoing-file/secret checks, and never with force-push.
 - Preserve existing Mission 002 and Mission 003 work. Do not push until the final approval gate in the Mission 004 directive is satisfied.
 

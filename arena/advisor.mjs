@@ -1,4 +1,6 @@
-import {loadProjectEnv} from '../scripts/project-env.mjs';
+import fs from 'node:fs/promises';
+import {parseEnv} from 'node:util';
+import {envPath,loadProjectEnv} from '../scripts/project-env.mjs';
 import {evaluate,Templates} from '@future-agi/ai-evaluation';
 import {classifyHostedResult,buildHostedInput} from '../scripts/mission5-evaluate.mjs';
 import {startTrace} from './observe.mjs';
@@ -8,6 +10,21 @@ export function requireKeys(env){
   for(const key of ['FI_PROJECT_NAME','FI_API_KEY','FI_SECRET_KEY','GROQ_API_KEY']){
     if(typeof env?.[key]!=='string'||!env[key].trim())throw Error('Missing operator configuration');
   }
+}
+export function providerMode(env){
+  const present=key=>env!=null&&Object.hasOwn(env,key)&&typeof env[key]==='string'&&env[key].trim()!=='';
+  return {llm:present('GROQ_API_KEY'),future:['FI_PROJECT_NAME','FI_API_KEY','FI_SECRET_KEY'].every(present)};
+}
+// A judge opts in via the checkout's .env only. Never pick up workstation credentials.
+async function localEnv(){
+  try{return parseEnv(await fs.readFile(envPath,'utf8'))}
+  catch(error){
+    if(error?.code==='ENOENT')return {};
+    throw Error('Could not load local provider settings');
+  }
+}
+export async function localProviderMode(){
+  return providerMode(await localEnv());
 }
 export function forecastToken(reply){
   if(!Array.isArray(reply?.choices)||reply.choices.length!==1)return 'UNKNOWN';
@@ -55,18 +72,28 @@ export async function evaluateRun(id,data,verdict,env,run=evaluate){
   return rows;
 }
 
-export async function advise({id,mib,files,save,dispatch,planHash}){
-  const {env}=await loadProjectEnv();
-  requireKeys(env);
-  const trace=await startTrace({id,env});
-  const step=(name,fn)=>{console.log('STEP '+name);process.send?.({phase:name});return trace.step(name,fn)};
+export async function advise({id,mib,files,save,dispatch,planHash,local=false,expectedProviders}){
+  if(typeof local!=='boolean')throw Error('Invalid operator mode');
+  const env=local?await localEnv():(await loadProjectEnv()).env;
+  if(!local)requireKeys(env);
+  const providers=providerMode(env);
+  if(expectedProviders!==undefined&&(expectedProviders?.llm!==providers.llm||expectedProviders?.future!==providers.future))
+    throw Error('Provider selection changed since approval');
+  process.send?.({providers});
+  const trace=providers.future?await startTrace({id,env}):null;
+  const step=(name,fn)=>{
+    console.log('STEP '+name);
+    process.send?.({phase:name});
+    return trace?trace.step(name,fn):fn();
+  };
   let report,receipt;
   try{
     await step('approval',()=>({planHash}));
     const facts=await step('investigate',()=>investigate(new Map(files)));
     const plan=await step('plan',()=>planChange(facts,mib));
-    const prediction=await step('predict',()=>forecast(facts,plan,env));
-    await save('prediction',{id,planHash,facts,plan,prediction});
+    const prediction=providers.llm?await step('predict',()=>forecast(facts,plan,env)):
+      {prediction:'UNKNOWN',status:'OFF'};
+    await save('prediction',{id,planHash,facts,plan,prediction,providers});
     console.log('PREDICTION '+prediction.prediction);
     process.send?.({prediction:prediction.prediction});
     const lines=await step('sandbox',dispatch);
@@ -78,15 +105,17 @@ export async function advise({id,mib,files,save,dispatch,planHash}){
       return row;
     });
     const decision=await step('recommend',()=>decide(data,mib));
-    const evaluations=await step('evaluate',()=>evaluateRun(id,data,decision,env));
-    report={id,planHash,plan,prediction,decision,evaluations};
+    const evaluations=providers.future?await step('evaluate',()=>evaluateRun(id,data,decision,env)):[];
+    report={id,planHash,plan,prediction,decision,evaluations,providers};
     await save('advice',report);
   }finally{
-    receipt=await trace.finish();
+    receipt=trace?await trace.finish():{verified:false,steps:[],traceId:null,status:'OFF'};
     await save('trace',receipt);
   }
   console.log('ADVICE '+JSON.stringify({decision:report.decision,verified:receipt.verified,
     scores:report.evaluations.map(r=>r.score??null)}));
-  if(!receipt.verified||report.prediction.status!=='RECEIVED'||report.evaluations.length!==3||
-    report.evaluations.some(e=>e.status!=='COMPLETED'))throw Error('Incomplete agent evidence');
+  if(report.decision.verdict!=='BLOCK'||report.decision.alternative!=='IN_PLACE'||
+    (providers.llm&&report.prediction.status!=='RECEIVED')||
+    (providers.future&&(!receipt.verified||report.evaluations.length!==3||
+      report.evaluations.some(e=>e.status!=='COMPLETED'))))throw Error('Incomplete agent evidence');
 }

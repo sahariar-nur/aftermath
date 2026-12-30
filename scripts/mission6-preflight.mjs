@@ -1,3 +1,4 @@
+import { authorizedCodespace } from '../dist/mission6.js';
 import { store as storeBytes } from '../dist/storage.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -7,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { loadProjectEnv, projectRoot } from './project-env.mjs';
 
 const exec = promisify(execFile);
-const codespace = 'literate-space-pancake-4qrxr74wxwq5hqrr9';
+const codespace = authorizedCodespace();
 const expectedRemote = 'https://github.com/sahariar-nur/aftermath.git';
 const gh = path.join(projectRoot, 'tools', 'gh', 'bin', process.platform === 'win32' ? 'gh.exe' : 'gh');
 const checks = [];

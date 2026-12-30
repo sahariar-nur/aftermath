@@ -34,6 +34,8 @@ h1{font-size:clamp(42px,5.35vw,106px);font-weight:500;line-height:1.04;letter-sp
 #detail,#summary,#notice,article{font-size:clamp(17px,1.37vw,25px);line-height:1.45}
 #detail{color:var(--soft);max-width:34em;text-wrap:pretty}
 #summary p{margin-top:.5em}
+#providers{display:flex;flex-wrap:wrap;gap:4px 0;margin-top:1em;color:var(--ice);font-size:clamp(14px,1.04vw,19px);line-height:1.4}
+#providers span{white-space:nowrap;margin-right:1em}
 #summary strong{font-weight:600}
 .danger,#notice,[data-phase=failed] #step,[data-phase=offline] .live,body.block #step{color:var(--danger)}
 .good{color:var(--mint)}

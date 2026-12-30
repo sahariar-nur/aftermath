@@ -1,17 +1,0 @@
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100   157  100   157    0     0    400      0 --:--:-- --:--:-- --:--:--   399
-HTTP/1.1 502 Bad Gateway
-Server: nginx/1.30.9
-Date: Fri, 25 Dec 2026 05:07:11 GMT
-Content-Type: text/html
-Content-Length: 157
-Connection: keep-alive
-
-<html>
-<head><title>502 Bad Gateway</title></head>
-<body>
-<center><h1>502 Bad Gateway</h1></center>
-<hr><center>nginx/1.30.9</center>
-</body>
-</html>

@@ -74,7 +74,10 @@ async function trial(key,expected,change){
 
 export async function compare(mib){
   assert.ok(Number.isInteger(mib) && mib>=17 && mib<=32,'Invalid memory target');
-  assert.equal(process.env.CODESPACE_NAME,'literate-space-pancake-4qrxr74wxwq5hqrr9');
+  assert.equal(process.platform,'linux');
+  if(process.env.AF_LOCAL_DOCKER!=='1')
+    assert.equal(hash(process.env.CODESPACE_NAME),'23c0ac4f78baa827e9e26a6b82409b8a091d123a26c711f3f1b75d05480cde8f');
+  assert.match(process.env.ARENA_ID,/^af-[a-f0-9-]{36}$/);
   assert.equal(process.cwd(),'/tmp/'+process.env.ARENA_ID);
   const key=token(),expected=token();
   await ready();

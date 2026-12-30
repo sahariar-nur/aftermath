@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline/promises';
 import assert from 'node:assert/strict';
 import { HumanApprovalService,AuthorizedMutationGate,sha256,canonicalize } from '../dist/mission4.js';
 import { store } from '../dist/storage.js';
-import { transport } from './transport.mjs';
+import { authorizedCodespace } from '../dist/mission6.js';
 import { verifyTournament } from './verify.mjs';
 
 const mode=process.argv[2]??'feasibility';
@@ -15,6 +15,11 @@ if(compare)assert.ok((process.argv.length===4 || (process.argv.length===6 && pro
   /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(prior))) && /^(?:1[7-9]|2\d|3[0-2])$/.test(process.argv[3]));
 else assert.ok(process.argv.length<=3);
 const mib=compare?Number(process.argv[3]):null;
+const local=process.platform==='linux';
+if(local && prior)throw Error('Prior Codespace checks belong to the private operator');
+const transport=local?(await import('./local.mjs')).localRun:(await import('./transport.mjs')).transport;
+const providers=compare?(local?await (await import('./advisor.mjs')).localProviderMode():{llm:true,future:true}):
+  {llm:false,future:false};
 
 const git=(...args)=>execFileSync('git',args,{maxBuffer:1048576});
 const head=()=>git('rev-parse','HEAD').toString().trim();
@@ -33,20 +38,25 @@ for(const [name,data] of files){
   commands.push('echo '+data.toString('base64')+' | base64 -d > '+name,
     'echo "'+sha256(data)+'  '+name+'" | sha256sum --check --status -');
 }
-commands.push('timeout 1050 env -i PATH="$PATH" HOME="$PWD" CODESPACE_NAME="$CODESPACE_NAME" ARENA_ID="$ARENA_ID" bash run.sh '+mode+(compare?' '+mib:'')+(prior?' af-'+prior:'')+' </dev/null','echo COMPLETE');
+const target=local?'AF_LOCAL_DOCKER=1':'CODESPACE_NAME="$CODESPACE_NAME"';
+commands.push('timeout 1050 env -i PATH="$PATH" HOME="$PWD" '+target+' ARENA_ID="$ARENA_ID" bash run.sh '+mode+(compare?' '+mib:'')+(prior?' af-'+prior:'')+' </dev/null','echo COMPLETE');
 const script=commands.join('\n')+'\n';
-const manifest={repository:'sahariar-nur/aftermath',codespace:'literate-space-pancake-4qrxr74wxwq5hqrr9',
+const manifest={repository:'sahariar-nur/aftermath',codespace:local?null:authorizedCodespace(),providers,
   staging:'/tmp/af-'+id,files:Object.fromEntries(files.map(([name,data])=>[name,sha256(data)])),
   scriptHash:sha256(script),operations:[
-    'Start only the named Codespace. Verify identity. Dispatch the reviewed script once over SSH.',
+    local?'Use only the local Linux Docker daemon. Run the approved script once.':
+      'Start only the named Codespace. Verify identity. Dispatch the reviewed script once over SSH.',
     ...(prior?['Check only for leftover project resources, image and staging from af-'+prior+' before running. Fail closed if present.']:[]),
     'Install pinned ALK with npm ci, test offline evaluator, build isolated API and run Compose with pinned Redis and Traefik.',
     compare?
-      'Operator calls Groq openai/gpt-oss-20b once for a prediction from configuration facts. Future AGI receives run metadata and three synthetic outcome claims for tracing and groundedness. No credentials in sandbox. In this project only, seed one value, compare live CONFIG SET maxmemory to '+mib+' MiB vs Redis restart plus the same setting. Probe HTTP and Redis during both, restore 16 MiB and empty the store. No deployment.':
+      (providers.llm?'Groq receives configuration facts for one prediction. ':'Groq off. ')+
+      (providers.future?'Future AGI receives run metadata and synthetic claims. ':'Hosted Future AGI off. ')+
+      'In this project only, seed one value, compare live CONFIG SET maxmemory to '+mib+' MiB vs Redis restart plus the same setting. Probe HTTP and Redis during both, restore 16 MiB and empty the store. No deployment.':
     mode==='tournament'?
       '18 trials with isolated policies. Seed fresh data. Pause Redis and/or stop API or proxy in this project only. Allow only unpause and start repairs. Grade HTTP and Redis reads, restore services and remove each trial key.':
       'Probe an absent random key, write a fresh synthetic value and compare proxy and Redis reads. Check positive and negative rewards.',
-    'Remove this project, its image and staging files. Stop the named Codespace and verify Shutdown. No API credentials or host ports.'
+    'Remove this project, its image and staging files. No API credentials or published ports in the sandbox.'+
+      (local?'':' Stop the named Codespace and verify Shutdown.')
   ]};
 const plan={id,commit,createdAt:new Date().toISOString(),purpose:'Track 05 '+mode,manifest};
 const planHash='sha256:'+sha256(canonicalize(plan));
@@ -63,6 +73,7 @@ await save('plan',{...plan,planHash});
 const service=new HumanApprovalService(db,async s=>s.role==='human' && s.authenticated);
 const approval=await service.issueShortCode(request,{authenticated:true,identity:'interactive-human',role:'human'},1800000);
 console.log(JSON.stringify({id,commit,planHash,file:root+'plan.json'}));
+console.log(manifest.operations.join('\n'));
 process.send?.({id,commit});
 const rl=createInterface({input:process.stdin,output:process.stdout});
 let answer;
@@ -90,7 +101,7 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
   }
   if(compare){
     const {advise}=await import('./advisor.mjs');
-    return advise({id,mib,files,save,dispatch,planHash});
+    return advise({id,mib,files,save,dispatch,planHash,local,expectedProviders:providers});
   }
   const lines=await dispatch();
   if(mode==='tournament'){

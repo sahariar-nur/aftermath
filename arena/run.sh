@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
-[[ ${CODESPACE_NAME:-} == literate-space-pancake-4qrxr74wxwq5hqrr9 ]]
+if [[ ${AF_LOCAL_DOCKER:-} == 1 ]]; then
+  [[ $(uname -s) == Linux && -S /var/run/docker.sock ]]
+else
+  [[ $(printf %s "${CODESPACE_NAME:-}" | sha256sum | cut -d' ' -f1) == 23c0ac4f78baa827e9e26a6b82409b8a091d123a26c711f3f1b75d05480cde8f ]]
+fi
 [[ $ARENA_ID =~ ^af-[a-f0-9-]{36}$ && $PWD == /tmp/"$ARENA_ID" ]]
 [[ $(docker context show) == default && -z ${DOCKER_HOST:-} ]] || { echo FAILED context; exit 1; }
 export COMPOSE_DISABLE_ENV_FILE=1 ARENA_IMAGE=aftermath-arena:"$ARENA_ID"

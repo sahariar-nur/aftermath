@@ -1,1 +1,0 @@
-{"traceId":"c867b699-b1b7-4e2a-8cb4-51f1018137e4","spanId":"f29c705c-f1f7-41ed-b9dc-c196d4d917e3","name":"dependency_analyze","startedAt":"2026-12-25T08:42:11.223Z","endedAt":"2026-12-25T08:42:11.275Z","status":"ok","attributes":{"nodes":10,"edges":15,"futureAgi":"blocked_missing_keys"}}
