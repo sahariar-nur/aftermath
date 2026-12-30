@@ -1,0 +1,22 @@
+[
+  {
+    "option": "expected_output",
+    "result": {
+      "name": "equals",
+      "output": 0,
+      "reason": "METRIC_CONFIG_INVALID",
+      "runtime": 0,
+      "output_type": "score"
+    }
+  },
+  {
+    "option": "expected",
+    "result": {
+      "name": "equals",
+      "output": 1,
+      "reason": "EQUAL",
+      "runtime": 0,
+      "output_type": "score"
+    }
+  }
+]

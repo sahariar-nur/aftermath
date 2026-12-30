@@ -2,7 +2,48 @@
 
 **See it break before it breaks.** A service can report healthy while its users wait for a request that never returns. AFTERMATH investigates proposed changes by tracing dependencies, testing a forecast in an isolated sandbox and comparing the result with a safer alternative.
 
+## SoloForge · Future AGI Hacks · Problem 02 · Track 05
+
+**Should the on-call engineer restart Redis to raise its memory limit?** In our disposable Compose stack, both methods reached 27 MiB. After restart the health endpoint returned 200 and the user's key returned 404. Changing the limit in place kept the value in all three sampled reads. Both fresh Groq forecasts said **UNSAFE**. The older Mission 005 forecast remains **MISSED**.
+
+[108-second demo](docs/track05/demo.mp4) · [Trace and evaluations](docs/track05/08-trace-evals.png) · [Evidence](docs/track05/runs.json) · [Submission draft and limits](docs/TRACK-05.md) · [Environment contract](arena/README.md)
+
+![A blocked restart and an alternative with verified reads](docs/track05/04-decision.png)
+
+```mermaid
+flowchart LR
+  J[Judge selects 17 to 32 MiB] --> H[One-use terminal approval]
+  H --> A[Read route and service configuration]
+  A --> F[Record Groq forecast]
+  F --> C[Disposable Compose comparison]
+  C --> V[Check HTTP, Redis and ALK equality]
+  V --> R[Block, recommend or report unknown]
+  R --> T[Future AGI trace and groundedness scores]
+  P[Isolated recovery policy] --> M[Allowlisted repairs]
+  M --> V
+```
+
+After [clean setup](#clean-setup), run the following from the checkout.
+
+```powershell
+npm ci --prefix arena --ignore-scripts
+npm test --prefix arena
+node --test scripts/track05-*.test.mjs
+```
+
+The **private operator** runs from the authorized Windows checkout at `D:\AFTERMATH` with GitHub CLI at `tools/gh/bin/gh.exe`, its existing SSH identity, the named Codespace and an interactive terminal. No production command exists. Only the operator needs the credentials in [arena setup](arena/README.md).
+
+- `npm run arena` scores six policies over easy, medium and hard tasks. The repair policy scored 3/3. No-op and four invalid-action controls each scored 0/3. The controls request forbidden moves symbolically. The isolated policy cannot submit a reward.
+- `npm run live` serves http://127.0.0.1:4185/. Select a target and press **Test change**. Review the plan and approve in the terminal. Open **See evidence** after shutdown and use **Reset** to clear the view. No browser request grants approval.
+- `npm run advise -- 23` performs the same comparison without a browser. A new run uses a new plan, identifier and random value.
+
+The agent checks the committed service definitions, records its forecast before testing both paths and verifies the actual key through the proxy and directly in Redis. A contradiction can block the change. Insufficient evidence yields unknown. The [TypeScript Agent Learning Kit](https://docs.futureagi.com/docs/agent-learning-kit/evals) evaluates exact matches. TraceAI and hosted evaluations provide independent records. An invalid ALK option initially looked like a failed agent. [The regression check](arena/reward.test.mjs) now rejects that score.
+
+The existing [devcontainer](.devcontainer/devcontainer.json) defines a Node 22 Linux workspace with Docker-in-Docker. It does not provision the private operator, credentials or SSH identity. See [the submission notes](docs/TRACK-05.md) for reproducibility, pre-15-December evidence and limits.
+
 ## Run the presentation
+
+This section covers the earlier **offline replay**. The historical checklist and pitch linked below predate Track 05.
 
 After [clean setup](#clean-setup), disconnect from the internet and run one command in the checkout.
 
@@ -56,7 +97,7 @@ AFTERMATH checks model claims against cited evidence and measured requests. Miss
 
 ### Scope and limitations
 
-This is the private **Problem 02** engineering demonstration. The [current event rules](https://spaces.geekroom.co.in/hackathons/future-agi-hacks) assign conversational memory to **Track 02**. Omega Memory, a live unseen-person test and public availability remain missing. This replay accepts no new infrastructure input. The local trace and score screens reproduce checked records, not a live Future AGI UI. Private captures stay outside Git. Mobile checks used Chrome emulation. Buildings are illustrative, with one district grouping the two Nginx web replicas. The clock follows a staged rewind of run 01.
+The historical replay accepts no new infrastructure input. Its trace and score screens reproduce recorded observations. Chrome emulation supplied mobile checks. Buildings are illustrative, with one district grouping the two Nginx web replicas. The current entry is Track 05.
 
 ## Requirements
 
