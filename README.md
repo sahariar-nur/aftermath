@@ -4,7 +4,7 @@
 
 ## SoloForge · Future AGI Hacks · Problem 02 · Track 05
 
-**Should the on-call engineer restart Redis to raise its memory limit?** In our disposable Compose stack, both methods reached 27 MiB. After restart the health endpoint returned 200 and the user's key returned 404. Changing the limit in place kept the value in all three sampled reads. Both fresh Groq forecasts said **UNSAFE**. The older Mission 005 forecast remains **MISSED**.
+**Should the on-call engineer restart Redis to raise its memory limit?** In our disposable Compose stack, both methods reached 27 MiB. After restart the health endpoint returned 200 and the synthetic key returned 404. Changing the limit in place kept the value in all three sampled reads. Groq predicted **UNSAFE** in both completed comparisons. The older Mission 005 forecast remains **MISSED**.
 
 [108-second demo](docs/track05/demo.mp4) · [Trace and evaluations](docs/track05/08-trace-evals.png) · [Evidence](docs/track05/runs.json) · [Submission draft and limits](docs/TRACK-05.md) · [Environment contract](arena/README.md)
 
@@ -23,13 +23,7 @@ flowchart LR
   M --> V
 ```
 
-After [clean setup](#clean-setup), run the following from the checkout.
-
-```powershell
-npm ci --prefix arena --ignore-scripts
-npm test --prefix arena
-node --test scripts/track05-*.test.mjs
-```
+The [clean setup](#clean-setup) runs the project, arena and receipt tests without cloud credentials. A fresh clone can also run the [offline presentation](#run-the-presentation). Live comparisons and tournaments require the private operator.
 
 The **private operator** runs from the authorized Windows checkout at `D:\AFTERMATH` with GitHub CLI at `tools/gh/bin/gh.exe`, its existing SSH identity, the named Codespace and an interactive terminal. No production command exists. Only the operator needs the credentials in [arena setup](arena/README.md).
 
@@ -111,21 +105,26 @@ Only for separately authorized external workflows
 - GitHub CLI for the authorized Codespace workflow
 - User-provided provider credentials in a local `.env` file only
 
-Copy `.env.example` to `.env` and fill only credentials required for the operation you are explicitly running. Credential values are never printed or committed.
+For authorized live runs only, copy `.env.example` to `.env` and fill the required settings. Keep this file out of Git.
 
 ## Clean setup
 
+On Windows with Git, Node and pnpm installed, start in a writable parent directory. The clone step requires repository access while the project is private. Use a new destination. If you already have a clean Git clone, start inside it at the TEMP line. The tests read committed files with Git, so a ZIP without Git history is insufficient.
+
 ```powershell
-Set-Location D:\AFTERMATH
+git clone https://github.com/sahariar-nur/aftermath.git clean-aftermath
+Set-Location clean-aftermath
 $env:TEMP = $env:TMP = (New-Item -Force -ItemType Directory test-tmp).FullName
 $env:npm_config_cache = "$PWD\npm-cache"
 $env:pnpm_config_cache_dir = "$PWD\npm-cache\pnpm"
-git clone https://github.com/sahariar-nur/aftermath.git test-tmp/clean-008
-Set-Location test-tmp/clean-008
-pnpm install --frozen-lockfile --ignore-scripts --store-dir D:/AFTERMATH/.pnpm-store
-npm run build
+pnpm install --frozen-lockfile --ignore-scripts --store-dir "$PWD\.pnpm-store"
+npm ci --prefix arena --ignore-scripts --no-audit --no-fund
 npm test
+npm test --prefix arena
+node --test scripts/track05-*.test.mjs
 ```
+
+`npm test` builds the TypeScript output first. Run all three suites and check for zero failures and skips. With dependencies installed, `npm run present` serves the recorded presentation on loopback. It does not contact the operator. A separate clone does not inherit the private checkout's credentials or permission to start a Codespace.
 
 ## Preflight
 

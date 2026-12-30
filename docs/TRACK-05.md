@@ -14,7 +14,9 @@ Private submission draft for **Future AGI Hacks, Problem 02, Engineering at ente
 
 **How we avoid hallucination.** The operator records the source lines, file hashes, plan and model answer before testing. Neither the model nor a policy awards itself points. The original value must survive an HTTP read and an independent Redis read. A healthy endpoint alone cannot verify preservation. The agent refuses unsupported targets and reports unknown for missing evidence. Human approval is tied to the exact commit and plan. No recommendation deploys anything.
 
-**Before 15 December.** The oldest reachable commit in this checkout is `85b7a4b` dated 25 December 2026. The full local ref history contains zero commits before 15 December 2026 at 00:00 IST. This cannot establish whether earlier uncommitted or external work existed. Author confirmation is outstanding. The licensed API predates the build. Missions 001–008 and the earlier replay precede the final Track 05 work.
+**Before 15 December.** No original AFTERMATH implementation is evidenced before 15 December 2026 at 00:00 IST. No reachable Git author or committer date precedes that cutoff. The root commit `85b7a4b` is dated 25 December IST. [Mission 001](mission-001.md) records a 24 December research check. Neither record rules out uncommitted work, previous private prototypes or work outside this repository. Those remain unknown pending confirmation.
+
+The bundled third-party notices predate the cutoff. The [Space Grotesk font notice](../web/SPACE-GROTESK-LICENSE.txt) is dated 2020 and both [fixture](../scripts/mission6-fixture/LICENSE) and [API](../arena/api/LICENSE) carry the same 2025 MIT notice. These establish prior third-party attribution, not a date for the local integration or an independent timestamp for every file.
 
 ## What a judge can verify
 
@@ -35,5 +37,7 @@ With Agent Learning Kit 0.4.1, identical strings produced output 0 and reason ME
 ## Reproduction and release limits
 
 Follow the [clean setup](../README.md#clean-setup) and the [environment contract](../arena/README.md). The devcontainer definition is provided for development. Building it is separate from running the already authorized Codespace. Do not put secrets in the image. The private operator requires the configured Windows checkout, credentials, GitHub CLI and access to its bound Codespace. A new judge without access can build, test and inspect the recorded observations locally. A portable live installation for an independent judge remains unverified.
+
+A judge needs a Git checkout to run the offline tests. The film shows the advisor, while the tournament runs six bundled policies. In the recorded hard task the worker saw Redis paused and both API and proxy exited. It proposed `resume-redis`, `start-api`, then `start-proxy`. The verifier now checks the complete ordered action list. A judge-supplied policy adapter and execution on arbitrary repositories are outside the demonstrated interface.
 
 The repository remains private. Public access, registration confirmation, a complete prior-work disclosure and submission are owner actions. Review local Git author and committer metadata and binary assets before any release. Run `node scripts/track05-privacy.mjs` for the redacted local-ref scan. A clean pattern match cannot establish the absence of sensitive data. Do not rewrite history without separate permission.

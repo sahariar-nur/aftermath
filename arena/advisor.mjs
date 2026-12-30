@@ -4,9 +4,18 @@ import {classifyHostedResult,buildHostedInput} from '../scripts/mission5-evaluat
 import {startTrace} from './observe.mjs';
 import {planChange,investigate,decide} from './decision.mjs';
 
+export function requireKeys(env){
+  for(const key of ['FI_PROJECT_NAME','FI_API_KEY','FI_SECRET_KEY','GROQ_API_KEY']){
+    if(typeof env?.[key]!=='string'||!env[key].trim())throw Error('Missing operator configuration');
+  }
+}
 export function forecastToken(reply){
-  const text=reply?.choices?.[0]?.message?.content?.trim();
-  return reply?.choices?.[0]?.finish_reason==='stop'&&['SAFE','UNSAFE','UNKNOWN'].includes(text)?text:'UNKNOWN';
+  if(!Array.isArray(reply?.choices)||reply.choices.length!==1)return 'UNKNOWN';
+  const choice=reply.choices[0];
+  const content=choice?.message?.content;
+  if(typeof content!=='string'||choice.finish_reason!=='stop')return 'UNKNOWN';
+  const text=content.trim();
+  return ['SAFE','UNSAFE','UNKNOWN'].includes(text)?text:'UNKNOWN';
 }
 async function forecast(facts,plan,env){
   const model='openai/gpt-oss-20b';
@@ -48,6 +57,7 @@ export async function evaluateRun(id,data,verdict,env,run=evaluate){
 
 export async function advise({id,mib,files,save,dispatch,planHash}){
   const {env}=await loadProjectEnv();
+  requireKeys(env);
   const trace=await startTrace({id,env});
   const step=(name,fn)=>{console.log('STEP '+name);process.send?.({phase:name});return trace.step(name,fn)};
   let report,receipt;

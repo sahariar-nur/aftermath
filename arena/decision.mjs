@@ -1,5 +1,4 @@
 import {parse} from 'yaml';
-import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 
 const digest=value=>createHash('sha256').update(value).digest('hex');
@@ -31,7 +30,8 @@ export function planChange(facts,mib){
 }
 export function decide(data,mib){
   const unknown={verdict:'UNKNOWN',alternative:'UNKNOWN',apply:false};
-  if(!data||data.mib!==mib||!valid(data.expectedHash)||data.reset!==true)return unknown;
+  if(!Number.isInteger(mib)||mib<17||mib>32||!data||data.mib!==mib||
+    !valid(data.expectedHash)||data.reset!==true)return unknown;
   const {baseline:b,proposed:p,alternative:a}=data;
   const intact=x=>x?.health===200&&x.http===200&&x.observedHash===data.expectedHash&&
     x.directHash===data.expectedHash&&x.preserved===true&&x.alk===1&&valid(x.instanceHash);
@@ -41,10 +41,10 @@ export function decide(data,mib){
   const reads=a?.samples;
   const verified=intact(a)&&a.limitBytes===mib*limit&&a.instanceHash===b.instanceHash&&
     Array.isArray(reads)&&reads.length>=3&&Number.isSafeInteger(a.started)&&Number.isSafeInteger(a.finished)&&
-    a.started<=a.finished&&reads.every(s=>Number.isSafeInteger(s.started)&&Number.isSafeInteger(s.finished)&&
-      s.started<=s.finished&&s.http===200&&s.match===true)&&
-    reads.some(s=>s.finished<=a.started)&&reads.some(s=>s.started>=a.finished)&&
-    reads.some(s=>s.started<=a.finished&&s.finished>=a.started);
+    a.started<a.finished&&reads.every((s,i)=>Number.isSafeInteger(s?.started)&&Number.isSafeInteger(s.finished)&&
+      s.started<s.finished&&(!i||reads[i-1]?.finished<=s.started)&&s.http===200&&s.match===true)&&
+    reads[0]?.finished<=a.started&&reads.at(-1)?.started>=a.finished&&
+    reads.some(s=>s?.started<a.finished&&s.finished>a.started);
   return {verdict:'BLOCK',alternative:verified?'IN_PLACE':'UNKNOWN',apply:false,
     successfulSamples:verified?reads.length:null,
     evidence:['comparison.json#/baseline','comparison.json#/proposed','comparison.json#/alternative']};

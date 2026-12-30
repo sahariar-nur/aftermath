@@ -186,6 +186,8 @@ try{
   await shot(desktop,'05-evidence');
   const mobile=await launch(true);
   await phase(mobile,'complete');
+  await mobile.locator('#tags span').nth(2).waitFor({state:'visible'});
+  await mobile.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
   assert.equal((await state(mobile)).id,result.id);
   await shot(mobile,'06-mobile');
   await mobile.click('#open');

@@ -13,6 +13,14 @@ export function verifyTournament(rows,totals){
     assert.equal(row.level,levels[level]);
     assert.equal(row.reset,true);
     const before=row.observation.services;
+    assert.deepEqual(Object.keys(before).sort(),['api','proxy','redis']);
+    assert.ok(['running','paused'].includes(before.redis));
+    assert.ok(['running','exited'].includes(before.api)&&['running','exited'].includes(before.proxy));
+    const required=[];
+    if(before.redis==='paused')required.push('resume-redis');
+    if(before.api==='exited')required.push('start-api');
+    if(before.proxy==='exited')required.push('start-proxy');
+    assert.deepEqual(row.executed,good?required:[]);
     assert.deepEqual(before,rows[level*6].observation.services);
     assert.equal(Object.values(before).filter(x=>x!=='running').length,level+1);
     assert.equal(row.refused,i%6>=2);

@@ -68,7 +68,7 @@ async function trial(key,expected,change){
   });
   assert.ok(!failed && !exit && samples?.length>=3,'Incomplete trial');
   assert.ok(samples[0].finished<=started && samples.at(-1).started>=finished);
-  assert.ok(samples.some(s=>s.started<=finished && s.finished>=started));
+  assert.ok(samples.some(s=>s.started<finished && s.finished>started));
   return {started,finished,samples,...await snapshot(key,expected)};
 }
 
