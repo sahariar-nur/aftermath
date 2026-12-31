@@ -63,6 +63,10 @@ curl -fsS "$url/state"
 curl -fsS -H "Origin: $url" -H 'Content-Type: application/json' -d '{}' "$url/reset"
 ```
 
+[Verified 49-episode tournament](docs/track05/tournament-49.json) · [Judge policy contract](arena/README.md#supply-a-judge-policy) · [Two-move example](examples/two-moves.cjs)
+
+Run `node arena/metric-check.mjs` after setup to reproduce the Agent Learning Kit configuration error and correction. The same input scores 0 with `METRIC_CONFIG_INVALID` and 1 with `EQUAL` after correcting the option.
+
 ### Optional providers
 
 Only put your own settings in the checkout's ignored `.env` before starting. Restart after changing settings.
@@ -76,6 +80,8 @@ Only put your own settings in the checkout's ignored `.env` before starting. Res
 After installation and build, run `node scripts/provider-check.mjs` to check each configured model independently and verify Future AGI project access. Gemini is a standalone diagnostic only. Run `node scripts/futureagi-trace.mjs` to create and retrieve a single synthetic forecast span. Neither command runs Docker. Both load only this checkout’s ignored `.env`. A project lookup alone cannot establish trace ingestion or evaluation access.
 
 ### Verify and recover
+
+The public Linux comparison was reproduced at `723e5cb` from a clean checkout with Node 24.22.2 and Docker 29.9.2. pnpm warned that the evaluation package lacks the optional `fi` CLI file. This workflow uses the SDK directly. A failed installation or build still stops the run.
 
 After setup run all three suites from the checkout:
 

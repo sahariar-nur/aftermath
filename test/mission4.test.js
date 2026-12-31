@@ -40,13 +40,57 @@ test('approval lock reclaims only an aged lock owned by a dead process', async (
   await rm(lock, { recursive: true, force: true });
 });
 
+async function ownStartIdentity() {
+  if (process.platform === 'linux') {
+    const stat = await readFile('/proc/self/stat', 'utf8');
+    return BigInt(stat.slice(stat.lastIndexOf(')') + 1).trim().split(/\s+/)[19]);
+  }
+  const k = process.getBuiltinModule('node:ffi').dlopen('kernel32.dll', {
+    GetCurrentProcess: { arguments: [], return: 'uint64' },
+    GetProcessTimes: { arguments: ['uint64', 'buffer', 'buffer', 'buffer', 'buffer'], return: 'int32' }
+  }).functions;
+  const created = Buffer.alloc(8);
+  assert.ok(k.GetProcessTimes(k.GetCurrentProcess(), created, Buffer.alloc(8), Buffer.alloc(8), Buffer.alloc(8)));
+  return created.readBigUInt64LE() + 584388n * 86400n * 10000000n; // Days from 0001 to 1601 in .NET ticks
+}
+
 test('approval lock rejects a reused PID by checking process start identity', async () => {
   const root = await fixture('mission4-lock-reuse-'); const file = path.join(root, 'approvals.json'); const lock = `${file}.lock`;
-  await mkdir(lock); await writeFile(path.join(lock, 'owner.json'), JSON.stringify({ version: 2, pid: process.pid, identity: 'different-process-start', token: 'stale', createdAt: new Date(Date.now() - 60_000).toISOString() }));
+  await mkdir(lock);
+  const marker = path.join(lock, 'owner.json');
+  const owner = { version: 2, pid: process.pid, token: 'stale', createdAt: new Date(Date.now() - 60_000).toISOString() };
+  const start = await ownStartIdentity();
   const service = new HumanApprovalService(file, async () => true);
-  const receipt = await service.issue(request('pid-reuse'), { authenticated: true, identity: 'alice', role: 'human' });
+  const issue = () => service.issue(request('pid-reuse'), { authenticated: true, identity: 'alice', role: 'human' });
+  for (const identity of [String(start), undefined, 'different-process-start']) {
+    const bytes = JSON.stringify({ ...owner, identity });
+    await writeFile(marker, bytes);
+    await assert.rejects(issue, error => error instanceof ApprovalError && error.code === 'approval_store_unavailable');
+    assert.equal(await readFile(marker, 'utf8'), bytes);
+    await assert.rejects(readFile(file), { code: 'ENOENT' });
+  }
+  await writeFile(marker, JSON.stringify({ ...owner, identity: String(start - 1n) }));
+  const receipt = await issue();
   assert.ok(receipt.approvalId);
-  await rm(lock, { recursive: true, force: true });
+  await assert.rejects(readFile(marker), { code: 'ENOENT' });
+});
+
+if (process.platform === 'win32') test('approval lock retains a live PID marker when Windows cannot report its start time', async t => {
+  // Use a fresh module so a cached kernel binding cannot mask the failed lookup.
+  const { withFileLock } = await import('../dist/mission4.js?unavailable-identity');
+  const root = await fixture('mission4-lock-unknown-');
+  const file = path.join(root, 'approvals.json');
+  const marker = path.join(file + '.lock', 'owner.json');
+  await mkdir(file + '.lock');
+  const bytes = JSON.stringify({ version: 2, pid: process.pid, identity: String(await ownStartIdentity() - 1n), createdAt: new Date(Date.now() - 60_000).toISOString() });
+  await writeFile(marker, bytes);
+  const original = process.getBuiltinModule;
+  const lookup = t.mock.method(process, 'getBuiltinModule', name => name === 'node:ffi' ? undefined : original(name));
+  let invoked = false;
+  await assert.rejects(withFileLock(file, async () => { invoked = true; }), { code: 'approval_store_unavailable' });
+  assert.ok(lookup.mock.calls.some(call => call.arguments[0] === 'node:ffi'));
+  assert.equal(invoked, false);
+  assert.equal(await readFile(marker, 'utf8'), bytes);
 });
 
 test('repository content stays untrusted and cannot authorize mutation', () => {

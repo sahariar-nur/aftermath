@@ -1,8 +1,6 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { lstat, readFile, realpath, rmdir, stat, unlink } from 'node:fs/promises';
 import { createServer, type Server } from 'node:net';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import path from 'node:path';
 import type { JsonValue } from './mission4-types.js';
 import { inDirectory, readRegular, type HeldDirectory } from './storage.js';
@@ -157,7 +155,20 @@ export interface ShortCodeApprovalReceipt { approvalId: string; token: string; e
 export class ApprovalError extends Error { constructor(public readonly code: string, message: string) { super(message); } }
 const LOCK_TIMEOUT_MS = 30_000;
 const LOCK_STALE_GRACE_MS = 30_000;
-const execFileAsync = promisify(execFile);
+type ProcessKernel = {
+  OpenProcess(access: number, inherit: number, pid: number): bigint;
+  GetProcessTimes(handle: bigint, created: Buffer, exited: Buffer, kernel: Buffer, user: Buffer): number;
+  CloseHandle(handle: bigint): number;
+};
+function loadProcessKernel(): ProcessKernel {
+  const ffi = process.getBuiltinModule('node:ffi') as unknown as { dlopen(name: string, api: object): { functions: ProcessKernel } };
+  return ffi.dlopen('kernel32.dll', {
+    OpenProcess: { arguments: ['uint32', 'int32', 'uint32'], return: 'uint64' },
+    GetProcessTimes: { arguments: ['uint64', 'buffer', 'buffer', 'buffer', 'buffer'], return: 'int32' },
+    CloseHandle: { arguments: ['uint64'], return: 'int32' }
+  }).functions;
+}
+let processKernel: ProcessKernel | undefined;
 async function processStartIdentity(pid: number): Promise<string | null> {
   try {
     if (process.platform === 'linux') {
@@ -168,9 +179,16 @@ async function processStartIdentity(pid: number): Promise<string | null> {
       return fields[19] ?? null; // field 22 (starttime), after pid/comm
     }
     if (process.platform === 'win32') {
-      const result = await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `(Get-Process -Id ${Math.trunc(pid)}).StartTime.ToUniversalTime().Ticks`], { windowsHide: true, timeout: 2000, maxBuffer: 4096 });
-      const value = result.stdout.trim();
-      return value || null;
+      const k = processKernel ??= loadProcessKernel();
+      const handle = k.OpenProcess(0x1000, 0, pid); // PROCESS_QUERY_LIMITED_INFORMATION
+      if (!handle) return null;
+      try {
+        const created = Buffer.alloc(8);
+        if (!k.GetProcessTimes(handle, created, Buffer.alloc(8), Buffer.alloc(8), Buffer.alloc(8))) return null;
+        // Legacy markers use .NET UTC ticks. FILETIME starts in 1601 instead of year 1.
+        const ticks = created.readBigUInt64LE();
+        return ticks ? String(ticks + 504911232000000000n) : null;
+      } finally { k.CloseHandle(handle); }
     }
   } catch { /* unavailable: callers fail closed */ }
   return null;
@@ -232,7 +250,7 @@ async function retireLegacyMarker(held: HeldDirectory, name: string) {
     try {
       process.kill(owner.pid, 0);
       const current = await processStartIdentity(owner.pid);
-      alive = !current || typeof owner.identity !== 'string' || !owner.identity || owner.identity === current;
+      alive = !current || typeof owner.identity !== 'string' || !/^(0|[1-9]\d*)$/.test(owner.identity) || owner.identity === current;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ESRCH') alive = false;
     }
