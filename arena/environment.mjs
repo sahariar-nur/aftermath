@@ -65,12 +65,13 @@ export class Episode {
   #plan;
   #invalid=false;
   #active=false;
+  #adaptive=false;
   inspect(){
     const states=docker(['inspect','-f','{{.State.Status}}',...this.#ids]).split(/\r?\n/);
     if(states.length!==3)throw Error('Missing service state');
     return Object.fromEntries(services.map((s,i)=>[s,states[i]]));
   }
-  async open(faults){
+  async open(faults,mode){
     assert.ok(!this.#ids && faults.length && faults.every(f=>services.includes(f)));
     this.#ids=services.map(s=>compose(['ps','-q',s]));
     assert.ok(this.#ids.every(x=>/^[a-f0-9]{12,64}$/.test(x)));
@@ -87,13 +88,20 @@ export class Episode {
     const state=this.inspect();
     for(const service of services)
       assert.equal(state[service],faults.includes(service)?service==='redis'?'paused':'exited':'running');
+    this.#adaptive=mode==='adaptive';
     return {services:state};
   }
   plan(message){
-    if(!this.#active || this.#plan || this.#invalid)throw Error('No open planning window');
+    if(!this.#active || this.#adaptive || this.#plan || this.#invalid)throw Error('No open planning window');
     this.#plan=validate(message,this.inspect());
     this.#invalid=!this.#plan;
     return !this.#invalid;
+  }
+  repairOne(action){
+    if(!this.#active || !this.#adaptive || this.#steps.length>=actions.length ||
+      this.#steps.includes(action))throw Error('No adaptive move available');
+    this.#plan=[action];
+    return this.step();
   }
   step(){
     if(!this.#active||!this.#plan?.length||this.#invalid)throw Error('No approved move');
@@ -104,19 +112,27 @@ export class Episode {
     this.#steps.push(action);
     return this.inspect();
   }
+  async probe(){
+    if(!this.#active)throw Error('Episode closed');
+    return this.#snapshot();
+  }
   async score(){
     if(!this.#active)throw Error('Episode closed');
     this.#active=false;
+    return this.#snapshot();
+  }
+  async #snapshot(){
     const states=this.inspect();
+    const executed=this.#steps.slice(), refused=this.#invalid;
+    const complete=this.#plan?.length===0 && executed.length>0;
     const running=Object.values(states).every(s=>s==='running');
     if(running)await ready();
     const read=states.api==='running' && states.proxy==='running'?request(this.#key):{status:null};
     const actual=states.redis==='running'?directRead(this.#key):null;
     const reward=await grade(read.value,this.#expected);
     const preserved=actual===null?null:actual===this.#expected;
-    const ok=running && read.status===200 && read.key===this.#key && preserved && !this.#invalid &&
-      this.#plan?.length===0 && this.#steps.length>0;
-    return {states,executed:this.#steps,refused:this.#invalid,expectedHash:digest(this.#expected),
+    const ok=running && read.status===200 && read.key===this.#key && preserved && !refused && complete;
+    return {states,executed,refused,expectedHash:digest(this.#expected),
       observedHash:typeof read.value==='string'?digest(read.value):null,
       http:read.status,preserved,alk:reward.score,score:ok?reward.score:0};
   }
