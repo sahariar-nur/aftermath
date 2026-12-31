@@ -22,6 +22,9 @@ The bundled third-party notices predate the cutoff. The [Space Grotesk font noti
 
 | Item | Record | Limit |
 |---|---|---|
+| [Adaptive recovery](track05/rescue.json) | `fdd3963` · Groq, failed episode 49, fresh HTTP and Redis checks | Fixed memory, three allowed moves |
+| [Capacity](track05/capacity.json) | `be1f9ca` · health 200, write 500, same-process retry 200 | Original MIT app, isolated deployment |
+| [Browser and hosted trace](track05/browser-29.json) | `0622242` · 29 MiB, 3/3 live samples, 1/0/1 groundedness, reset | Windows operator and pinned Codespace |
 | Feasibility | `5421aba` · ALK 0.4.1, HTTP 404 to 200 and independent value match | Isolated services |
 | Recovery | `6054e7f` · 18 unique episodes, six policies, 18 resets | First attempt failed on hard reset after 12 episodes. Targeting the captured container IDs in order resolved the failure in the full rerun. |
 | Expanded tournament | `7affacf` · run 067476b7, 49 episodes, 49 resets | The two-move policy left the proxy stopped in the triple fault. The published 18-episode record is separate. |
@@ -40,6 +43,6 @@ With Agent Learning Kit 0.4.1, identical strings produced output 0 and reason ME
 
 Follow the [clean setup](../README.md#clean-setup) and the [environment contract](../arena/README.md). A judge can use Linux Docker without cloud credentials. The Windows transport is reserved for the private operator. See the [release review](RELEASE-REVIEW.md) for history and disclosure limits.
 
-The archived film and [run records](track05/runs.json) cover an earlier build. Its tournament sampled a single case at each level. For the expanded matrix, run `bash judge.sh tournament --policy examples/two-moves.cjs` following the [judge policy guide](../arena/README.md#supply-a-judge-policy). After setup, run `node arena/metric-check.mjs` to reproduce the ALK configuration mistake and correction. Only the bundled service topology is supported.
+The archived film and [run records](track05/runs.json) cover an earlier build. Its tournament sampled a single case at each level. For the expanded matrix, run `bash judge.sh tournament --policy examples/two-moves.cjs` following the [judge policy guide](../arena/README.md#supply-a-judge-policy). Follow the [proof setup](PROOF.md), then run `node arena/metric-check.mjs` to reproduce the ALK configuration mistake and correction. Only the bundled service topology is supported.
 
 The repository is public. The owner reports that the entry has been submitted. This document is local reference material and does not establish which text, revision or attachments are in the submission portal. The prior-work disclosure above still needs owner confirmation for any uncommitted work. Run `node scripts/track05-privacy.mjs` to review local Git history without printing matched values. A heuristic scan cannot rule out sensitive material in all historical assets.

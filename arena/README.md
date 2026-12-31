@@ -2,7 +2,19 @@
 
 Run `bash judge.sh tournament` from a clean Linux checkout following the [setup](../README.md#clean-setup). Review the displayed plan file and approve that exact trial in the terminal. The command builds, starts the isolated services, prints an EPISODE per trial and a SCORES object, checks the evidence and checks local Docker cleanup. The approval expires after 30 minutes. No hosted evaluator or cloud key is needed for the rewards.
 
-For unit tests alone use `npm ci --prefix arena --ignore-scripts`, then `npm test --prefix arena`. Tests use the locked Agent Learning Kit TypeScript SDK. For fixture lineage and changes see [Mission 006](../docs/MISSION-006-FIXTURE.md) and [the bundled MIT notice](api/LICENSE). The retained API runs with a patched lock in a restricted Compose topology. Redis uses volatile test storage.
+After the root dependency install and TypeScript build, use `npm ci --prefix arena --ignore-scripts`, then `npm test --prefix arena`. Tests use the locked Agent Learning Kit TypeScript SDK. For fixture lineage and changes see [Mission 006](../docs/MISSION-006-FIXTURE.md) and [the bundled MIT notice](api/LICENSE). The retained API runs with a patched lock in a restricted Compose topology. Redis uses volatile test storage.
+
+## Investigate, repair and recheck
+
+Choose one or more distinct services, for example `bash judge.sh rescue api,proxy`. Inspect the plan before approving. Optional Groq input includes only synthetic faults and prior moves. Groq chooses from a fixed action vocabulary. If no proposal is available, local planning takes over. A fresh snapshot gates every move. Only one unpause or start per affected container is possible. A second matching probe and a successful reset are required to finish.
+
+The memory is the hash-pinned 49-episode record. Among prior unrefused failures with the same faults, the planner recalls the longest attempt. Only the triple fault has a prior partial repair. For the other six it recalls no action. The [replay](../docs/PROOF.md) explains how to check this evidence. This is fixed experience, with no automatic learning across users.
+
+## Check write availability
+
+`bash judge.sh capacity` uses the MIT server and Redis client from ArtemRivnyi/docker-multi-container-demo revision `58527d51b06e089e398b3a131b097d66f864f9af`. The [source check](upstream.mjs) restores stripped trailing spaces and verifies retained hashes. AFTERMATH supplies the isolated Compose configuration, production lockfile and static proxy routing. The upstream deployment includes host ports and a socket mount, which are excluded here. No other checkout is accessed.
+
+The trial lowers the temporary Redis limit to half the measured memory usage under noeviction. It checks the OOM counter, failing POST, absent key, original value and healthy endpoint. Only after restoring 16 MiB and confirming absence does it retry. Results require the same Redis process throughout. These probes exercise a small fixture and do not estimate production impact.
 
 ## Supply a judge policy
 

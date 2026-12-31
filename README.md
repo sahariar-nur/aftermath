@@ -1,27 +1,32 @@
 # AFTERMATH
 
-**See it break before it breaks.** A service can report healthy while its users wait for a request that never returns. AFTERMATH investigates proposed changes by tracing dependencies, testing a forecast in an isolated sandbox and comparing the result with a safer alternative.
+**Would you restart Redis if health stayed green but a customer’s data disappeared?** AFTERMATH tests a proposed change in a disposable service stack. The on-call engineer gets a decision backed by HTTP requests and direct Redis reads.
+
+**[29 MiB test](docs/track05/browser-29.json)** · Restart reached the target and returned healthy, but the test key was gone. Changing the limit in place kept the value in **3/3 sampled reads**. The recommendation covers that temporary setting only.
+
+**Try it without keys** in a clean Linux checkout with Node 24+, npm and Docker Compose. [Full prerequisites](#clean-setup)
+
+```bash
+bash judge.sh
+```
+
+Open **http://127.0.0.1:4185/**, pick **17–32 MiB**, select **Test change** and approve the exact plan in the terminal. Nothing is deployed.
+
+**No Docker handy?** [Replay the agent’s mistake and fix](docs/PROOF.md) · [Inspect the 49-episode tournament](docs/track05/tournament-49.json) · [Watch the earlier 108-second demo](docs/track05/demo.mp4)
 
 ## SoloForge · Future AGI Hacks · Problem 02 · Track 05
 
-**Should the on-call engineer restart Redis to raise its memory limit?** In our disposable Compose stack, both methods reached 27 MiB. After restart the health endpoint returned 200 and the synthetic key returned 404. Changing the limit in place kept the value in all three sampled reads. Groq predicted **UNSAFE** in both completed comparisons. The older Mission 005 forecast remains **MISSED**.
+| Try another case | What to look for |
+|---|---|
+| `bash judge.sh rescue redis,api,proxy` | [A missed proxy](docs/track05/rescue.json) changed the next repair. ALK scored each probe **0 → 0 → 0 → 1**. |
+| `bash judge.sh capacity` | [The original MIT API](docs/track05/capacity.json) returned health 200 while a write failed with 500. Restoring capacity made the retry succeed. |
+| `bash judge.sh tournament --policy examples/two-moves.cjs` | [Supply a policy](arena/README.md#supply-a-judge-policy). The capable policy scored 7/7, the example 6/7 and the five controls 0/35. |
 
-[108-second demo](docs/track05/demo.mp4) · [Trace and evaluations](docs/track05/08-trace-evals.png) · [Evidence](docs/track05/runs.json) · [Submission draft and limits](docs/TRACK-05.md) · [Environment contract](arena/README.md)
+The browser compares two ways to raise the limit. The terminal recovery agent handles any nonempty subset of `redis,api,proxy`. It investigates the committed route, recalls a matching verified failure, proposes one repair and checks the outcome before selecting another. Groq can suggest the first move. Without a key, local rules use the evidence. Only the sandbox can verify recovery. The separate judge policy gets a single planning turn inside its restricted worker.
+
+[Trace and evaluation guide](docs/PROOF.md) · [Earlier trace screenshot](docs/track05/08-trace-evals.png) · [Prior work and limits](docs/TRACK-05.md) · [Environment contract](arena/README.md)
 
 ![A blocked restart and an alternative with verified reads](docs/track05/04-decision.png)
-
-```mermaid
-flowchart LR
-  J[Judge selects 17 to 32 MiB] --> H[One-use terminal approval]
-  H --> A[Read route and service configuration]
-  A --> F[Optional model forecast]
-  F --> C[Disposable Compose comparison]
-  C --> V[Check HTTP, Redis and ALK equality]
-  V --> R[Block, recommend or report unknown]
-  R --> T[Optional Future AGI trace and groundedness scores]
-  P[Isolated recovery policy] --> M[Allowlisted repairs]
-  M --> V
-```
 
 ## Clean setup
 
@@ -29,7 +34,7 @@ Use a fresh Git checkout with HEAD and its complete tree. A source ZIP lacks the
 
 Use an interactive **Linux** terminal with Git, Bash, GNU coreutils, Node.js 24 or newer, npm and a local Docker Engine with **system-wide** Compose and Buildx plugins. Use the default context and local `/var/run/docker.sock` with Docker access. Use a disposable development machine you control. Docker access is privileged. Leave `DOCKER_HOST` unset. Allow access to npm and container registries. The optional [devcontainer](.devcontainer/devcontainer.json) is a development recipe. The direct Linux host is the judge path.
 
-From the repository root, leave `.env` absent and run one command:
+From the repository root, leave `.env` absent and start the live comparison. The sandbox installs the scoring SDK after approval.
 
 ```bash
 bash judge.sh
@@ -65,7 +70,7 @@ curl -fsS -H "Origin: $url" -H 'Content-Type: application/json' -d '{}' "$url/re
 
 [Verified 49-episode tournament](docs/track05/tournament-49.json) · [Judge policy contract](arena/README.md#supply-a-judge-policy) · [Two-move example](examples/two-moves.cjs)
 
-Run `node arena/metric-check.mjs` after setup to reproduce the Agent Learning Kit configuration error and correction. The same input scores 0 with `METRIC_CONFIG_INVALID` and 1 with `EQUAL` after correcting the option.
+Install the local replay dependencies with `npm ci --prefix arena --ignore-scripts`. Run `node arena/metric-check.mjs` to reproduce the Agent Learning Kit configuration error and correction. The same input scores 0 with `METRIC_CONFIG_INVALID` and 1 with `EQUAL` after correcting the option.
 
 ### Optional providers
 
@@ -74,7 +79,7 @@ Only put your own settings in the checkout's ignored `.env` before starting. Res
 - `GROQ_API_KEY` enables Groq (`openai/gpt-oss-20b`). `NVIDIA_API_KEY` enables NVIDIA (`nvidia/nemotron-3.5-lightning-30b-a3b` at `https://integrate.api.nvidia.com/v1`). The advisor tries configured services in that order. It sends only the synthetic scenario and configuration facts. The interface, saved prediction and optional trace identify the answering service and model.
 - Both must return one complete answer with a matching model ID and exactly `SAFE`, `UNSAFE` or `UNKNOWN` after trimming. An explicit `UNKNOWN` is a valid abstention. A 404 or invalid reply moves on immediately. A timeout (20 seconds per call), 408 or 429 allows one retry per provider. A requested wait over two seconds skips the retry. With no valid reply the forecast is `UNKNOWN`. A configured outage leaves the run incomplete. With neither key, forecasting is off and the keyless comparison can still complete.
 - Use NVIDIA trial access only for internal testing and evaluation. Keep trial output out of shared demos and public artifacts. Do not send personal or confidential data. Leave the key unset for judging unless separate rights cover that use. See [NVIDIA trial terms, sections 1.4, 2.6 and 4.2](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf).
-- `FI_PROJECT_NAME` must name an existing project. Together with `FI_API_KEY` and `FI_SECRET_KEY`, it enables hosted trace receipts and groundedness evaluations of synthetic claims. Without the full group, hosting is off on Linux. The restricted Windows operator requires both a model and a hosted project. Provider calls may incur charges.
+- `FI_PROJECT_NAME` must name an existing project. Together with `FI_API_KEY` and `FI_SECRET_KEY`, it enables hosted trace receipts and groundedness evaluations of synthetic claims. Without the full group, hosting is off on Linux. The restricted Windows comparison requires both a model and a hosted project. Provider calls may incur charges.
 - The [local ALK evaluator](arena/reward.test.mjs) checks genuine responses in either mode. Credentials stay out of the worker and service containers.
 
 After installation and build, run `node scripts/provider-check.mjs` to check each configured model independently and verify Future AGI project access. Gemini is a standalone diagnostic only. Run `node scripts/futureagi-trace.mjs` to create and retrieve a single synthetic forecast span. Neither command runs Docker. Both load only this checkout’s ignored `.env`. A project lookup alone cannot establish trace ingestion or evaluation access.
@@ -83,9 +88,10 @@ After installation and build, run `node scripts/provider-check.mjs` to check eac
 
 The public Linux comparison was reproduced at `723e5cb` from a clean checkout with Node 24.22.2 and Docker 29.9.2. pnpm warned that the evaluation package lacks the optional `fi` CLI file. This workflow uses the SDK directly. A failed installation or build still stops the run.
 
-After setup run all three suites from the checkout:
+After the operator build, install test dependencies and run all three suites from the checkout.
 
 ```bash
+npm ci --prefix arena --ignore-scripts --no-audit --no-fund
 npm test
 npm test --prefix arena
 node --test scripts/track05-*.test.mjs
