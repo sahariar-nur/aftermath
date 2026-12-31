@@ -8,6 +8,7 @@ import {parse} from 'yaml';
 import {investigate,planChange,decide} from '../arena/decision.mjs';
 import {models} from '../dist/providers.js';
 import {localProviderMode} from '../arena/advisor.mjs';
+import {stages} from '../arena/progress.mjs';
 import assert from 'node:assert/strict';
 
 const git=(...args)=>execFileSync('git',args);
@@ -91,7 +92,7 @@ export function liveServer(port=4185){
       if(typeof message.providers?.llm==='boolean'&&typeof message.providers?.future==='boolean')
         state.providers=message.providers;
       if(message.commit===commit && /^[0-9a-f-]{36}$/.test(message.id))state.id=message.id;
-      if(['investigate','plan','predict','sandbox','stopping','verify','recommend','evaluate'].includes(message.phase))
+      if(Object.hasOwn(stages,message.phase)||['investigate','plan','predict','sandbox','stopping','verify','recommend','evaluate'].includes(message.phase))
         state.phase=message.phase;
       if(['SAFE','UNSAFE','UNKNOWN'].includes(message.prediction)){
         state.prediction=message.prediction;

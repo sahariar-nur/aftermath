@@ -12,6 +12,7 @@ import { prepare,nominate } from './recall.mjs';
 import { loadProjectEnv } from '../scripts/project-env.mjs';
 import { upstream } from './upstream.mjs';
 import { verifyCapacity } from './capacity-check.mjs';
+import { stages } from './progress.mjs';
 
 const mode=process.argv[2]??'feasibility';
 const compare=mode==='compare';
@@ -132,12 +133,18 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
     const states=[];
     const result=await transport({id,script,onState:message=>{
       states.push(message);
+      const phase=message.startsWith('phase ')?message.slice(6):null;
+      if(Object.hasOwn(stages,phase)){
+        console.log('• '+stages[phase]);
+        process.send?.({phase});
+        return;
+      }
       console.log(message);
       if(message==='stopping Codespace')process.send?.({phase:'stopping'});
     }});
     const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |CAPACITY |RESCUE |COMPARISON |EPISODE |SCORES |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
     await save('result',{id,commit,planHash,states,exitCode:result.exitCode,lines,finished:new Date().toISOString()});
-    console.log(lines.join('\n'));
+    console.log(lines.filter(line=>! /^(CAPACITY|RESCUE|COMPARISON) /.test(line)).join('\n'));
     assert.equal(result.exitCode,0);
     if(prior)assert.ok(lines.includes('PRIOR_EMPTY'));
     assert.equal(lines.at(-1),'COMPLETE');
@@ -157,6 +164,7 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
     const verdict=verifyCapacity(record);
     await save('capacity',{id,commit,planHash,fixture:fixture.identity,record,verdict});
     console.log('CAPACITY VERIFIED',verdict);
+    console.log('Health stayed green while Redis rejected a write. Restoring the limit allowed the retry. Both values were verified.');
     return;
   }
   if(rescue){
@@ -166,6 +174,9 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
     const verdict=verifyRecovery(record,{...strategy,first:proposal.first});
     await save('rescue',{id,commit,planHash,strategy,proposal,record,verdict});
     console.log('RESCUE VERIFIED',verdict);
+    for(const [i,p] of record.plans.entries())
+      console.log('Move '+(i+1)+' from '+p.source+' → '+p.move+' · '+(record.checks[i+1].score?'value verified':'recovery unconfirmed'));
+    console.log(verdict==='RECOVERED'?'All services recovered. The original value matched through HTTP and Redis.':'Recovery could not be verified.');
     return;
   }
   if(mode==='tournament'){

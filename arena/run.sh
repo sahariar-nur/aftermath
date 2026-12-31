@@ -49,6 +49,7 @@ cleanup(){
   local rc=$?
   trap - EXIT
   set +e
+  echo AF_PHASE removing
   if [[ $rc != 0 ]]; then
     echo "FAILED $stage exit=$rc"
     grep -Eo '(ERR_[A-Z_]+|EAI_AGAIN|ENOTFOUND|ECONNRESET|ETIMEDOUT|E[0-9]{3}|[a-zA-Z.-]+\.mjs:[0-9]+:[0-9]+|manifest unknown|no space left on device|too many requests|command not found)' session.log | tail -8
@@ -72,10 +73,13 @@ docker compose version
 node --version
 npm --version
 stage=install
+echo AF_PHASE installing
 timeout 300 npm ci --ignore-scripts --no-audit --no-fund >session.log 2>&1
 stage=kit
+echo AF_PHASE testing
 node --test *.test.mjs >>session.log 2>&1
 stage=build
+echo AF_PHASE building
 chmod 644 routes.yml api/*.js api/*.json
 timeout 300 docker build -t "$ARENA_IMAGE" api >>session.log 2>&1
 if [[ $1 == tournament && ${2:-} == judge ]]; then
@@ -91,9 +95,11 @@ if [[ $1 == tournament && ${2:-} == judge ]]; then
   timeout 90 node worker-check.mjs 2>>session.log
 fi
 stage=launch
+echo AF_PHASE launching
 compose up -d --wait --wait-timeout 70 >>session.log 2>&1
 compose images -q
 stage=trial
+echo AF_PHASE measuring
 case "$1" in
   capacity) timeout 180 node capacity.mjs 2>>session.log ;;
   rescue) timeout 180 node rescue-run.mjs 2>>session.log ;;

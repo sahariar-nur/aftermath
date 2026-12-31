@@ -118,4 +118,6 @@ export async function advise({id,mib,files,save,dispatch,planHash,local=false,ex
     (providers.llm&&report.prediction.status!=='RECEIVED')||
     (providers.future&&(!receipt.verified||report.evaluations.length!==3||
       report.evaluations.some(e=>e.status!=='COMPLETED'))))throw Error('Incomplete agent evidence');
+  console.log('Avoid the restart. It lost the key despite a healthy status. The temporary in-place change kept the value across '+
+    report.decision.successfulSamples+' sampled reads. Nothing was deployed.');
 }

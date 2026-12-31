@@ -4,6 +4,14 @@ const idle='idle', done='complete', failed='failed';
 const busy=phase=>![idle,done,failed].includes(phase);
 const unknown='Unknown';
 const phases={
+  installing:['Preparing','Install the evaluator.','Loading the pinned Agent Learning Kit into the temporary project.'],
+  testing:['Scoring checks','Check the evaluator.','Testing known matches and mismatches before using live data.'],
+  building:['Sandbox','Build the API.','Building the Node.js service from the approved source.'],
+  launching:['Sandbox','Start three services.','Waiting for Redis, the API and the proxy to start.'],
+  measuring:['Baseline','Write a test value.','Checking the starting value through the proxy and directly in Redis.'],
+  inplace:['First test','Change it in place.','Checking reads while Redis keeps running.'],
+  restart:['Second test','Restart Redis.','Checking the same key after a restart and a memory limit change.'],
+  removing:['Cleanup','Remove the stack.','Checking that no temporary project resources remain.'],
   approval:['Human approval','Review the plan.','The operator must approve this exact sandbox run in the terminal. No change has been applied.'],
   investigate:['Investigating','Follow the request.','Checking the proxy route, API dependency and Redis storage settings.'],
   plan:['Planning','Two ways to change.','Compare a restart with changing the memory limit while Redis runs.'],

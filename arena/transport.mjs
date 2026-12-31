@@ -5,6 +5,7 @@ import {homedir} from 'node:os';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {authorizedCodespace} from '../dist/mission6.js';
+import {watchProgress} from './progress.mjs';
 
 const repo='sahariar-nur/aftermath';
 const name=authorizedCodespace();
@@ -13,7 +14,7 @@ const gh=path.join(cwd,'tools','gh','bin','gh.exe');
 const key=path.join(homedir(),'.ssh','codespaces.auto');
 
 // Never forward CLI stderr, raw command errors, credentials or partial output.
-function run(file,args,timeout=20000,input=''){
+function run(file,args,timeout=20000,input='',progress){
   return new Promise(resolve=>{
     const child=execFile(file,args,{
       cwd,timeout,maxBuffer:1024*1024,windowsHide:true,
@@ -22,6 +23,7 @@ function run(file,args,timeout=20000,input=''){
       const exitCode=error ? (Number.isInteger(error.code)?error.code:125) : 0;
       resolve({exitCode,stdout:exitCode===125?'':stdout});
     });
+    if(progress)watchProgress(child.stdout,progress);
     child.stdin.on('error',()=>{}); // Connection failure is reported by execFile.
     child.stdin.end(input);
   });
@@ -35,10 +37,10 @@ async function state(){
   return status;
 }
 
-function ssh(command,timeout,input){
+function ssh(command,timeout,input,progress){
   return run(gh,['codespace','ssh','-c',name,'--','-T','-F','none','-i',key,
     '-o','IdentitiesOnly=yes','-o','BatchMode=yes','-o','UpdateHostKeys=no',
-    '-o','UserKnownHostsFile=none',command],timeout,input);
+    '-o','UserKnownHostsFile=none',command],timeout,input,progress);
 }
 
 async function shutdown(report){
@@ -78,7 +80,7 @@ export async function transport({id,script,onState}){
         const command='cd /tmp && test "${CODESPACE_NAME:-'+name+'}" = '+name+
           ' && CODESPACE_NAME='+name+' bash -s';
         // A broken connection leaves execution uncertain. Never retry this call.
-        const result=await ssh(command,1680000,script);
+        const result=await ssh(command,1680000,script,report);
         report('remote exit '+result.exitCode);
         return result;
       }

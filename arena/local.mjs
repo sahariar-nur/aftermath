@@ -1,5 +1,6 @@
 import {execFile} from 'node:child_process';
 import {lstat} from 'node:fs/promises';
+import {watchProgress} from './progress.mjs';
 
 // The caller has consumed the terminal approval. No credentials or Docker
 // context variables cross into the disposable worker.
@@ -14,6 +15,7 @@ export async function localRun({id,script,onState}){
       timeout:1630000,maxBuffer:1024*1024},(error,stdout)=>{
       resolve({exitCode:error?(Number.isInteger(error.code)?error.code:125):0,stdout});
     });
+    watchProgress(child.stdout,onState);
     child.stdin.on('error',()=>{});
     child.stdin.end(script);
   });

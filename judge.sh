@@ -22,8 +22,10 @@ git diff --quiet HEAD -- arena src scripts web package.json pnpm-lock.yaml judge
   { echo 'The reviewed source differs from HEAD. Use a clean checkout.' >&2; exit 1; }
 export CI=true npm_config_cache="$PWD/npm-cache" npm_config_registry=https://registry.npmjs.org/
 export npm_config_ignore_scripts=true
+echo "Preparing the operator from the committed lockfile…"
 npm exec --yes --package=pnpm@11.25.0 -- pnpm install --frozen-lockfile --ignore-scripts --store-dir "$PWD/.pnpm-store"
-npm ci --prefix arena --ignore-scripts --no-fund --no-audit
+# run.sh installs and tests ALK from the staged lockfile once, after approval.
+echo "Building the operator…"
 npm run build
 case "${1:-live}" in
   live) exec node scripts/track05-live.mjs ;;

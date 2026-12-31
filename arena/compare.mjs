@@ -87,9 +87,11 @@ export async function compare(mib){
     assert.equal(request(key,expected).status,200);
     const baseline=await snapshot(key,expected);
     assert.ok(baseline.preserved && baseline.health===200);
+    console.log('AF_PHASE inplace');
     const alternative=await trial(key,expected,()=>setLimit(mib));
     setLimit(16);
     assert.ok((await snapshot(key,expected)).preserved,'Cannot restore identical baseline');
+    console.log('AF_PHASE restart');
     const proposed=await trial(key,expected,async()=>{
       compose(['restart','-t','5','redis']);
       for(let i=0;i<20;i++){
