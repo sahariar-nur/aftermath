@@ -3,11 +3,12 @@
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
 case "${1:-live}" in
+  capacity) [[ $# == 1 ]] || exit 2 ;;
   rescue) [[ $# == 2 ]] || exit 2 ;;
   live) [[ $# -le 1 ]] || exit 2 ;;
   tournament) [[ $# == 1 || ( $# == 3 && $2 == --policy ) ]] || exit 2 ;;
   compare) [[ $# == 2 && $2 =~ ^(1[7-9]|2[0-9]|3[0-2])$ ]] || exit 2 ;;
-  *) echo 'Usage: bash judge.sh [live | rescue redis,api,proxy | compare 17..32 | tournament [--policy file.cjs]]' >&2; exit 2 ;;
+  *) echo 'Usage: bash judge.sh [live | capacity | rescue redis,api,proxy | compare 17..32 | tournament [--policy file.cjs]]' >&2; exit 2 ;;
 esac
 [[ $(uname -s) == Linux && -t 0 && -t 1 ]] || { echo 'Use an interactive Linux terminal.' >&2; exit 1; }
 git rev-parse --verify HEAD
@@ -27,5 +28,5 @@ npm run build
 case "${1:-live}" in
   live) exec node scripts/track05-live.mjs ;;
   compare) exec node arena/operator.mjs compare "$2" ;;
-  tournament|rescue) exec node arena/operator.mjs "$@" ;;
+  tournament|rescue|capacity) exec node arena/operator.mjs "$@" ;;
 esac

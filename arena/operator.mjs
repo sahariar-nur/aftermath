@@ -10,11 +10,14 @@ import { verifyMatrix } from './verify.mjs';
 import { options,verifyRecovery } from './rescue.mjs';
 import { prepare,nominate } from './recall.mjs';
 import { loadProjectEnv } from '../scripts/project-env.mjs';
+import { upstream } from './upstream.mjs';
+import { verifyCapacity } from './capacity-check.mjs';
 
 const mode=process.argv[2]??'feasibility';
 const compare=mode==='compare';
 const rescue=mode==='rescue';
-assert.ok(['feasibility','tournament','compare','rescue'].includes(mode));
+const capacity=mode==='capacity';
+assert.ok(['feasibility','tournament','compare','rescue','capacity'].includes(mode));
 const prior=compare?process.argv[5]:undefined;
 const withJudge=mode==='tournament'&&process.argv[3]==='--policy';
 if(withJudge)assert.equal(process.argv.length,5);
@@ -40,8 +43,11 @@ const names=['api/Dockerfile','api/server.js','api/redis-client.js','api/package
   'reward.test.mjs','compose.mjs','feasibility.mjs'];
 if(mode==='tournament')names.push('policies.mjs','policies.test.mjs','environment.mjs','environment.test.mjs','tournament.mjs','verify.mjs','matrix.test.mjs','worker.mjs','worker.test.mjs','worker-check.mjs');
 if(compare)names.push('compare.mjs','compare.test.mjs');
+if(capacity)names.push('compare.mjs','capacity.mjs','capacity-check.mjs','capacity-check.test.mjs');
 if(rescue)names.push('policies.mjs','environment.mjs','rescue.mjs','rescue-run.mjs');
 const files=names.map(name=>[name,git('show',commit+':arena/'+name)]);
+const fixture=capacity?upstream(files):null;
+if(fixture)files.find(([name])=>name==='api/server.js')[1]=fixture.server;
 if(withJudge)files.push(['judge.source',judgeBytes]);
 const strategy=rescue?prepare(process.argv[3],git('show',commit+':docs/track05/tournament-49.json'),new Map(files)):null;
 const key=rescue?(await loadProjectEnv({localOnly:true})).env.GROQ_API_KEY?.trim():null;
@@ -65,6 +71,7 @@ const variants=new Map((key?[null,...options(strategy.faults)]:[null]).map(first
 }));
 let script=variants.get(null);
 const manifest={repository:'sahariar-nur/aftermath',codespace:local?null:authorizedCodespace(),providers,projectSelector,
+  ...(fixture?{fixture:fixture.identity}:{}),
   ...(rescue?{strategy,permittedScriptHashes:Object.fromEntries([...variants].map(([k,s])=>[k??'offline',sha256(s)]))}:{}),
   staging:'/tmp/af-'+id,files:Object.fromEntries(files.map(([name,data])=>[name,sha256(data)])),
   scriptHash:sha256(script),operations:[
@@ -72,6 +79,8 @@ const manifest={repository:'sahariar-nur/aftermath',codespace:local?null:authori
       'Start only the named Codespace. Verify identity. Dispatch the reviewed script once over SSH.',
     ...(prior?['Check only for leftover project resources, image and staging from af-'+prior+' before running. Fail closed if present.']:[]),
     'Install pinned ALK with npm ci, test offline evaluator, build isolated API and run Compose with pinned Redis and Traefik.',
+    capacity?
+      'Keyless upstream API case in isolated Compose. Seed one key, lower volatile Redis maxmemory to half its observed usage, test a second write, restore 16 MiB, retry only if absent and remove both keys. No restart.':
     rescue?
       (key?'Ask Groq for one allowlisted first move using only synthetic fault names and prior moves. ':'Keyless planning. ')+
       'Seed one key. Pause Redis or stop services as listed: '+strategy.faults.join(', ')+
@@ -126,7 +135,7 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
       console.log(message);
       if(message==='stopping Codespace')process.send?.({phase:'stopping'});
     }});
-    const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |RESCUE |COMPARISON |EPISODE |SCORES |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
+    const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |CAPACITY |RESCUE |COMPARISON |EPISODE |SCORES |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
     await save('result',{id,commit,planHash,states,exitCode:result.exitCode,lines,finished:new Date().toISOString()});
     console.log(lines.join('\n'));
     assert.equal(result.exitCode,0);
@@ -141,6 +150,15 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
     return advise({id,mib,files,save,dispatch,planHash,local,expectedProviders:providers,expectedProject:projectSelector});
   }
   const lines=await dispatch();
+  if(capacity){
+    const rows=lines.filter(s=>s.startsWith('CAPACITY '));
+    assert.equal(rows.length,1);
+    const record=JSON.parse(rows[0].slice(9));
+    const verdict=verifyCapacity(record);
+    await save('capacity',{id,commit,planHash,fixture:fixture.identity,record,verdict});
+    console.log('CAPACITY VERIFIED',verdict);
+    return;
+  }
   if(rescue){
     const rows=lines.filter(s=>s.startsWith('RESCUE '));
     assert.equal(rows.length,1);

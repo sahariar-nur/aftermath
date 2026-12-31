@@ -95,6 +95,7 @@ compose up -d --wait --wait-timeout 70 >>session.log 2>&1
 compose images -q
 stage=trial
 case "$1" in
+  capacity) timeout 180 node capacity.mjs 2>>session.log ;;
   rescue) timeout 180 node rescue-run.mjs 2>>session.log ;;
   feasibility) timeout 180 node feasibility.mjs 2>>session.log ;;
   tournament) timeout 1200 node tournament.mjs "${2:-}" 2>>session.log ;;
