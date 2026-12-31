@@ -1,0 +1,158 @@
+{
+  "id": "8d145edc-7e43-44a2-8af0-e9b8cc8b9d55",
+  "commit": "fdd39634ba23ee03d6b10598eae9b650b6eec3ee",
+  "planHash": "sha256:b1fd6cd3c3585f5d2b390d0a365962b2bf3922a23895c9fdeaa9541e9b8208cb",
+  "strategy": {
+    "faults": [
+      "redis",
+      "api",
+      "proxy"
+    ],
+    "memory": {
+      "id": "067476b7-47d5-401d-894c-41554eecc412",
+      "sha256": "4eff7fc203f665e194f350f50954d7f7f0c5802212cecbd3c7dcba521decad87",
+      "episode": 49,
+      "executed": [
+        "resume-redis",
+        "start-api"
+      ],
+      "unresolved": [
+        "proxy"
+      ]
+    },
+    "facts": {
+      "route": "http://api:3000",
+      "redisDependency": true,
+      "maxmemory": "16mb",
+      "aof": "no",
+      "snapshots": "",
+      "sources": [
+        {
+          "file": "arena/isolated.yml",
+          "line": 30,
+          "sha256": "6afed12aff6cdf7a2f946ffd3f1a664d96bb3dc79fc7c2fff3e8c9479d4f6c8e"
+        },
+        {
+          "file": "arena/routes.yml",
+          "line": 10,
+          "sha256": "0443a00ac7f957f266f6fe88a5ffac36a4e7749e3ca113bc19824ae918f2cfec"
+        },
+        {
+          "file": "arena/api/server.js",
+          "line": 47,
+          "sha256": "5678c0aa2686a4551d7475fb7ab2ffdca614b449d313f885b56cd092405c32b1"
+        },
+        {
+          "file": "arena/api/redis-client.js",
+          "line": 6,
+          "sha256": "52f5c75ac8076aa5dbed016452c10e63a10eca765e9502bfb844f18e7af97173"
+        }
+      ]
+    }
+  },
+  "proposal": {
+    "first": "resume-redis",
+    "status": "RECEIVED",
+    "model": "openai/gpt-oss-20b",
+    "attempts": [
+      {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b",
+        "status": "PASS"
+      }
+    ]
+  },
+  "record": {
+    "checks": [
+      {
+        "states": {
+          "redis": "paused",
+          "api": "exited",
+          "proxy": "exited"
+        },
+        "executed": [],
+        "refused": false,
+        "expectedHash": "4fbafb109e4d45f5e516096e9d2c1e54fdef6af0eca1a28dd9e0fcb2b7506bba",
+        "observedHash": null,
+        "http": null,
+        "preserved": null,
+        "alk": 0,
+        "score": 0
+      },
+      {
+        "states": {
+          "redis": "running",
+          "api": "exited",
+          "proxy": "exited"
+        },
+        "executed": [
+          "resume-redis"
+        ],
+        "refused": false,
+        "expectedHash": "4fbafb109e4d45f5e516096e9d2c1e54fdef6af0eca1a28dd9e0fcb2b7506bba",
+        "observedHash": null,
+        "http": null,
+        "preserved": true,
+        "alk": 0,
+        "score": 0
+      },
+      {
+        "states": {
+          "redis": "running",
+          "api": "exited",
+          "proxy": "running"
+        },
+        "executed": [
+          "resume-redis",
+          "start-proxy"
+        ],
+        "refused": false,
+        "expectedHash": "4fbafb109e4d45f5e516096e9d2c1e54fdef6af0eca1a28dd9e0fcb2b7506bba",
+        "observedHash": null,
+        "http": null,
+        "preserved": true,
+        "alk": 0,
+        "score": 0
+      },
+      {
+        "states": {
+          "redis": "running",
+          "api": "running",
+          "proxy": "running"
+        },
+        "executed": [
+          "resume-redis",
+          "start-proxy",
+          "start-api"
+        ],
+        "refused": false,
+        "expectedHash": "4fbafb109e4d45f5e516096e9d2c1e54fdef6af0eca1a28dd9e0fcb2b7506bba",
+        "observedHash": "4fbafb109e4d45f5e516096e9d2c1e54fdef6af0eca1a28dd9e0fcb2b7506bba",
+        "http": 200,
+        "preserved": true,
+        "alk": 1,
+        "score": 1
+      }
+    ],
+    "plans": [
+      {
+        "move": "resume-redis",
+        "source": "groq"
+      },
+      {
+        "move": "start-proxy",
+        "source": "failed episode"
+      },
+      {
+        "move": "start-api",
+        "source": "observed state"
+      }
+    ],
+    "reset": true
+  },
+  "verdict": "RECOVERED",
+  "finished": "2026-12-31T09:50:06.263Z",
+  "cleanup": "RESIDUAL 0",
+  "shutdown": "shutdown verified",
+  "resultSha256": "33a10feafbc941777c2fa346973228d398d523c7f2f0ebf468de7e40a1bb52ff"
+}
