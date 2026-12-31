@@ -1,0 +1,92 @@
+{
+  "id": "86d8550f-13f6-490b-9763-1c036c0eb14f",
+  "commit": "be1f9ca042c069308f76414175712a81dcef57af",
+  "planHash": "sha256:87258d3100e458b674f2bb41d6ce5c1b44bedb91f8ce09881be2fe8fb18aa71c",
+  "fixture": {
+    "project": "ArtemRivnyi/docker-multi-container-demo",
+    "revision": "58527d51b06e089e398b3a131b097d66f864f9af",
+    "server": "3413aca8041f1f3e22969ee1547a742492173fc43839f97067af7f8294acedf0",
+    "client": "52f5c75ac8076aa5dbed016452c10e63a10eca765e9502bfb844f18e7af97173",
+    "license": "6a9ec1cddca975722e686819a62376cd2fc3fa0f1edd75467b000f620a3eaaca",
+    "deployment": "AFTERMATH isolated Compose"
+  },
+  "record": {
+    "existingHash": "1f4f340aee0284823b9681fce59d45f6ff9062770c2693af257091c58f1b02ad",
+    "attemptHash": "5712144a8c156635325f8dc72e153b30c6a2ab70d11b70f64c4cfd07227e0931",
+    "baseline": {
+      "post": 200,
+      "health": 200,
+      "instanceHash": "dca0b5c50be3f72fa2679a5de0fa1b011802fbf7a45a03a6ba06805716e785d0",
+      "used": 1135336,
+      "oom": 0,
+      "limit": 16777216,
+      "policy": "noeviction",
+      "existing": {
+        "http": 200,
+        "observedHash": "1f4f340aee0284823b9681fce59d45f6ff9062770c2693af257091c58f1b02ad",
+        "directHash": "1f4f340aee0284823b9681fce59d45f6ff9062770c2693af257091c58f1b02ad",
+        "preserved": true,
+        "alk": 1
+      },
+      "attempt": {
+        "http": 404,
+        "observedHash": null,
+        "directHash": null,
+        "preserved": false,
+        "alk": 0
+      }
+    },
+    "constrained": {
+      "post": 500,
+      "health": 200,
+      "instanceHash": "dca0b5c50be3f72fa2679a5de0fa1b011802fbf7a45a03a6ba06805716e785d0",
+      "used": 1209400,
+      "oom": 1,
+      "limit": 567668,
+      "policy": "noeviction",
+      "existing": {
+        "http": 200,
+        "observedHash": "1f4f340aee0284823b9681fce59d45f6ff9062770c2693af257091c58f1b02ad",
+        "directHash": "1f4f340aee0284823b9681fce59d45f6ff9062770c2693af257091c58f1b02ad",
+        "preserved": true,
+        "alk": 1
+      },
+      "attempt": {
+        "http": 404,
+        "observedHash": null,
+        "directHash": null,
+        "preserved": false,
+        "alk": 0
+      }
+    },
+    "restored": {
+      "post": 200,
+      "health": 200,
+      "instanceHash": "dca0b5c50be3f72fa2679a5de0fa1b011802fbf7a45a03a6ba06805716e785d0",
+      "used": 1234240,
+      "oom": 1,
+      "limit": 16777216,
+      "policy": "noeviction",
+      "existing": {
+        "http": 200,
+        "observedHash": "1f4f340aee0284823b9681fce59d45f6ff9062770c2693af257091c58f1b02ad",
+        "directHash": "1f4f340aee0284823b9681fce59d45f6ff9062770c2693af257091c58f1b02ad",
+        "preserved": true,
+        "alk": 1
+      },
+      "attempt": {
+        "http": 200,
+        "observedHash": "5712144a8c156635325f8dc72e153b30c6a2ab70d11b70f64c4cfd07227e0931",
+        "directHash": "5712144a8c156635325f8dc72e153b30c6a2ab70d11b70f64c4cfd07227e0931",
+        "preserved": true,
+        "alk": 1
+      }
+    },
+    "empty": true
+  },
+  "verdict": "WRITE_REJECTED_THEN_RECOVERED",
+  "finished": "2026-12-31T14:05:50.362Z",
+  "cleanup": "RESIDUAL 0",
+  "shutdown": "shutdown verified",
+  "resultSha256": "cdc3bc551b4b9f3f3cc856a78a236f3d2daa6e9dbf39f80c5e019e0c8a894e83"
+}
