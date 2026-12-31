@@ -78,7 +78,7 @@ export async function transport({id,script,onState}){
         const command='cd /tmp && test "${CODESPACE_NAME:-'+name+'}" = '+name+
           ' && CODESPACE_NAME='+name+' bash -s';
         // A broken connection leaves execution uncertain. Never retry this call.
-        const result=await ssh(command,1200000,script);
+        const result=await ssh(command,1680000,script);
         report('remote exit '+result.exitCode);
         return result;
       }

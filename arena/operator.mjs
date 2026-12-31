@@ -5,15 +5,20 @@ import assert from 'node:assert/strict';
 import { HumanApprovalService,AuthorizedMutationGate,sha256,canonicalize } from '../dist/mission4.js';
 import { store } from '../dist/storage.js';
 import { authorizedCodespace } from '../dist/mission6.js';
-import { verifyTournament } from './verify.mjs';
+import { capturePolicy } from './capture.mjs';
+import { verifyMatrix } from './verify.mjs';
 
 const mode=process.argv[2]??'feasibility';
 const compare=mode==='compare';
 assert.ok(['feasibility','tournament','compare'].includes(mode));
-const prior=process.argv[5];
+const prior=compare?process.argv[5]:undefined;
+const withJudge=mode==='tournament'&&process.argv[3]==='--policy';
+if(withJudge)assert.equal(process.argv.length,5);
+const judgeBytes=withJudge?await capturePolicy(process.argv[4]):null;
+const judgeHash=withJudge?sha256(judgeBytes):null;
 if(compare)assert.ok((process.argv.length===4 || (process.argv.length===6 && process.argv[4]==='--check-after' &&
   /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(prior))) && /^(?:1[7-9]|2\d|3[0-2])$/.test(process.argv[3]));
-else assert.ok(process.argv.length<=3);
+else if(!withJudge)assert.ok(process.argv.length<=3);
 const mib=compare?Number(process.argv[3]):null;
 const local=process.platform==='linux';
 if(local && prior)throw Error('Prior Codespace checks belong to the private operator');
@@ -28,9 +33,10 @@ const id=randomUUID(), root='artifacts/track05/'+id+'/';
 const names=['api/Dockerfile','api/server.js','api/redis-client.js','api/package.json','api/package-lock.json',
   'api/LICENSE','isolated.yml','routes.yml','run.sh','package.json','package-lock.json','reward.mjs',
   'reward.test.mjs','compose.mjs','feasibility.mjs'];
-if(mode==='tournament')names.push('policies.mjs','policies.test.mjs','environment.mjs','environment.test.mjs','tournament.mjs','verify.mjs');
+if(mode==='tournament')names.push('policies.mjs','policies.test.mjs','environment.mjs','environment.test.mjs','tournament.mjs','verify.mjs','matrix.test.mjs','worker.mjs','worker.test.mjs','worker-check.mjs');
 if(compare)names.push('compare.mjs','compare.test.mjs');
 const files=names.map(name=>[name,git('show',commit+':arena/'+name)]);
+if(withJudge)files.push(['judge.source',judgeBytes]);
 const commands=['set -euo pipefail','umask 077','cd /tmp','export ARENA_ID=af-'+id,
   'mkdir "$ARENA_ID"','cd "$ARENA_ID"','trap \'cd /tmp && rm -rf -- /tmp/af-'+id+'\' EXIT',
   'mkdir api'];
@@ -39,7 +45,7 @@ for(const [name,data] of files){
     'echo "'+sha256(data)+'  '+name+'" | sha256sum --check --status -');
 }
 const target=local?'AF_LOCAL_DOCKER=1':'CODESPACE_NAME="$CODESPACE_NAME"';
-commands.push('timeout 1050 env -i PATH="$PATH" HOME="$PWD" '+target+' ARENA_ID="$ARENA_ID" bash run.sh '+mode+(compare?' '+mib:'')+(prior?' af-'+prior:'')+' </dev/null','echo COMPLETE');
+commands.push('timeout '+(mode==='tournament'?1560:1050)+' env -i PATH="$PATH" HOME="$PWD" '+target+' ARENA_ID="$ARENA_ID" bash run.sh '+mode+(compare?' '+mib:'')+(prior?' af-'+prior:withJudge?' judge':'')+' </dev/null','echo COMPLETE');
 const script=commands.join('\n')+'\n';
 const manifest={repository:'sahariar-nur/aftermath',codespace:local?null:authorizedCodespace(),providers,projectSelector,
   staging:'/tmp/af-'+id,files:Object.fromEntries(files.map(([name,data])=>[name,sha256(data)])),
@@ -53,7 +59,8 @@ const manifest={repository:'sahariar-nur/aftermath',codespace:local?null:authori
       (providers.future?'Future AGI receives run metadata and synthetic claims. ':'Hosted Future AGI off. ')+
       'In this project only, seed one value, compare live CONFIG SET maxmemory to '+mib+' MiB vs Redis restart plus the same setting. Probe HTTP and Redis during both, restore 16 MiB and empty the store. No deployment.':
     mode==='tournament'?
-      '18 trials with isolated policies. Seed fresh data. Pause Redis and/or stop API or proxy in this project only. Allow only unpause and start repairs. Grade HTTP and Redis reads, restore services and remove each trial key.':
+      (withJudge?'49 trials including seven runs of the supplied JS policy, SHA-256 '+judgeHash+'. Verify worker constraints with bounded diagnostics. ':'42 trials. ')+
+      'All seven fault combinations with isolated policies. Seed fresh data. Pause Redis and/or stop API or proxy in this project only. Allow only unpause and start repairs. Grade HTTP and Redis reads, restore services and remove each trial key.':
       'Probe an absent random key, write a fresh synthetic value and compare proxy and Redis reads. Check positive and negative rewards.',
     'Remove this project, its image and staging files. No API credentials or published ports in the sandbox.'+
       (local?'':' Stop the named Codespace and verify Shutdown.')
@@ -105,8 +112,13 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
   }
   const lines=await dispatch();
   if(mode==='tournament'){
-    verifyTournament(lines.filter(s=>s.startsWith('EPISODE ')).map(s=>JSON.parse(s.slice(8))),
-      JSON.parse(lines.find(s=>s.startsWith('SCORES ')).slice(7)));
+    const episodes=lines.filter(s=>s.startsWith('EPISODE ')).map(s=>JSON.parse(s.slice(8)));
+    const totals=lines.filter(s=>s.startsWith('SCORES '));
+    assert.equal(totals.length,1);
+    const scores=JSON.parse(totals[0].slice(7));
+    verifyMatrix(episodes,scores,judgeHash);
+    if(withJudge)assert.ok(lines.includes('WORKER_CHECKS_PASSED'));
+    await save('tournament',{id,commit,planHash,judgeHash,episodes,scores});
     console.log('TOURNAMENT VERIFIED');
     return;
   }

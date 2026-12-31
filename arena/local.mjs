@@ -11,7 +11,7 @@ export async function localRun({id,script,onState}){
   onState('local Linux Docker');
   const result=await new Promise(resolve=>{
     const child=execFile('/bin/bash',['-s'],{cwd:'/tmp',env:{PATH:process.env.PATH,HOME:'/tmp'},
-      timeout:1120000,maxBuffer:1024*1024},(error,stdout)=>{
+      timeout:1630000,maxBuffer:1024*1024},(error,stdout)=>{
       resolve({exitCode:error?(Number.isInteger(error.code)?error.code:125):0,stdout});
     });
     child.stdin.on('error',()=>{});

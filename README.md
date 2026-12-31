@@ -48,9 +48,10 @@ Each command below also works from a fresh checkout. Review and approve its own 
 ```bash
 bash judge.sh compare 26
 bash judge.sh tournament
+bash judge.sh tournament --policy examples/two-moves.cjs
 ```
 
-The first runs the same comparison without a browser. The second runs six policies across easy, medium and hard recovery tasks. Look for 18 EPISODE rows, SCORES, RESIDUAL 0, COMPLETE and TOURNAMENT VERIFIED. The [task contract](arena/README.md) explains the isolated policies, random challenges, external scorer and reset. The repair policy should score three points and the five controls zero. A broken environment invalidates a run.
+The first runs the comparison in the terminal. The second runs six bundled policies through all seven nonempty fault combinations (42 episodes). The third adds a [judge-supplied policy](arena/README.md#supply-a-judge-policy) for 49 episodes. The example can take only two actions. It should recover six cases and leave one service down in the hardest case. The bundled repair policy should earn seven points and the five controls zero. Look for SCORES, RESIDUAL 0, COMPLETE and TOURNAMENT VERIFIED. A broken environment invalidates a run.
 
 To drive the browser workflow from another terminal on a headless host, use these requests in order. Read the first state, start one run, approve in the original terminal, then repeat the state request until complete or failed before resetting.
 

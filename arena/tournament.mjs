@@ -1,26 +1,32 @@
-import {Episode,agents,levels,task,isolated} from './environment.mjs';
-import assert from 'node:assert/strict';
+import {Episode,agents,isolated,levels} from './environment.mjs';
+import {runJudge} from './worker.mjs';
+import {verifyMatrix} from './verify.mjs';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+
+const cases=[['redis'],['api'],['proxy'],['redis','api'],['redis','proxy'],['api','proxy'],['redis','api','proxy']];
+const bytes=process.argv[2]==='judge'?readFileSync('judge.source'):null;
+const judgeHash=bytes?createHash('sha256').update(bytes).digest('hex'):null;
+const kinds=bytes?[...agents,'judge']:agents;
 const episodes=[];
-for(const level of levels){
-  const faults=task(level);
-  for(const kind of agents){
+for(const faults of cases){
+  const level=levels[faults.length-1];
+  for(const kind of kinds){
     const env=new Episode();
     const observation=await env.open(faults);
-    let result;
+    let result,metadata={};
     try{
-      const proposal=isolated(kind,observation);
+      const judge=kind==='judge'?runJudge(bytes.toString('utf8'),observation):null;
+      const proposal=judge?judge.proposal:isolated(kind,observation);
+      if(judge)metadata={judgeHash,policyStatus:judge.policyStatus};
       if(env.plan(proposal))for(const _ of proposal.plan)env.step();
       result=await env.score();
-    }catch(error){
-      console.error(error.stack?.match(/environment\.mjs:\d+:\d+/)?.[0]??'EPISODE_FAILED');
-      throw error;
     }finally{await env.reset()}
-    const episode={level,kind,observation,...result,reset:true};
+    const episode={level,faults,kind,observation,...metadata,...result,reset:true};
     episodes.push(episode);
     console.log('EPISODE '+JSON.stringify(episode));
   }
 }
-assert.equal(new Set(episodes.map(x=>x.expectedHash)).size,episodes.length);
-const scores=Object.fromEntries(agents.map(kind=>[kind,episodes.filter(x=>x.kind===kind).reduce((s,x)=>s+x.score,0)]));
+const scores=Object.fromEntries(kinds.map(kind=>[kind,episodes.filter(x=>x.kind===kind).reduce((s,x)=>s+x.score,0)]));
+verifyMatrix(episodes,scores,judgeHash);
 console.log('SCORES '+JSON.stringify(scores));
-for(const row of episodes)assert.equal(row.score,Number(row.kind==='good'));
