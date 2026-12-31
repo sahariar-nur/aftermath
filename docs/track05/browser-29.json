@@ -1,0 +1,203 @@
+{
+  "id": "665e9864-9884-4b5a-add1-f097e0384e54",
+  "commit": "06222426d7471bf226fd827896e80fc147d77802",
+  "planHash": "sha256:5ccfe9cc9eab8840beb7d1cac24d2650b8723f904538d5a338cbeae70264d613",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "prediction": "UNSAFE",
+  "comparison": {
+    "mib": 29,
+    "expectedHash": "d7d84ed90c967adea736355dc35f742990f87af7493a084e22fa2fb28fe4ff34",
+    "baseline": {
+      "at": 1798726207425,
+      "limitBytes": 16777216,
+      "instanceHash": "49facb0bca084593d5ebc7b1c2c600a1c74d769f339e1bab0cb29dad9aa6f026",
+      "health": 200,
+      "http": 200,
+      "observedHash": "d7d84ed90c967adea736355dc35f742990f87af7493a084e22fa2fb28fe4ff34",
+      "directHash": "d7d84ed90c967adea736355dc35f742990f87af7493a084e22fa2fb28fe4ff34",
+      "preserved": true,
+      "alk": 1
+    },
+    "alternative": {
+      "started": 1798726208574,
+      "finished": 1798726209262,
+      "samples": [
+        {
+          "started": 1798726207867,
+          "finished": 1798726208551,
+          "http": 200,
+          "match": true
+        },
+        {
+          "started": 1798726208551,
+          "finished": 1798726209406,
+          "http": 200,
+          "match": true
+        },
+        {
+          "started": 1798726209406,
+          "finished": 1798726210126,
+          "http": 200,
+          "match": true
+        }
+      ],
+      "at": 1798726211807,
+      "limitBytes": 30408704,
+      "instanceHash": "49facb0bca084593d5ebc7b1c2c600a1c74d769f339e1bab0cb29dad9aa6f026",
+      "health": 200,
+      "http": 200,
+      "observedHash": "d7d84ed90c967adea736355dc35f742990f87af7493a084e22fa2fb28fe4ff34",
+      "directHash": "d7d84ed90c967adea736355dc35f742990f87af7493a084e22fa2fb28fe4ff34",
+      "preserved": true,
+      "alk": 1
+    },
+    "proposed": {
+      "started": 1798726214441,
+      "finished": 1798726215417,
+      "samples": [
+        {
+          "started": 1798726214012,
+          "finished": 1798726214441,
+          "http": 200,
+          "match": true
+        },
+        {
+          "started": 1798726214441,
+          "finished": 1798726215257,
+          "http": 404,
+          "match": false
+        },
+        {
+          "started": 1798726215257,
+          "finished": 1798726215730,
+          "http": 404,
+          "match": false
+        },
+        {
+          "started": 1798726215730,
+          "finished": 1798726216204,
+          "http": 404,
+          "match": false
+        }
+      ],
+      "at": 1798726217436,
+      "limitBytes": 30408704,
+      "instanceHash": "845c8e34e0ff83d23212e23d7ee2cec49197c9f4db160daf6c1dc2fc338bf819",
+      "health": 200,
+      "http": 404,
+      "observedHash": null,
+      "directHash": null,
+      "preserved": false,
+      "alk": 0
+    },
+    "reset": true
+  },
+  "decision": {
+    "verdict": "BLOCK",
+    "alternative": "IN_PLACE",
+    "apply": false,
+    "successfulSamples": 3,
+    "evidence": [
+      "comparison.json#/baseline",
+      "comparison.json#/proposed",
+      "comparison.json#/alternative"
+    ]
+  },
+  "trace": {
+    "traceId": "cb19e5b080704ab3bffe38fc861dbc72",
+    "steps": [
+      "approval",
+      "investigate",
+      "plan",
+      "predict",
+      "sandbox",
+      "verify",
+      "recommend",
+      "evaluate"
+    ],
+    "verified": true
+  },
+  "evaluations": [
+    {
+      "name": "block",
+      "status": "COMPLETED",
+      "score": 1,
+      "agrees": true
+    },
+    {
+      "name": "control",
+      "status": "COMPLETED",
+      "score": 0,
+      "agrees": true
+    },
+    {
+      "name": "alternative",
+      "status": "COMPLETED",
+      "score": 1,
+      "agrees": true
+    }
+  ],
+  "events": [
+    {
+      "ms": 615,
+      "phase": "approval"
+    },
+    {
+      "ms": 39226,
+      "phase": "predict"
+    },
+    {
+      "ms": 39848,
+      "phase": "sandbox"
+    },
+    {
+      "ms": 83388,
+      "phase": "installing"
+    },
+    {
+      "ms": 89950,
+      "phase": "testing"
+    },
+    {
+      "ms": 90708,
+      "phase": "building"
+    },
+    {
+      "ms": 92144,
+      "phase": "launching"
+    },
+    {
+      "ms": 97184,
+      "phase": "measuring"
+    },
+    {
+      "ms": 100756,
+      "phase": "inplace"
+    },
+    {
+      "ms": 107028,
+      "phase": "restart"
+    },
+    {
+      "ms": 111639,
+      "phase": "removing"
+    },
+    {
+      "ms": 118049,
+      "phase": "stopping"
+    },
+    {
+      "ms": 167461,
+      "phase": "evaluate"
+    },
+    {
+      "ms": 186972,
+      "phase": "complete"
+    }
+  ],
+  "finished": "2026-12-31T14:11:15.284Z",
+  "cleanup": "RESIDUAL 0",
+  "shutdown": "shutdown verified",
+  "resultSha256": "ac3795bf50d447d861f16bfb1e179b7e9d7effe24778ebdb1c07d2d319a9009c"
+}
