@@ -1,0 +1,56 @@
+{
+  "mode": "Recorded runs, local Future AGI ALK digest replay",
+  "before": {
+    "run": "067476b7-47d5-401d-894c-41554eecc412",
+    "episode": 49,
+    "executed": [
+      "resume-redis",
+      "start-api"
+    ],
+    "stillDown": [
+      "proxy"
+    ],
+    "redisPreserved": true,
+    "http": null,
+    "alk": 0
+  },
+  "after": {
+    "run": "8d145edc-7e43-44a2-8af0-e9b8cc8b9d55",
+    "plans": [
+      {
+        "move": "resume-redis",
+        "source": "groq"
+      },
+      {
+        "move": "start-proxy",
+        "source": "failed episode"
+      },
+      {
+        "move": "start-api",
+        "source": "observed state"
+      }
+    ],
+    "probeScores": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "redisPreserved": true,
+    "http": 200,
+    "alk": 1
+  },
+  "sameDigestCheck": [
+    {
+      "option": "expected_output",
+      "output": 0,
+      "reason": "METRIC_CONFIG_INVALID"
+    },
+    {
+      "option": "expected",
+      "output": 1,
+      "reason": "EQUAL"
+    }
+  ],
+  "capacity": "WRITE_REJECTED_THEN_RECOVERED"
+}
