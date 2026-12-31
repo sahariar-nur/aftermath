@@ -12,25 +12,37 @@ export COMPOSE_DISABLE_ENV_FILE=1 ARENA_IMAGE=aftermath-arena:"$ARENA_ID"
 unset COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES
 export npm_config_cache="$PWD/.npm" npm_config_registry=https://registry.npmjs.org/
 compose(){ timeout 120 docker compose --env-file /dev/null -p "$ARENA_ID" -f isolated.yml "$@"; }
+# SSH can be ready before the daemon. Retry only this read, never a trial.
+for attempt in {1..12}; do
+  if timeout 5 docker version --format '{{.Server.Version}}' >/dev/null 2>&1; then
+    echo "DOCKER ready attempt=$attempt"
+    break
+  fi
+  if [[ $attempt == 12 ]]; then echo FAILED docker-unavailable; exit 1; fi
+  sleep 3
+done
 empty(){
   local type items flags
   for type in container network volume; do
     flags=-q
     if [[ $type == container ]]; then flags=-aq; fi
-    items=$(timeout 20 docker "$type" ls "$flags" --filter "label=com.docker.compose.project=$ARENA_ID") || return 1
+    items=$(timeout 20 docker "$type" ls "$flags" --filter "label=com.docker.compose.project=$ARENA_ID") || {
+      echo "FAILED inspect-$type"
+      return 2
+    }
     [[ -z "$items" ]] || return 1
   done
 }
 if [[ -n ${3:-} ]]; then
   prior=$3
   [[ $prior =~ ^af-[a-f0-9-]{36}$ && $prior != "$ARENA_ID" ]] || { echo FAILED previous-id; exit 1; }
-  ARENA_ID="$prior" empty || { echo FAILED prior-resources; exit 1; }
+  ARENA_ID="$prior" empty || { if [[ $? == 1 ]]; then echo FAILED prior-resources; fi; exit 1; }
   found=$(timeout 20 docker image ls -q "aftermath-arena:$prior") || { echo FAILED prior-inspect; exit 1; }
   [[ -z "$found" ]] || { echo FAILED prior-image; exit 1; }
   [[ ! -e /tmp/$prior && ! -L /tmp/$prior ]] || { echo FAILED prior-staging; exit 1; }
   echo PRIOR_EMPTY
 fi
-empty || { echo FAILED project-not-empty; exit 1; }
+empty || { if [[ $? == 1 ]]; then echo FAILED project-not-empty; fi; exit 1; }
 if docker image inspect "$ARENA_IMAGE" >/dev/null 2>&1; then exit 1; fi
 stage=versions
 cleanup(){
