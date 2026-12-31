@@ -18,6 +18,9 @@ test('loopback only exposes the live screen and rejects unsupported requests bef
   assert.equal((await get('/')).status,200);
   assert.equal((await get('/replay.json')).status,404);
   for(const mib of [null,16,33,17.1,'20',[],{}])assert.equal((await post('/run',{mib})).status,400);
+  for(const faults of [null,[],{},'',17,'api,api','api,redis','all','redis,','proxy,extra'])
+    assert.equal((await post('/run',{faults})).status,400);
+  assert.equal((await post('/run',{faults:'api',mib:24})).status,400);
   assert.equal((await post('/run',{mib:23,apply:true})).status,400);
   assert.equal((await post('/run',{mib:23},'null')).status,403);
   assert.equal((await post('/reset',{})).status,409);

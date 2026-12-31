@@ -38,7 +38,10 @@ export async function prove({raw,policy,rescue,capacity}){
   assert.equal(before.score,0);
   assert.equal(before.preserved,true);
   assert.equal(before.http,null);
-  const result=verifyRecovery(rescue.record,{...rescue.strategy,first:rescue.proposal.first});
+  // The first public record predates direct hash projection. Only that
+  // pinned record may use the original contract.
+  const legacy=rescue.id==='8d145edc-7e43-44a2-8af0-e9b8cc8b9d55';
+  const result=verifyRecovery(rescue.record,{...rescue.strategy,first:rescue.proposal.first},{legacy});
   assert.equal(result,rescue.verdict);
   assert.equal(result,'RECOVERED');
   const {checks,plans}=rescue.record;

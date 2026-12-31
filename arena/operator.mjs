@@ -123,11 +123,13 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
   await save('claim',{id,planHash,commit,approvalId:approval.approvalId,started:new Date().toISOString()});
   let proposal;
   if(rescue){
+    process.send?.({phase:'planningRepair'});
     proposal=await nominate(strategy,key);
     script=variants.get(proposal.first);
     assert.equal(sha256(script),manifest.permittedScriptHashes[proposal.first??'offline']);
     console.log('First move proposal',proposal.status,proposal.model??'',proposal.first??'use measured state');
     await save('proposal',{proposal,scriptHash:sha256(script)});
+    process.send?.({phase:'sandbox'});
   }
   async function dispatch(){
     const states=[];

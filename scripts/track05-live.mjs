@@ -9,6 +9,8 @@ import {investigate,planChange,decide} from '../arena/decision.mjs';
 import {models} from '../dist/providers.js';
 import {localProviderMode} from '../arena/advisor.mjs';
 import {stages} from '../arena/progress.mjs';
+import {parseFaults,options,verifyRecovery} from '../arena/rescue.mjs';
+import {prepare} from '../arena/recall.mjs';
 import assert from 'node:assert/strict';
 
 const git=(...args)=>execFileSync('git',args);
@@ -47,19 +49,47 @@ async function summary(state){
   assert.match(id,/^[0-9a-f-]{36}$/);
   const read=async name=>JSON.parse(String(await readRegular(fileURLToPath(
     new URL('../artifacts/track05/'+id+'/'+name+'.json',import.meta.url)))));
-  const [advice,comparison,trace,result,plan,claim]=await Promise.all(
-    ['advice','comparison','trace','result','plan','claim'].map(read));
-  for(const row of [claim,result,plan,advice]){
+  const [result,plan,claim]=await Promise.all(['result','plan','claim'].map(read));
+  for(const row of [claim,result,plan]){
     assert.equal(row.id,id);
     assert.equal(row.planHash,plan.planHash);
+    assert.equal(row.commit,commit);
   }
-  assert.equal(result.commit,commit);
   assert.equal(result.exitCode,0);
   assert.equal(result.states.at(-1),local?'local cleanup verified':'shutdown verified');
   assert.equal(plan.manifest.codespace===null,local);
+  assert.ok(result.lines.includes('RESIDUAL 0')&&result.lines.at(-1)==='COMPLETE');
+  if(state.faults){
+    const recovery=await read('rescue'),selection=await read('proposal');
+    const files=new Map(['isolated.yml','routes.yml','api/server.js','api/redis-client.js'].map(name=>
+      [name,git('show',commit+':arena/'+name)]));
+    const strategy=prepare(state.faults,git('show',commit+':docs/track05/tournament-49.json'),files);
+    assert.deepEqual(recovery.strategy,strategy);
+    assert.deepEqual(plan.manifest.strategy,strategy);
+    assert.deepEqual(state.providers,plan.manifest.providers);
+    assert.equal(recovery.commit,commit);
+    assert.equal(recovery.id,id);
+    assert.equal(recovery.planHash,plan.planHash);
+    assert.deepEqual(recovery.proposal,selection.proposal);
+    const {proposal,record}=recovery;
+    const first=proposal.first;
+    if(first!==null){
+      assert.ok(state.providers.llm&&options(strategy.faults).includes(first));
+      assert.equal(proposal.model,models.groq);
+      assert.equal(proposal.status,'RECEIVED');
+    }
+    assert.equal(selection.scriptHash,plan.manifest.permittedScriptHashes[first??'offline']);
+    assert.ok(result.lines.includes('RESCUE '+JSON.stringify(record)));
+    const verdict=verifyRecovery(record,{...strategy,first});
+    assert.equal(recovery.verdict,verdict);
+    return {phase:'complete',recovery:{verdict,record,memory:strategy.memory,first,
+      status:proposal.status,model:first?models.groq:null}};
+  }
+  const [advice,comparison,trace]=await Promise.all(['advice','comparison','trace'].map(read));
+  assert.equal(advice.id,id);
+  assert.equal(advice.planHash,plan.planHash);
   assert.deepEqual(plan.manifest.providers,advice.providers);
   assert.deepEqual(state.providers,advice.providers);
-  assert.ok(result.lines.includes('RESIDUAL 0')&&result.lines.at(-1)==='COMPLETE');
   assert.ok(result.lines.includes('COMPARISON '+JSON.stringify(comparison)));
   const decision=decide(comparison,mib);
   assert.deepEqual(advice.decision,decision);
@@ -83,16 +113,17 @@ async function summary(state){
 const idle=(selection=providers)=>({phase:'idle',commit,providers:selection,...graph});
 export function liveServer(port=4185){
   let state=idle(),busy=false;
-  function launch(mib){
+  function launch({mib,faults}){
     busy=true;
-    state={...idle(state.providers),mib,startedAt:Date.now(),phase:'approval'};
-    const child=fork(fileURLToPath(new URL('../arena/operator.mjs',import.meta.url)),['compare',String(mib)],
+    state={...idle(state.providers),mib,faults,startedAt:Date.now(),phase:'approval'};
+    const args=faults?['rescue',faults]:['compare',String(mib)];
+    const child=fork(fileURLToPath(new URL('../arena/operator.mjs',import.meta.url)),args,
       {stdio:['inherit','inherit','inherit','ipc'],execArgv:[]});
     child.on('message',message=>{
       if(typeof message.providers?.llm==='boolean'&&typeof message.providers?.future==='boolean')
         state.providers=message.providers;
       if(message.commit===commit && /^[0-9a-f-]{36}$/.test(message.id))state.id=message.id;
-      if(Object.hasOwn(stages,message.phase)||['investigate','plan','predict','sandbox','stopping','verify','recommend','evaluate'].includes(message.phase))
+      if(Object.hasOwn(stages,message.phase)||['investigate','planningRepair','plan','predict','sandbox','stopping','verify','recommend','evaluate'].includes(message.phase))
         state.phase=message.phase;
       if(['SAFE','UNSAFE','UNKNOWN'].includes(message.prediction)){
         state.prediction=message.prediction;
@@ -138,10 +169,13 @@ export function liveServer(port=4185){
       if(Object.keys(data).length||!['failed','complete'].includes(state.phase))return end(409);
       try{state=idle(await localProviderMode())}catch{return end(500)}
     }else{
-      if(Object.keys(data).join()!=='mib'||!Number.isInteger(data.mib)||data.mib<17||data.mib>32)return end(400);
+      if(Object.keys(data).join()==='faults'){
+        try{if(parseFaults(data.faults).join(',')!==data.faults)return end(400)}
+        catch{return end(400)}
+      }else if(Object.keys(data).join()!=='mib'||!Number.isInteger(data.mib)||data.mib<17||data.mib>32)return end(400);
       if(state.phase!=='idle')return end(409);
       if(!process.stdin.isTTY||!process.stdout.isTTY)return end(503);
-      try{launch(data.mib)}catch{busy=false;state={...idle(),phase:'failed'};return end(503)}
+      try{launch(data)}catch{busy=false;state={...idle(),phase:'failed'};return end(503)}
     }
     return end(202);
   });

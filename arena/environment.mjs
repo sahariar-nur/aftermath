@@ -133,6 +133,7 @@ export class Episode {
     const preserved=actual===null?null:actual===this.#expected;
     const ok=running && read.status===200 && read.key===this.#key && preserved && !refused && complete;
     return {states,executed,refused,expectedHash:digest(this.#expected),
+      ...(this.#adaptive?{directHash:actual===null?null:digest(actual),keyMatched:read.key===this.#key}:{}),
       observedHash:typeof read.value==='string'?digest(read.value):null,
       http:read.status,preserved,alk:reward.score,score:ok?reward.score:0};
   }

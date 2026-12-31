@@ -33,6 +33,7 @@ function harness(){
     async probe(){
       const good=Object.values(states).every(x=>x==='running');
       return {states:{...states},executed:[...executed],refused:false,expectedHash:'a'.repeat(64),
+        directHash:states.redis==='running'?'a'.repeat(64):null,keyMatched:good,
         observedHash:good?'a'.repeat(64):null,http:good?200:null,preserved:states.redis==='running'?true:null,
         alk:Number(good),score:Number(good)};
     },
@@ -57,7 +58,8 @@ test('seven combinations, offline and every proposed first move, require fresh p
       assert.equal(record.checks.length,faults.length+1);
       if(first)assert.deepEqual(record.plans[0],{move:first,source:'groq'});
       if(mask===7&&!first)assert.deepEqual(record.plans[0],{move:'start-proxy',source:'failed episode'});
-      for(const change of [{score:0},{preserved:false},{observedHash:'b'.repeat(64)},{http:404},{executed:[]}]){
+      for(const change of [{score:0},{preserved:false},{observedHash:'b'.repeat(64)},{http:404},{executed:[]},
+        {keyMatched:false},{directHash:null},{directHash:'b'.repeat(64)}]){
         const edited=structuredClone(record);
         Object.assign(edited.checks.at(-1),change);
         assert.throws(()=>verifyRecovery(edited,strategy));
@@ -69,7 +71,7 @@ test('seven combinations, offline and every proposed first move, require fresh p
 test('missing direct evidence halts repairs, errors still reset',async()=>{
   const strategy={faults:['api'],first:null,memory:recall(bytes,['api'])};
   const episode=harness(),read=episode.probe.bind(episode);
-  episode.probe=async()=>({...await read(),preserved:false});
+  episode.probe=async()=>({...await read(),preserved:false,directHash:'b'.repeat(64)});
   const record=await recover(episode,strategy);
   assert.equal(record.plans.length,0);
   assert.equal(verifyRecovery(record,strategy),'UNKNOWN');

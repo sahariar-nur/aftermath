@@ -4,6 +4,7 @@ const idle='idle', done='complete', failed='failed';
 const busy=phase=>![idle,done,failed].includes(phase);
 const unknown='Unknown';
 const phases={
+  planningRepair:['Repair plan','Choose a first move.','Checking the prior failure and the approved repair options.'],
   installing:['Preparing','Install the evaluator.','Loading the pinned Agent Learning Kit into the temporary project.'],
   testing:['Scoring checks','Check the evaluator.','Testing known matches and mismatches before using live data.'],
   building:['Sandbox','Build the API.','Building the Node.js service from the approved source.'],
@@ -47,6 +48,29 @@ function add(parent,text,cls='',tag='p'){
   $(parent).append(item);
 }
 
+function repairEvidence(s){
+  const {memory,record,first,model,status}=s.recovery;
+  $('evidence').replaceChildren();
+  add('evidence',first?'Groq / '+model+' proposed '+first:'Local planning · '+status);
+  add('evidence','Memory · episode '+memory.episode,'','h3');
+  add('evidence','Tried '+(memory.executed.join(' → ')||'no moves')+'. Still down · '+memory.unresolved.join(', '));
+  add('evidence','Prior run · '+memory.id);
+  for(const [i,check] of record.checks.entries()){
+    const plan=record.plans[i-1];
+    add('evidence',plan?i+' · '+plan.move+' · '+plan.source:'Initial inspection','','h3');
+    add('evidence',Object.entries(check.states).map(([service,value])=>service+' '+value).join(' · '));
+    const direct=check.preserved===null?'unavailable':check.preserved?'matched':'different';
+    add('evidence','Key HTTP '+(check.http??'unavailable')+' · Redis '+direct+' · ALK '+check.alk,check.score?'good':'');
+  }
+  const last=record.checks.at(-1);
+  add('evidence','Final readback','','h3');
+  add('evidence','Original SHA-256 · '+last.expectedHash);
+  add('evidence','HTTP SHA-256 · '+(last.observedHash??'missing'));
+  add('evidence','Redis SHA-256 · '+(last.directHash??'missing'));
+  add('evidence','Run · '+s.id+' · '+s.commit);
+  add('evidence','Reset and cleanup verified. Hosted trace off for recovery.');
+  $('evidence').scrollTop=0;
+}
 function evidence(s){
   const c=s.comparison;
   $('evidence').replaceChildren();
@@ -89,6 +113,7 @@ function hostedScores(rows){
   }
 }
 
+let recoveryMode=false;
 function present(s){
   const phase=s.phase, previous=current;
   current=s;
@@ -102,11 +127,16 @@ function present(s){
   $('connection').textContent=active?'Live run':isIdle?'Live sandbox':complete?'Run complete':'Incomplete';
   $('elapsed').hidden=!active;
   $('controls').hidden=active;
-  $('target').hidden=$('run').hidden=!isIdle;
+  const repair=isIdle?recoveryMode:!!s.faults;
+  $('run').hidden=$('switch').hidden=!isIdle;
+  $('target').hidden=!isIdle||repair;
+  $('scenario').hidden=!isIdle||!repair;
+  $('switch').textContent=repair?'Compare a change':'Try recovery';
+  $('action').textContent=repair?'Run recovery':'Test change';
   $('open').hidden=!complete;
   $('reset').hidden=isIdle||active;
   $('identity').textContent=s.id&&!isIdle?'Run · '+s.id.slice(0,8):'SoloForge · Track 05';
-  $('context').textContent=isIdle?'Isolated Compose · Human approval required':'Redis · '+s.mib+' MiB target · Sandbox only';
+  $('context').textContent=isIdle?'Isolated Compose · Human approval required':repair?'Faults · '+s.faults.split(',').join(' + '):'Redis · '+s.mib+' MiB target · Sandbox only';
   $('summary').replaceChildren();
   const noModel=s.providers?.llm===false;
   const keyless=noModel&&hostedOff(s);
@@ -118,7 +148,22 @@ function present(s){
   if(isIdle&&keyless)chapter=['Keyless mode','Will a restart\nlose the data?','Raise the Redis memory limit. AFTERMATH compares both changes with real sandbox requests and local scoring.'];
   if(phase==='predict'&&noModel)chapter=['Models off','Forecast unknown.','The sandbox will test both changes without a model prediction.'];
   if(phase==='evaluate'&&hostedOff(s))chapter=['Local scoring','Check the probes.','ALK scores exact matches locally. Hosted tracing and evaluations are off.'];
-  if(complete){
+  if(repair){
+    $('groq').textContent=s.providers?.order?.includes('groq')?'Groq enabled':'Local planning';
+    $('hosted').textContent='Hosted trace off';
+    if(isIdle)chapter=['Recovery agent','Can the request\nget through?','Choose services to interrupt. The agent checks the original value after each repair and replans if the route is still down.'];
+    if(phase==='sandbox')chapter=['Sandbox','Prepare the test.','Opening the approved temporary project.'];
+    if(phase==='measuring')chapter=['Recovery agent','Test each repair.','Checking the route and original value after each move.'];
+  }
+  if(complete&&repair){
+    const {verdict,record}=s.recovery;
+    const recovered=verdict==='RECOVERED';
+    chapter=recovered?['Recovery verified','Route restored.\nValue intact.','The original value matched through HTTP and Redis after '+record.plans.length+' repair moves.']:
+      ['Recovery unknown','Evidence incomplete.','The available checks did not verify recovery.'];
+    add('summary',record.plans.map(p=>p.move).join(' → '));
+    add('summary','ALK scores · '+record.checks.map(c=>c.alk).join(' → '),recovered?'good':'');
+    repairEvidence(s);
+  }else if(complete){
     chapter=['Decision unknown','Evidence incomplete.','The run does not establish a safe change.'];
     if(actual(s))chapter=['Block restart',!noModel&&s.prediction==='SAFE'?'The model said safe.\nThe sandbox said no.':'Redis is back.\nThe data is not.',
       'Health '+s.comparison.proposed.health+' · Original key HTTP '+s.comparison.proposed.http+' after restart.'];
@@ -177,7 +222,7 @@ addEventListener('resize',()=>{dirty=true});
 requestAnimationFrame(frame);
 
 function buttons(){
-  for(const name of ['mib','run','reset'])$(name).disabled=pending||!connected;
+  for(const name of ['mib','run','reset','switch','faults'])$(name).disabled=pending||!connected;
 }
 function notice(message){
   $('notice').textContent=message;
@@ -231,8 +276,11 @@ async function post(path,body){
 }
 $('controls').addEventListener('submit',e=>{
   e.preventDefault();
-  if(current?.phase===idle)void post('/run',{mib:Number($('mib').value)});
+  if(current?.phase===idle)void post('/run',recoveryMode?{faults:$('faults').value}:{mib:Number($('mib').value)});
 });
+$('switch').onclick=()=>{
+  if(current?.phase===idle){recoveryMode=!recoveryMode;present(current)}
+};
 $('reset').onclick=()=>void post('/reset',{});
 $('open').onclick=()=>{$('proof').showModal();$('evidence').scrollTop=0};
 $('close').onclick=()=>$('proof').close();

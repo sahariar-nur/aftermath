@@ -46,7 +46,7 @@ export async function recover(episode,strategy){
 
 // Reconstruct each transition independently on the operator. A green
 // process list alone never proves a successful repair.
-export function verifyRecovery({checks,plans,reset},strategy){
+export function verifyRecovery({checks,plans,reset},strategy,{legacy=false}={}){
   const {faults}=strategy;
   assert.equal(reset,true);
   assert.deepEqual(parseFaults(faults.join(',')),faults);
@@ -68,6 +68,14 @@ export function verifyRecovery({checks,plans,reset},strategy){
     if(row.http===200)assert.match(row.observedHash,/^[a-f0-9]{64}$/);
     else assert.equal(row.observedHash,null);
     assert.equal(row.alk,Number(row.observedHash===hash));
+    if(!legacy){
+      assert.equal(row.keyMatched,row.http===200);
+      if(states.redis==='paused')assert.equal(row.directHash,null);
+      else{
+        assert.match(row.directHash,/^[a-f0-9]{64}$/);
+        assert.equal(row.preserved,row.directHash===hash);
+      }
+    }
     assert.equal(row.score,Number(executed.length>0&&row.http===200&&row.alk===1&&row.preserved===true));
     const next=propose(strategy,row);
     assert.deepEqual(plans[i]??null,next);
