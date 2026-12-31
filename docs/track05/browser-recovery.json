@@ -1,0 +1,166 @@
+{
+  "id": "d0cc8fd3-b86f-4c05-a968-182a01125d39",
+  "commit": "9a5be6a2f9ca27b803b3989d8d71a3757890d705",
+  "planHash": "sha256:f0da74e7d2711d835f9e580225f779753c1d906978fbb5273ef3ddc9a36c4417",
+  "strategy": {
+    "faults": [
+      "redis",
+      "api",
+      "proxy"
+    ],
+    "memory": {
+      "id": "067476b7-47d5-401d-894c-41554eecc412",
+      "sha256": "4eff7fc203f665e194f350f50954d7f7f0c5802212cecbd3c7dcba521decad87",
+      "episode": 49,
+      "executed": [
+        "resume-redis",
+        "start-api"
+      ],
+      "unresolved": [
+        "proxy"
+      ]
+    },
+    "facts": {
+      "route": "http://api:3000",
+      "redisDependency": true,
+      "maxmemory": "16mb",
+      "aof": "no",
+      "snapshots": "",
+      "sources": [
+        {
+          "file": "arena/isolated.yml",
+          "line": 30,
+          "sha256": "6afed12aff6cdf7a2f946ffd3f1a664d96bb3dc79fc7c2fff3e8c9479d4f6c8e"
+        },
+        {
+          "file": "arena/routes.yml",
+          "line": 10,
+          "sha256": "0443a00ac7f957f266f6fe88a5ffac36a4e7749e3ca113bc19824ae918f2cfec"
+        },
+        {
+          "file": "arena/api/server.js",
+          "line": 47,
+          "sha256": "5678c0aa2686a4551d7475fb7ab2ffdca614b449d313f885b56cd092405c32b1"
+        },
+        {
+          "file": "arena/api/redis-client.js",
+          "line": 6,
+          "sha256": "52f5c75ac8076aa5dbed016452c10e63a10eca765e9502bfb844f18e7af97173"
+        }
+      ]
+    }
+  },
+  "proposal": {
+    "first": null,
+    "status": "UNAVAILABLE",
+    "model": "openai/gpt-oss-20b",
+    "attempts": [
+      {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b",
+        "status": "INVALID_RESPONSE"
+      }
+    ]
+  },
+  "record": {
+    "checks": [
+      {
+        "states": {
+          "redis": "paused",
+          "api": "exited",
+          "proxy": "exited"
+        },
+        "executed": [],
+        "refused": false,
+        "expectedHash": "10889b2bba108ba55470fe99f7f018bd7a94ba89d0e3a1f99a295a2465c46adf",
+        "directHash": null,
+        "keyMatched": false,
+        "observedHash": null,
+        "http": null,
+        "preserved": null,
+        "alk": 0,
+        "score": 0
+      },
+      {
+        "states": {
+          "redis": "paused",
+          "api": "exited",
+          "proxy": "running"
+        },
+        "executed": [
+          "start-proxy"
+        ],
+        "refused": false,
+        "expectedHash": "10889b2bba108ba55470fe99f7f018bd7a94ba89d0e3a1f99a295a2465c46adf",
+        "directHash": null,
+        "keyMatched": false,
+        "observedHash": null,
+        "http": null,
+        "preserved": null,
+        "alk": 0,
+        "score": 0
+      },
+      {
+        "states": {
+          "redis": "running",
+          "api": "exited",
+          "proxy": "running"
+        },
+        "executed": [
+          "start-proxy",
+          "resume-redis"
+        ],
+        "refused": false,
+        "expectedHash": "10889b2bba108ba55470fe99f7f018bd7a94ba89d0e3a1f99a295a2465c46adf",
+        "directHash": "10889b2bba108ba55470fe99f7f018bd7a94ba89d0e3a1f99a295a2465c46adf",
+        "keyMatched": false,
+        "observedHash": null,
+        "http": null,
+        "preserved": true,
+        "alk": 0,
+        "score": 0
+      },
+      {
+        "states": {
+          "redis": "running",
+          "api": "running",
+          "proxy": "running"
+        },
+        "executed": [
+          "start-proxy",
+          "resume-redis",
+          "start-api"
+        ],
+        "refused": false,
+        "expectedHash": "10889b2bba108ba55470fe99f7f018bd7a94ba89d0e3a1f99a295a2465c46adf",
+        "directHash": "10889b2bba108ba55470fe99f7f018bd7a94ba89d0e3a1f99a295a2465c46adf",
+        "keyMatched": true,
+        "observedHash": "10889b2bba108ba55470fe99f7f018bd7a94ba89d0e3a1f99a295a2465c46adf",
+        "http": 200,
+        "preserved": true,
+        "alk": 1,
+        "score": 1
+      }
+    ],
+    "plans": [
+      {
+        "move": "start-proxy",
+        "source": "failed episode"
+      },
+      {
+        "move": "resume-redis",
+        "source": "observed state"
+      },
+      {
+        "move": "start-api",
+        "source": "observed state"
+      }
+    ],
+    "reset": true
+  },
+  "verdict": "RECOVERED",
+  "finished": "2026-12-31T14:51:42.039Z",
+  "cleanup": "RESIDUAL 0",
+  "shutdown": "shutdown verified",
+  "resultSha256": "9fdda45289a001fab2574450dbebd5819b6270a82261b7f00c52f9f2a34262d2"
+}

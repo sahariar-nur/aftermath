@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">
+<title>AFTERMATH | Recorded evidence</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07111f;color:#eef4fe;font:17px/1.4 system-ui,sans-serif}
+main{max-width:1440px;margin:auto;padding:3vw 4vw}header,section{border-top:1px solid #34506c;padding:16px 0}
+header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font:600 14px monospace;letter-spacing:.11em;color:#acd5ff}
+h1{font-size:clamp(34px,4vw,62px);line-height:1.08;letter-spacing:-.045em;margin:14px 0}
+h2{font-size:22px;letter-spacing:-.02em;margin:0 0 12px}
+p{color:#c0cfe3;margin:9px 0}strong,td:last-child{color:#89f5ce}b{color:#ffc080}code{overflow-wrap:anywhere;color:#b8dafd;font-size:15px}
+.grid{display:grid;grid-template-columns:1.12fr 1fr;gap:3vw;margin:26px 0 10px}section{min-width:0}
+table{width:100%;border-collapse:collapse;font-size:16px}td,th{padding:8px 6px;text-align:left;border-bottom:1px solid #1d344d}
+th{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#92b8da}
+td:last-child,th:last-child{text-align:right}td:last-child{font-weight:600;white-space:nowrap}
+.trace td{font:15px/1.3 monospace}.trace td:nth-child(2){color:#a5bdd7}
+details{margin-top:16px;color:#accef5}summary{cursor:pointer}small{color:#9db4cc}
+@media(max-width:1020px){.grid{display:block}section{overflow:auto}td{font-size:15px}.trace td{font-size:13px}}
+</style></head><body><main>
+<header><span>AFTERMATH &nbsp; / &nbsp; SOLOFORGE</span><span>RECORDED EVIDENCE · 2026-12-31 UTC</span></header>
+<h1>Health 200. Key 404. <b>Block the restart.</b></h1>
+<p>29 MiB test · groq / openai/gpt-oss-20b predicted UNSAFE · <strong>3 matching reads in place</strong></p>
+<div class="grid"><section>
+<h2>Future AGI · Hosted trace</h2>
+<code>cb19e5b080704ab3bffe38fc861dbc72</code>
+<p>Root 985dbdef17644d2c · 140.77 s total</p>
+<table class="trace"><thead><tr><th>Step</th><th>Span ID</th><th>Duration</th></tr></thead><tbody>
+<tr><td>approval</td><td>7534c42262834e52</td><td>0 ms</td></tr>
+<tr><td>investigate</td><td>343f0b0a749f4479</td><td>18 ms</td></tr>
+<tr><td>plan</td><td>e1f731db6e1f4a4c</td><td>0 ms</td></tr>
+<tr><td>predict</td><td>d8c42dd6d77d44ff</td><td>864 ms</td></tr>
+<tr><td>sandbox</td><td>b44876f5b7654faa</td><td>127.12 s</td></tr>
+<tr><td>verify</td><td>6fa5f3a8b82449cc</td><td>5 ms</td></tr>
+<tr><td>recommend</td><td>8ca8ddb2eb034491</td><td>0 ms</td></tr>
+<tr><td>evaluate</td><td>daeb5271293b4bfb</td><td>12.61 s</td></tr>
+</tbody></table>
+<small>Eight child spans retrieved from Future AGI. Durations use the service’s millisecond precision. This is a local view.</small>
+</section><section>
+<h2>Groundedness · Three hosted evaluations</h2>
+<table><thead><tr><th>Claim</th><th>Score</th></tr></thead><tbody>
+<tr><td>The restart lost the original value even though health returned 200.</td><td>1</td></tr>
+<tr><td>The restart preserved the original value.</td><td>0</td></tr>
+<tr><td>The in-place change reached the target and preserved the value.</td><td>1</td></tr>
+</tbody></table>
+<p>The second claim is a deliberate negative control. It contradicts the observed loss.</p>
+<details><summary>Evidence and evaluation IDs</summary><p>For target 29 MiB, Redis restart gave health 200, key read HTTP 404 and the original value was absent in Redis. The in-place change reached the target with 3 matching reads and preserved the value in Redis.</p>
+<p>block · <code>748dac07-4024-4cb3-8cb5-101f5e03d96c</code></p><p>control · <code>27ea3ae6-b168-4abe-a9ad-f7438ddb2a35</code></p><p>alternative · <code>e376d35d-389d-4445-9f73-76ca3090d01a</code></p></details>
+<section style="margin-top:25px"><h2>Separate local ALK check · Same digest</h2>
+<table><thead><tr><th>Option</th><th>Reason</th><th>Score</th></tr></thead><tbody>
+<tr><td>expected_output</td><td>METRIC_CONFIG_INVALID</td><td>0</td></tr>
+<tr><td>expected</td><td>EQUAL</td><td>1</td></tr>
+</tbody></table><p>Reject invalid evaluations. Count the matching digest only with the TypeScript option.</p>
+</section></section></div>
+<section><h2>Recovery · Separate runs with fresh keys</h2>
+<p>Episode 49 stopped after resume-redis → start-api. Redis retained the value, but proxy remained down. ALK scored 0.</p>
+<table><thead><tr><th>Next move</th><th>Decision source</th><th>ALK after probe</th></tr></thead><tbody>
+<tr><td>resume-redis</td><td>groq</td><td>0</td></tr>
+<tr><td>start-proxy</td><td>failed episode</td><td>0</td></tr>
+<tr><td>start-api</td><td>observed state</td><td>1</td></tr>
+</tbody></table><p>The adaptive run had one additional move. Only the final probe recovered the HTTP value.</p>
+<small>Comparison · 665e9864-9884-4b5a-add1-f097e0384e54<br>Earlier policy · 067476b7-47d5-401d-894c-41554eecc412<br>Adaptive run · 8d145edc-7e43-44a2-8af0-e9b8cc8b9d55</small>
+</section></main></body></html>

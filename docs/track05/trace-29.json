@@ -1,0 +1,90 @@
+{
+  "id": "665e9864-9884-4b5a-add1-f097e0384e54",
+  "traceId": "cb19e5b080704ab3bffe38fc861dbc72",
+  "spans": [
+    {
+      "spanId": "985dbdef17644d2c",
+      "name": "aftermath.track05",
+      "start": "2026-12-31T14:09:07.214000Z",
+      "end": "2026-12-31T14:11:27.981145Z",
+      "ms": 140767
+    },
+    {
+      "spanId": "7534c42262834e52",
+      "name": "approval",
+      "start": "2026-12-31T14:09:07.216000Z",
+      "end": "2026-12-31T14:09:07.216498Z",
+      "ms": 0
+    },
+    {
+      "spanId": "343f0b0a749f4479",
+      "name": "investigate",
+      "start": "2026-12-31T14:09:07.257000Z",
+      "end": "2026-12-31T14:09:07.275758Z",
+      "ms": 18
+    },
+    {
+      "spanId": "e1f731db6e1f4a4c",
+      "name": "plan",
+      "start": "2026-12-31T14:09:07.289000Z",
+      "end": "2026-12-31T14:09:07.289305Z",
+      "ms": 0
+    },
+    {
+      "spanId": "d8c42dd6d77d44ff",
+      "name": "predict",
+      "start": "2026-12-31T14:09:07.298000Z",
+      "end": "2026-12-31T14:09:08.162352Z",
+      "ms": 864
+    },
+    {
+      "spanId": "b44876f5b7654faa",
+      "name": "sandbox",
+      "start": "2026-12-31T14:09:08.183000Z",
+      "end": "2026-12-31T14:11:15.305687Z",
+      "ms": 127122
+    },
+    {
+      "spanId": "6fa5f3a8b82449cc",
+      "name": "verify",
+      "start": "2026-12-31T14:11:15.324000Z",
+      "end": "2026-12-31T14:11:15.329776Z",
+      "ms": 5
+    },
+    {
+      "spanId": "8ca8ddb2eb034491",
+      "name": "recommend",
+      "start": "2026-12-31T14:11:15.340000Z",
+      "end": "2026-12-31T14:11:15.340719Z",
+      "ms": 0
+    },
+    {
+      "spanId": "daeb5271293b4bfb",
+      "name": "evaluate",
+      "start": "2026-12-31T14:11:15.354000Z",
+      "end": "2026-12-31T14:11:27.968068Z",
+      "ms": 12614
+    }
+  ],
+  "evaluations": [
+    {
+      "name": "block",
+      "evaluationId": "748dac07-4024-4cb3-8cb5-101f5e03d96c",
+      "claim": "The restart lost the original value even though health returned 200.",
+      "score": 1
+    },
+    {
+      "name": "control",
+      "evaluationId": "27ea3ae6-b168-4abe-a9ad-f7438ddb2a35",
+      "claim": "The restart preserved the original value.",
+      "score": 0
+    },
+    {
+      "name": "alternative",
+      "evaluationId": "e376d35d-389d-4445-9f73-76ca3090d01a",
+      "claim": "The in-place change reached the target and preserved the value.",
+      "score": 1
+    }
+  ],
+  "context": "For target 29 MiB, Redis restart gave health 200, key read HTTP 404 and the original value was absent in Redis. The in-place change reached the target with 3 matching reads and preserved the value in Redis."
+}
