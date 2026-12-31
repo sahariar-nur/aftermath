@@ -64,9 +64,9 @@ export async function transport({id,script,onState}){
     if(remote.exitCode||remote.stdout.trim().replace(/\.git$/,'')!=='https://github.com/'+repo)
       throw Error('Unexpected AFTERMATH origin');
   }
-  const identity=await run(gh,['api','repos/'+repo,'--jq','[.full_name,.private]']);
-  if(identity.exitCode||JSON.stringify(JSON.parse(identity.stdout))!==JSON.stringify([repo,true]))
-    throw Error('Private AFTERMATH identity unverified');
+  const identity=await run(gh,['api','repos/'+repo,'--jq','[.full_name,.visibility]']);
+  if(identity.exitCode||JSON.stringify(JSON.parse(identity.stdout))!==JSON.stringify([repo,'public']))
+    throw Error('Public AFTERMATH identity unverified');
   await Promise.all([access(key),access(key+'.pub')]);
   if(!['Shutdown','Available','Starting'].includes(await state()))throw Error('Codespace unavailable');
   try{

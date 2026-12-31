@@ -20,9 +20,38 @@ export function verifiedReceipt(body,{id,project,traceId,rootId,children}){
     const expected=children.find(child=>child.spanId===span.id);
     if(!expected||seen.has(span.id)||span.name!==expected.name||span.parent_span_id!==rootId||
        span.project!==project||compact(span.trace)!==traceId||span.span_attributes?.run_id!==id)return false;
+    if(expected.forecast&&Object.entries(expected.forecast).some(([key,value])=>span.span_attributes?.[key]!==value))return false;
     seen.add(span.id);
   }
   return seen.size===children.length;
+}
+
+async function readFuture(env,path){
+  try{
+    const response=await fetch(endpoint+path,{redirect:'error',signal:AbortSignal.timeout(10000),
+      headers:{'x-api-key':env.FI_API_KEY,'x-secret-key':env.FI_SECRET_KEY}});
+    if(!response.ok){
+      await response.body?.cancel();
+      return {status:'HTTP_'+response.status};
+    }
+    return {body:await response.json(),status:'OK'};
+  }catch(error){
+    return {status:error?.name==='TimeoutError'?'TIMEOUT':error?.name==='SyntaxError'?'INVALID_RESPONSE':'UNAVAILABLE'};
+  }
+}
+
+export async function checkProject(env){
+  const name=env.FI_PROJECT_NAME;
+  if(![name,env.FI_API_KEY,env.FI_SECRET_KEY].every(value=>typeof value==='string'&&value.trim()))
+    return {status:'MISSING_CONFIGURATION'};
+  const {body,status}=await readFuture(env,'/tracer/project/?name='+encodeURIComponent(name));
+  if(status!=='OK')return {status};
+  if(body?.status===false||!Array.isArray(body?.result?.projects))return {status:'INVALID_RESPONSE'};
+  const projects=body.result.projects.filter(p=>p?.name===name);
+  const project=projects[0]?.id;
+  if(projects.length!==1||typeof project!=='string'||!project||(env.FI_PROJECT_ID&&env.FI_PROJECT_ID!==project))
+    return {status:'PROJECT_MISMATCH'};
+  return {project,status:'VERIFIED'};
 }
 
 export async function startTrace({id,env}){
@@ -30,16 +59,10 @@ export async function startTrace({id,env}){
   if(!/^[0-9a-f-]{36}$/.test(id)||!projectName||!apiKey||!secretKey)throw Error('Trace configuration missing');
   // Use the root operator dependencies, never the arena evaluator's transitive SDK.
   const load=createRequire(new URL('../package.json',import.meta.url));
-  const {Client}=load('@future-agi/sdk');
   const {register,ProjectType}=load('@traceai/fi-core');
   const {trace,ROOT_CONTEXT}=createRequire(load.resolve('@traceai/fi-core'))('@opentelemetry/api');
-  const client=new Client({apiKey,secretKey,baseUrl:endpoint});
-  const listing=await client.request('GET','/tracer/project/?name='+encodeURIComponent(projectName),
-    {unwrap:null}).catch(()=>null);
-  const projects=listing?.result?.projects?.filter(p=>p.name===projectName);
-  const project=projects?.[0]?.id;
-  if(projects?.length!==1||!project||(env.FI_PROJECT_ID&&env.FI_PROJECT_ID!==project))
-    throw Error('Future AGI project unverified');
+  const {project,status}=await checkProject(env);
+  if(!project)throw Error('Future AGI project unverified: '+status);
   const provider=register({projectType:ProjectType.OBSERVE,projectName,endpoint,verbose:false,
     headers:{'x-api-key':apiKey,'x-secret-key':secretKey},setGlobalTracerProvider:false});
   const tracer=provider.getTracer('aftermath-track05');
@@ -55,6 +78,12 @@ export async function startTrace({id,env}){
       active=true;
       try{
         const result=await fn();
+        if(name==='predict'){
+          const metadata={forecast_status:result.status,forecast_provider:result.provider??'none',
+            forecast_model:result.model??'none'};
+          span.setAttributes(metadata);
+          children.at(-1).forecast=metadata;
+        }
         span.setStatus({code:1});
         return result;
       }catch(error){
@@ -75,7 +104,7 @@ export async function startTrace({id,env}){
         if(attempt)await wait(2500);
         for(const candidate of [uuid,traceId]){
           const path='/tracer/trace/'+candidate+'/?project_id='+encodeURIComponent(project);
-          const body=await client.request('GET',path,{unwrap:null}).catch(()=>null);
+          const {body}=await readFuture(env,path);
           if(verifiedReceipt(body,{id,project,traceId,rootId,children}))return {traceId,steps,verified:true};
         }
       }

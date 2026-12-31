@@ -6,6 +6,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readRegular} from '../dist/storage.js';
 import {parse} from 'yaml';
 import {investigate,planChange,decide} from '../arena/decision.mjs';
+import {models} from '../dist/providers.js';
 import {localProviderMode} from '../arena/advisor.mjs';
 import assert from 'node:assert/strict';
 
@@ -72,16 +73,18 @@ async function summary(state){
   }
   if(!advice.providers.llm)assert.deepEqual(advice.prediction,{prediction:'UNKNOWN',status:'OFF'});
   assert.equal(advice.prediction.prediction,state.prediction);
+  assert.equal(advice.prediction.provider,state.provider);
+  assert.equal(advice.prediction.model,state.model);
   const evaluations=advice.evaluations.map(({name,status,score,agrees})=>({name,status,score,agrees}));
   return {comparison,decision,trace,evaluations,phase:'complete'};
 }
 
-const idle=()=>({phase:'idle',commit,providers,...graph});
+const idle=(selection=providers)=>({phase:'idle',commit,providers:selection,...graph});
 export function liveServer(port=4185){
   let state=idle(),busy=false;
   function launch(mib){
     busy=true;
-    state={...idle(),mib,startedAt:Date.now(),phase:'approval'};
+    state={...idle(state.providers),mib,startedAt:Date.now(),phase:'approval'};
     const child=fork(fileURLToPath(new URL('../arena/operator.mjs',import.meta.url)),['compare',String(mib)],
       {stdio:['inherit','inherit','inherit','ipc'],execArgv:[]});
     child.on('message',message=>{
@@ -90,7 +93,13 @@ export function liveServer(port=4185){
       if(message.commit===commit && /^[0-9a-f-]{36}$/.test(message.id))state.id=message.id;
       if(['investigate','plan','predict','sandbox','stopping','verify','recommend','evaluate'].includes(message.phase))
         state.phase=message.phase;
-      if(['SAFE','UNSAFE','UNKNOWN'].includes(message.prediction))state.prediction=message.prediction;
+      if(['SAFE','UNSAFE','UNKNOWN'].includes(message.prediction)){
+        state.prediction=message.prediction;
+        if(Object.hasOwn(models,message.provider)&&models[message.provider]===message.model){
+          state.provider=message.provider;
+          state.model=message.model;
+        }
+      }
     });
     child.on('error',()=>{state.error='Operator unavailable'});
     child.once('close',async code=>{
@@ -126,7 +135,7 @@ export function liveServer(port=4185){
     if(busy)return end(409);
     if(req.url==='/reset'){
       if(Object.keys(data).length||!['failed','complete'].includes(state.phase))return end(409);
-      state=idle();
+      try{state=idle(await localProviderMode())}catch{return end(500)}
     }else{
       if(Object.keys(data).join()!=='mib'||!Number.isInteger(data.mib)||data.mib<17||data.mib>32)return end(400);
       if(state.phase!=='idle')return end(409);
@@ -138,6 +147,6 @@ export function liveServer(port=4185){
   return server.listen(port,'127.0.0.1');
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  console.log('Groq '+(providers.llm?'on':'off')+' | Hosted Future AGI '+(providers.future?'on':'off')+' | Local ALK scoring on');
+  console.log('Forecast '+(providers.order.join(' → ')||'off')+' | Hosted Future AGI '+(providers.future?'on':'off')+' | Local ALK scoring on');
   liveServer().on('listening',()=>console.log('Live operator http://127.0.0.1:4185/'));
 }

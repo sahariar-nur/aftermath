@@ -14,7 +14,7 @@
 flowchart LR
   J[Judge selects 17 to 32 MiB] --> H[One-use terminal approval]
   H --> A[Read route and service configuration]
-  A --> F[Optional Groq forecast]
+  A --> F[Optional model forecast]
   F --> C[Disposable Compose comparison]
   C --> V[Check HTTP, Redis and ALK equality]
   V --> R[Block, recommend or report unknown]
@@ -25,7 +25,7 @@ flowchart LR
 
 ## Clean setup
 
-Use a fresh Git checkout with HEAD and its complete tree. A source ZIP lacks the Git objects needed to verify the plan. While this repository is private, an authorized copy is required. Once copied, the Linux workflow needs no GitHub login, remote, SSH key or paid account.
+Use a fresh Git checkout with HEAD and its complete tree. A source ZIP lacks the Git objects needed to verify the plan. Clone the [public repository](https://github.com/sahariar-nur/aftermath). After checkout, the Linux workflow needs no GitHub login, remote, SSH key or paid account.
 
 Use an interactive **Linux** terminal with Git, Bash, GNU coreutils, Node.js 24 or newer, npm and a local Docker Engine with **system-wide** Compose and Buildx plugins. Use the default context and local `/var/run/docker.sock` with Docker access. Use a disposable development machine you control. Docker access is privileged. Leave `DOCKER_HOST` unset. Allow access to npm and container registries. The optional [devcontainer](.devcontainer/devcontainer.json) is a development recipe. The direct Linux host is the judge path.
 
@@ -35,7 +35,7 @@ From the repository root, leave `.env` absent and run one command:
 bash judge.sh
 ```
 
-1. Wait for installation from the lockfiles, build and the address **http://127.0.0.1:4185/**. Use that exact loopback address on the same machine. Groq and hosted Future AGI should both show **off**. Local Agent Learning Kit (ALK) scoring stays on.
+1. Wait for installation from the lockfiles, build and the address **http://127.0.0.1:4185/**. Use that exact loopback address on the same machine. Models and hosted Future AGI should both show **off**. Local Agent Learning Kit (ALK) scoring stays on.
 2. Pick 17–32 MiB and select **Test change**. Review the displayed commit, target and plan in the terminal. Enter the exact one-use approval there within 30 minutes to run the disposable project. Decline by entering anything else. The browser cannot approve.
 3. Wait for cleanup, then open **See evidence**. Compare the requested limit, process change, HTTP samples and direct Redis reads. **Reset** clears the display. The next run gets a fresh random key, value, ID and approval. Stop the idle server with Ctrl+C.
 
@@ -66,9 +66,13 @@ curl -fsS -H "Origin: $url" -H 'Content-Type: application/json' -d '{}' "$url/re
 
 Only put your own settings in the checkout's ignored `.env` before starting. Restart after changing settings.
 
-- `GROQ_API_KEY` enables a forecast from configuration facts. Without it, prediction is UNKNOWN and Groq is OFF.
-- `FI_PROJECT_NAME`, `FI_API_KEY` and `FI_SECRET_KEY` together enable TraceAI and hosted Future AGI evaluations of run metadata and synthetic claims. Without the full group, hosted output is OFF with no scores or trace. Provider calls may be billable. An unavailable service cannot produce a verified receipt.
+- `GROQ_API_KEY` enables Groq (`openai/gpt-oss-20b`). `NVIDIA_API_KEY` enables NVIDIA (`nvidia/nemotron-3.5-lightning-30b-a3b` at `https://integrate.api.nvidia.com/v1`). The advisor tries configured services in that order. It sends only the synthetic scenario and configuration facts. The interface, saved prediction and optional trace identify the answering service and model.
+- Both must return one complete answer with a matching model ID and exactly `SAFE`, `UNSAFE` or `UNKNOWN` after trimming. An explicit `UNKNOWN` is a valid abstention. A 404 or invalid reply moves on immediately. A timeout (20 seconds per call), 408 or 429 allows one retry per provider. A requested wait over two seconds skips the retry. With no valid reply the forecast is `UNKNOWN`. A configured outage leaves the run incomplete. With neither key, forecasting is off and the keyless comparison can still complete.
+- Use NVIDIA trial access only for internal testing and evaluation. Keep trial output out of shared demos and public artifacts. Do not send personal or confidential data. Leave the key unset for judging unless separate rights cover that use. See [NVIDIA trial terms, sections 1.4, 2.6 and 4.2](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf).
+- `FI_PROJECT_NAME` must name an existing project. Together with `FI_API_KEY` and `FI_SECRET_KEY`, it enables hosted trace receipts and groundedness evaluations of synthetic claims. Without the full group, hosting is off on Linux. The restricted Windows operator requires both a model and a hosted project. Provider calls may incur charges.
 - The [local ALK evaluator](arena/reward.test.mjs) checks genuine responses in either mode. Credentials stay out of the worker and service containers.
+
+After installation and build, run `node scripts/provider-check.mjs` to check each configured model independently and verify Future AGI project access. Gemini is a standalone diagnostic only. Run `node scripts/futureagi-trace.mjs` to create and retrieve a single synthetic forecast span. Neither command runs Docker. Both load only this checkout’s ignored `.env`. A project lookup alone cannot establish trace ingestion or evaluation access.
 
 ### Verify and recover
 

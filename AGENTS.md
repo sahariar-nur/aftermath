@@ -31,7 +31,7 @@
 
 ## Mission scope
 
-Mission 005 of 8 is the active mission for this workspace because the user explicitly started it. Complete only Sandbox + Evals, then stop. Do not start Mission 006.
+Mission 008 of `D:\AFTERMATH` covers provider fixes, NVIDIA fallback and a competition review for SoloForge, Future AGI Hacks, Problem 02 and Track 05. The repository at `https://github.com/sahariar-nur/aftermath` is public and the entry has been submitted. Use only this repository and its one authorized Codespace. Run Python and Docker only in the Codespace and shut it down after use. Preserve prior evidence and history. Do not change laptop or WSL settings. Test, secret-scan and commit locally. Ask before pushing or editing the submission, and wait for the owner to choose further upgrades. Freeze features after 5 January 2027 and have the package ready by 6 January 2027. This scope supersedes older mission directives. All other repository, approval, security and external-operation restrictions remain in force.
 
 ## Mission 005 GitHub policy
 

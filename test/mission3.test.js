@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ReadOnlyTools, makePlan, parseAndValidateResponse, MemoryStore, callProviders, AgentTrace } from '../dist/mission3.js';
+import { ReadOnlyTools, makePlan, parseAndValidateResponse, MemoryStore, AgentTrace } from '../dist/mission3.js';
 import { TraceWriter } from '../dist/trace.js';
 
 const tempRoot = path.join(process.cwd(), 'test-tmp');
@@ -36,20 +36,6 @@ test('memory is commit-bound and stale records are separated', async () => {
   await store.save({ repository: 'repo', commit: 'a', kind: 'prediction', value: 'x', evidenceIds: [] });
   const loaded = await store.load('repo', 'b'); assert.equal(loaded.current.length, 0); assert.equal(loaded.stale.length, 1);
   await assert.rejects(() => store.revalidate(loaded.stale[0], 'repo', 'b', []), /fresh evidence/);
-});
-
-function mockFetch(sequence) { let i = 0; return async (_url, _init) => { const item = sequence[Math.min(i++, sequence.length - 1)]; if (item instanceof Error) throw item; return { ok: item.status === 200, status: item.status, json: async () => item.json ?? { candidates: [{ content: { parts: [{ text: 'OK' }] } }] } }; }; }
-
-test('providers support Gemini success, Groq fallback, rate limits, timeout, and total failure', async () => {
-  const success = await callProviders('ok', { geminiKey: 'g', groqKey: 'q', fetchImpl: mockFetch([{ status: 200 }]) }); assert.equal(success.result?.provider, 'gemini');
-  const fallback = await callProviders('ok', { geminiKey: 'g', groqKey: 'q', fetchImpl: mockFetch([{ status: 500 }, { status: 200, json: { choices: [{ message: { content: 'G' } }] } }]) }); assert.equal(fallback.result?.provider, 'groq');
-  const limited = await callProviders('ok', { geminiKey: 'g', groqKey: 'q', fetchImpl: mockFetch([{ status: 429 }, { status: 429 }]) }); assert.equal(limited.result, undefined); assert.equal(limited.attempts[0].status, 'RATE_LIMIT');
-  const timed = await callProviders('ok', { geminiKey: 'g', timeoutMs: 1, fetchImpl: async (_u, init) => await new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => { const e = new Error('aborted'); e.name = 'AbortError'; reject(e); })) }); assert.equal(timed.attempts[0].status, 'TIMEOUT');
-  const unavailable = await callProviders('ok', { geminiKey: 'g', groqKey: 'q', fetchImpl: mockFetch([new Error('offline'), new Error('offline')]) }); assert.equal(unavailable.result, undefined); assert.equal(unavailable.attempts.length, 2);
-  const missing = await callProviders('ok', { fetchImpl: mockFetch([]) }); assert.equal(missing.attempts.every(x => x.status === 'BLOCKED_MISSING_KEY'), true);
-  const groqOnly = await callProviders('ok', { groqKey: 'q', fetchImpl: mockFetch([{ status: 200, json: { choices: [{ message: { content: 'G' } }] } }]) }); assert.equal(groqOnly.result?.provider, 'groq');
-  const malformed = await callProviders('ok', { geminiKey: 'g', fetchImpl: mockFetch([{ status: 200, json: {} }]) }); assert.equal(malformed.attempts[0].status, 'HTTP_ERROR');
-  const groqTimeout = await callProviders('ok', { groqKey: 'q', timeoutMs: 1, fetchImpl: async (_u, init) => await new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => { const e = new Error('aborted'); e.name = 'AbortError'; reject(e); })) }); assert.equal(groqTimeout.attempts.find(x => x.provider === 'groq')?.status, 'TIMEOUT');
 });
 
 test('operational trace records actual sequence and status without secrets', async () => {

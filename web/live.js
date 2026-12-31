@@ -25,7 +25,9 @@ const limit=bytes=>Number.isFinite(bytes)?(bytes/1048576)+' MiB':unknown;
 const quote=value=>['SAFE','UNSAFE','UNKNOWN'].includes(value)?value:unknown;
 const enabled=value=>value===true?'on':value===false?'off':'unknown';
 const hostedOff=s=>s.providers?.future===false||s.trace?.status==='OFF';
-const forecast=s=>s.providers?.llm===false?'Forecast UNKNOWN · Groq off':'Model forecast · '+quote(s.prediction);
+const providerName=name=>name==='groq'?'Groq':name==='nvidia'?'NVIDIA':unknown;
+const forecast=s=>s.provider?providerName(s.provider)+' / '+s.model+' · '+quote(s.prediction):
+  'Forecast UNKNOWN · '+(s.providers?.llm?'No valid reply':'Models off');
 const traceLabel=s=>hostedOff(s)?'Hosted trace off':s.trace?.verified?'Trace verified':'Trace unverified';
 const label=row=>row?.preserved===true?'value retained':row?.http===404&&row?.preserved===false?'key missing':'retention unknown';
 const actual=s=>s?.phase===done&&s.decision?.verdict==='BLOCK'&&s.comparison?.proposed?.http===404&&s.comparison?.proposed?.preserved===false;
@@ -100,13 +102,13 @@ function present(s){
   $('summary').replaceChildren();
   const noModel=s.providers?.llm===false;
   const keyless=noModel&&hostedOff(s);
-  $('groq').textContent='Groq '+enabled(s.providers?.llm);
+  $('groq').textContent=s.provider?providerName(s.provider):s.providers?.order?.map(providerName).join(' → ')||'Models off';
   $('hosted').textContent='Hosted Future AGI '+(hostedOff(s)?'off':enabled(s.providers?.future));
   $('providers').hidden=false;
   let chapter=phases[phase];
   if(isIdle)chapter=['Proposed change','Will a restart\nlose the data?','Raise the Redis memory limit. Let AFTERMATH compare a restart with an in-place change before you decide.'];
   if(isIdle&&keyless)chapter=['Keyless mode','Will a restart\nlose the data?','Raise the Redis memory limit. AFTERMATH compares both changes with real sandbox requests and local scoring.'];
-  if(phase==='predict'&&noModel)chapter=['Groq off','Forecast unknown.','The sandbox will test both changes without a model prediction.'];
+  if(phase==='predict'&&noModel)chapter=['Models off','Forecast unknown.','The sandbox will test both changes without a model prediction.'];
   if(phase==='evaluate'&&hostedOff(s))chapter=['Local scoring','Check the probes.','ALK scores exact matches locally. Hosted tracing and evaluations are off.'];
   if(complete){
     chapter=['Decision unknown','Evidence incomplete.','The run does not establish a safe change.'];
@@ -117,7 +119,7 @@ function present(s){
     evidence(s);
   }else{
     if($('proof').open)$('proof').close();
-    if(active&&s.prediction)add('summary',forecast(s));
+    if((active||phase===failed)&&s.prediction)add('summary',forecast(s));
   }
   [$('step').textContent,$('headline').textContent,$('detail').textContent]=chapter;
   dirty=true;
@@ -182,7 +184,7 @@ async function refresh(){
     const state=await res.json();
     if(sequence!==request)return;
     if(![idle,done,...Object.keys(phases)].includes(state.phase))throw Error();
-    const view=JSON.stringify([state.phase,state.id,state.mib,state.prediction,state.trace?.verified,state.trace?.status,state.providers]);
+    const view=JSON.stringify([state.phase,state.id,state.mib,state.prediction,state.provider,state.model,state.trace?.verified,state.trace?.status,state.providers]);
     if(!connected||view!==lastView){
       notice('');
       present(state);

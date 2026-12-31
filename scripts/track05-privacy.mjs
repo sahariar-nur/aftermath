@@ -13,7 +13,7 @@ function git(args,input){
 
 const rules={
   privateKey:/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/,
-  token:/\b(?:gh[pousr]_|github_pat_|gsk_|sk-(?:proj-|ant-)?|xox[baprs]-|AIza|AKIA|ASIA|npm_)[\w-]{16,}/,
+  token:/\b(?:gh[pousr]_|github_pat_|nvapi-|gsk_|sk-(?:proj-|ant-)?|xox[baprs]-|AIza|AKIA|ASIA|npm_)[\w-]{16,}/,
   bearer:/\bBearer[ \t]+[\w.+/=-]{20,}/i,
   jwt:/\beyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}/,
   embeddedCredential:/\b(?:https?|postgres(?:ql)?|redis|mongodb(?:\+srv)?):\/\/[^/\s:@]{1,80}:[^/\s@]{5,128}@/i,

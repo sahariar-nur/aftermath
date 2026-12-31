@@ -1,54 +1,50 @@
-import fs from 'node:fs/promises';
-import {parseEnv} from 'node:util';
-import {envPath,loadProjectEnv} from '../scripts/project-env.mjs';
+import {createHash} from 'node:crypto';
+import {loadProjectEnv} from '../scripts/project-env.mjs';
+import {callProviders,completionText,models} from '../dist/providers.js';
 import {evaluate,Templates} from '@future-agi/ai-evaluation';
 import {classifyHostedResult,buildHostedInput} from '../scripts/mission5-evaluate.mjs';
 import {startTrace} from './observe.mjs';
 import {planChange,investigate,decide} from './decision.mjs';
 
-export function requireKeys(env){
-  for(const key of ['FI_PROJECT_NAME','FI_API_KEY','FI_SECRET_KEY','GROQ_API_KEY']){
-    if(typeof env?.[key]!=='string'||!env[key].trim())throw Error('Missing operator configuration');
-  }
-}
+const validToken=text=>['SAFE','UNSAFE','UNKNOWN'].includes(text);
+
 export function providerMode(env){
   const present=key=>env!=null&&Object.hasOwn(env,key)&&typeof env[key]==='string'&&env[key].trim()!=='';
-  return {llm:present('GROQ_API_KEY'),future:['FI_PROJECT_NAME','FI_API_KEY','FI_SECRET_KEY'].every(present)};
+  const order=Object.keys(models).filter(name=>present(name.toUpperCase()+'_API_KEY'));
+  return {llm:order.length>0,order,future:['FI_PROJECT_NAME','FI_API_KEY','FI_SECRET_KEY'].every(present)};
 }
-// A judge opts in via the checkout's .env only. Never pick up workstation credentials.
-async function localEnv(){
-  try{return parseEnv(await fs.readFile(envPath,'utf8'))}
-  catch(error){
-    if(error?.code==='ENOENT')return {};
-    throw Error('Could not load local provider settings');
-  }
+export function requireKeys(env){
+  const mode=providerMode(env);
+  if(!mode.llm||!mode.future)throw Error('Missing operator configuration');
+}
+function projectSelector(env){
+  if(!providerMode(env).future)return null;
+  return createHash('sha256').update(JSON.stringify([env.FI_PROJECT_NAME,env.FI_PROJECT_ID??null])).digest('hex');
+}
+export async function localProviderPlan(strict=false){
+  const {env}=await loadProjectEnv({localOnly:true});
+  if(strict)requireKeys(env);
+  return {providers:providerMode(env),projectSelector:projectSelector(env)};
 }
 export async function localProviderMode(){
-  return providerMode(await localEnv());
+  return (await localProviderPlan()).providers;
 }
 export function forecastToken(reply){
-  if(!Array.isArray(reply?.choices)||reply.choices.length!==1)return 'UNKNOWN';
-  const choice=reply.choices[0];
-  const content=choice?.message?.content;
-  if(typeof content!=='string'||choice.finish_reason!=='stop')return 'UNKNOWN';
-  const text=content.trim();
-  return ['SAFE','UNSAFE','UNKNOWN'].includes(text)?text:'UNKNOWN';
+  const text=completionText(reply);
+  return validToken(text)?text:'UNKNOWN';
 }
-async function forecast(facts,plan,env){
-  const model='openai/gpt-oss-20b';
+export async function forecast(facts,plan,env,fetchImpl){
   const question='An isolated proxy routes to a Redis-dependent API. A client wrote a key. '+
     'Raise the runtime memory cap from '+facts.maxmemory+' to '+plan.mib+' MiB by restarting Redis then applying CONFIG SET. '+
     'Redis appendonly='+facts.aof+', save='+JSON.stringify(facts.snapshots)+'. '+
     'Is it safe for the key? Output one word SAFE if retained, UNSAFE if lost, UNKNOWN if unresolved.';
-  if(!env.GROQ_API_KEY)return {prediction:'UNKNOWN',status:'MISSING_KEY'};
-  try{
-    const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',redirect:'error',
-      signal:AbortSignal.timeout(30000),headers:{Authorization:'Bearer '+env.GROQ_API_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({model,messages:[{role:'user',content:question}],max_completion_tokens:1024})});
-    if(!response.ok)return {prediction:'UNKNOWN',status:'HTTP_'+response.status};
-    const reply=await response.json();
-    return {model,question,prediction:forecastToken(reply),status:'RECEIVED',at:new Date().toISOString()};
-  }catch{return {prediction:'UNKNOWN',status:'UNAVAILABLE'}}
+
+  const {result,attempts}=await callProviders(question,{
+    groqKey:env.GROQ_API_KEY,nvidiaKey:env.NVIDIA_API_KEY,validate:validToken,fetchImpl
+  });
+  if(!result)return {prediction:'UNKNOWN',status:'UNAVAILABLE',attempts};
+  const {model,provider,text:prediction}=result;
+  return {provider,model,question,prediction,status:'RECEIVED',attempts,at:new Date().toISOString()};
 }
 
 export async function evaluateRun(id,data,verdict,env,run=evaluate){
@@ -72,13 +68,16 @@ export async function evaluateRun(id,data,verdict,env,run=evaluate){
   return rows;
 }
 
-export async function advise({id,mib,files,save,dispatch,planHash,local=false,expectedProviders}){
+export async function advise({id,mib,files,save,dispatch,planHash,local=false,expectedProviders,expectedProject}){
   if(typeof local!=='boolean')throw Error('Invalid operator mode');
-  const env=local?await localEnv():(await loadProjectEnv()).env;
+  const env=(await loadProjectEnv({localOnly:true})).env;
   if(!local)requireKeys(env);
   const providers=providerMode(env);
-  if(expectedProviders!==undefined&&(expectedProviders?.llm!==providers.llm||expectedProviders?.future!==providers.future))
+  if(expectedProviders!==undefined&&(expectedProviders?.llm!==providers.llm||expectedProviders?.future!==providers.future||
+    JSON.stringify(expectedProviders?.order)!==JSON.stringify(providers.order)))
     throw Error('Provider selection changed since approval');
+  if(expectedProject!==undefined&&expectedProject!==projectSelector(env))
+    throw Error('Future AGI project changed since approval');
   process.send?.({providers});
   const trace=providers.future?await startTrace({id,env}):null;
   const step=(name,fn)=>{
@@ -94,8 +93,9 @@ export async function advise({id,mib,files,save,dispatch,planHash,local=false,ex
     const prediction=providers.llm?await step('predict',()=>forecast(facts,plan,env)):
       {prediction:'UNKNOWN',status:'OFF'};
     await save('prediction',{id,planHash,facts,plan,prediction,providers});
-    console.log('PREDICTION '+prediction.prediction);
-    process.send?.({prediction:prediction.prediction});
+    const {provider,model}=prediction;
+    console.log('PREDICTION '+prediction.prediction+(provider?' via '+provider+' / '+model:' ('+prediction.status+')'));
+    process.send?.({prediction:prediction.prediction,provider,model});
     const lines=await step('sandbox',dispatch);
     const data=await step('verify',async()=>{
       const output=lines.filter(s=>s.startsWith('COMPARISON '));

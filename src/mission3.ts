@@ -83,18 +83,7 @@ export class MemoryStore {
   async revalidate(record: MemoryRecord, repository: string, commit: string, evidenceIds: string[]) { if (record.repository !== repository || record.commit === commit || !evidenceIds.length) throw new Error('stale memory requires fresh evidence revalidation'); return this.save({ repository, commit, kind: record.kind, value: record.value, evidenceIds, verifiedAt: new Date().toISOString() }); }
 }
 
-export type ProviderStatus = 'PASS' | 'BLOCKED_MISSING_KEY' | 'RATE_LIMIT' | 'TIMEOUT' | 'HTTP_ERROR' | 'UNAVAILABLE';
-export interface ProviderResult { provider: 'gemini' | 'groq'; status: ProviderStatus; text?: string; error?: string; }
-export interface ProviderConfig { geminiKey?: string; groqKey?: string; timeoutMs?: number; fetchImpl?: typeof fetch; }
-export async function callProviders(prompt: string, config: ProviderConfig): Promise<{ result?: ProviderResult; attempts: ProviderResult[] }> {
-  const fetcher = config.fetchImpl ?? fetch; const attempts: ProviderResult[] = []; const timeout = config.timeoutMs ?? 5000;
-  const providers: Array<{ name: 'gemini' | 'groq'; key?: string; url: string; body: unknown; headers: Record<string, string> }> = [
-    { name: 'gemini', key: config.geminiKey, url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', body: { contents: [{ parts: [{ text: prompt }] }] }, headers: { 'x-goog-api-key': config.geminiKey ?? '', 'content-type': 'application/json' } },
-    { name: 'groq', key: config.groqKey, url: 'https://api.groq.com/openai/v1/chat/completions', body: { model: 'openai/gpt-oss-20b', messages: [{ role: 'user', content: prompt }] }, headers: { authorization: `Bearer ${config.groqKey ?? ''}`, 'content-type': 'application/json' } }
-  ];
-  for (const p of providers) { if (!p.key) { attempts.push({ provider: p.name, status: 'BLOCKED_MISSING_KEY' }); continue; } const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), timeout); try { const response = await fetcher(p.url, { method: 'POST', headers: p.headers, body: JSON.stringify(p.body), signal: controller.signal }); if (response.status === 429) { attempts.push({ provider: p.name, status: 'RATE_LIMIT' }); continue; } if (!response.ok) { attempts.push({ provider: p.name, status: 'HTTP_ERROR', error: `HTTP_${response.status}` }); continue; } const json = await response.json() as any; const text = p.name === 'gemini' ? json?.candidates?.[0]?.content?.parts?.[0]?.text : json?.choices?.[0]?.message?.content; if (typeof text !== 'string') { attempts.push({ provider: p.name, status: 'HTTP_ERROR', error: 'missing response text' }); continue; } const result = { provider: p.name, status: 'PASS' as const, text }; attempts.push(result); return { result, attempts }; } catch (e) { attempts.push({ provider: p.name, status: (e as Error).name === 'AbortError' ? 'TIMEOUT' : 'UNAVAILABLE', error: (e as Error).name }); } finally { clearTimeout(timer); } }
-  return { attempts };
-}
+export { callProviders, type ProviderConfig, type ProviderResult, type ProviderStatus } from './providers.js';
 
 function containsSensitiveTraceData(value: unknown, key = '', seen = new WeakSet<object>()): boolean {
   if (/(key|secret|token|password|credential|authorization|cookie)/i.test(key)) return true;

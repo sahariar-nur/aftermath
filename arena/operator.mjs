@@ -18,8 +18,8 @@ const mib=compare?Number(process.argv[3]):null;
 const local=process.platform==='linux';
 if(local && prior)throw Error('Prior Codespace checks belong to the private operator');
 const transport=local?(await import('./local.mjs')).localRun:(await import('./transport.mjs')).transport;
-const providers=compare?(local?await (await import('./advisor.mjs')).localProviderMode():{llm:true,future:true}):
-  {llm:false,future:false};
+const {providers,projectSelector}=compare?await (await import('./advisor.mjs')).localProviderPlan(!local):
+  {providers:{llm:false,future:false},projectSelector:null};
 
 const git=(...args)=>execFileSync('git',args,{maxBuffer:1048576});
 const head=()=>git('rev-parse','HEAD').toString().trim();
@@ -41,7 +41,7 @@ for(const [name,data] of files){
 const target=local?'AF_LOCAL_DOCKER=1':'CODESPACE_NAME="$CODESPACE_NAME"';
 commands.push('timeout 1050 env -i PATH="$PATH" HOME="$PWD" '+target+' ARENA_ID="$ARENA_ID" bash run.sh '+mode+(compare?' '+mib:'')+(prior?' af-'+prior:'')+' </dev/null','echo COMPLETE');
 const script=commands.join('\n')+'\n';
-const manifest={repository:'sahariar-nur/aftermath',codespace:local?null:authorizedCodespace(),providers,
+const manifest={repository:'sahariar-nur/aftermath',codespace:local?null:authorizedCodespace(),providers,projectSelector,
   staging:'/tmp/af-'+id,files:Object.fromEntries(files.map(([name,data])=>[name,sha256(data)])),
   scriptHash:sha256(script),operations:[
     local?'Use only the local Linux Docker daemon. Run the approved script once.':
@@ -49,7 +49,7 @@ const manifest={repository:'sahariar-nur/aftermath',codespace:local?null:authori
     ...(prior?['Check only for leftover project resources, image and staging from af-'+prior+' before running. Fail closed if present.']:[]),
     'Install pinned ALK with npm ci, test offline evaluator, build isolated API and run Compose with pinned Redis and Traefik.',
     compare?
-      (providers.llm?'Groq receives configuration facts for one prediction. ':'Groq off. ')+
+      (providers.llm?'Forecast from configuration facts in order: '+providers.order.join(' then ')+'. ':'Forecast off. ')+
       (providers.future?'Future AGI receives run metadata and synthetic claims. ':'Hosted Future AGI off. ')+
       'In this project only, seed one value, compare live CONFIG SET maxmemory to '+mib+' MiB vs Redis restart plus the same setting. Probe HTTP and Redis during both, restore 16 MiB and empty the store. No deployment.':
     mode==='tournament'?
@@ -74,7 +74,7 @@ const service=new HumanApprovalService(db,async s=>s.role==='human' && s.authent
 const approval=await service.issueShortCode(request,{authenticated:true,identity:'interactive-human',role:'human'},1800000);
 console.log(JSON.stringify({id,commit,planHash,file:root+'plan.json'}));
 console.log(manifest.operations.join('\n'));
-process.send?.({id,commit});
+process.send?.({id,commit,providers});
 const rl=createInterface({input:process.stdin,output:process.stdout});
 let answer;
 try {answer=(await rl.question('Enter APPROVE '+approval.token+' for this run: ')).trim()}finally{rl.close()}
@@ -101,7 +101,7 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
   }
   if(compare){
     const {advise}=await import('./advisor.mjs');
-    return advise({id,mib,files,save,dispatch,planHash,local,expectedProviders:providers});
+    return advise({id,mib,files,save,dispatch,planHash,local,expectedProviders:providers,expectedProject:projectSelector});
   }
   const lines=await dispatch();
   if(mode==='tournament'){
