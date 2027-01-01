@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {Script} from 'node:vm';
 import childProcess from 'node:child_process';
 import {syncBuiltinESMExports} from 'node:module';
 import {normal} from './capacity-check.mjs';
@@ -74,4 +75,12 @@ export function boundary(t) {
     else process.env.ARENA_ID = prior;
   });
   return state;
+}
+
+// Only bundled programs in tests and offline practice. External programs always require Docker.
+export function bundledWorker(source, input) {
+  let output;
+  new Script(source).runInNewContext({process: {argv: ['node', '-', JSON.stringify(input)]},
+    console: {log: text => { output = JSON.parse(text); }}});
+  return {policyStatus: 'OK', proposal: {action: output.action}, claim: output.claim};
 }

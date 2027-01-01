@@ -1,20 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Script} from 'node:vm';
-import {boundary} from './test-stack.mjs';
+import {boundary, bundledWorker as worker} from './test-stack.mjs';
 import {Fixture} from './fixture.mjs';
 import {runEpisode} from './lab.mjs';
 import {analyze, timeline} from './lab-report.mjs';
 import {parseLab, planLab, schedule, hostModel} from './lab-plan.mjs';
 import {corpus} from './experience.mjs';
-
-// Only bundled programs in this test. External programs always require Docker.
-function worker(source, input) {
-  let output;
-  new Script(source).runInNewContext({process: {argv: ['node', '-', JSON.stringify(input)]},
-    console: {log: text => { output = JSON.parse(text); }}});
-  return {policyStatus: 'OK', proposal: {action: output.action}, claim: output.claim};
-}
 
 const runId = 'unit';
 async function matrix(plan, ask) {

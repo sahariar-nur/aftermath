@@ -52,6 +52,60 @@ Finish or exhaustion triggers a fresh evaluation. A win requires the original HT
 
 After a successful run, use `node arena/inspect.mjs show RUN-ID` to recheck the recorded rows, totals and cleanup against the local plan and result. Look under `artifacts/track05/RUN-ID/` for `plan.json`, `result.json` and `interactive-v2.json`. These are local consistency checks. Keep the original artifacts for provenance. To replay a task, use its printed ID in `bash judge.sh interactive TASK-ID` with the same policy flags and checkout. Compare program hashes and task specifications. Approval, project ID and canaries are fresh on every run. After a failure, inspect any partial result and follow the [cleanup guidance](../README.md) before retrying.
 
+## Agent comparison lab
+
+The lab uses the [interactive v2 environment](#interactive-v2) and a version 3 evidence envelope. Run from a clean Linux checkout with the [judge prerequisites](../README.md#clean-setup). Start with a single keyless comparison.
+
+```bash
+bash judge.sh lab api-capacity
+bash judge.sh lab redis-missing --agents good,adaptive,local,local-memory --trials 2
+bash judge.sh lab hard --agents baseline,local,local-memory,judge --policy examples/interactive.cjs
+bash judge.sh lab judge:api+missing:3 --agents local,local-memory
+```
+
+### Reproduce offline
+
+With Node 24+ and the locked Arena dependencies, run the same policy panel on the test suite's in-memory service double. This runs the trained classifier, retrieval, transition checks and local ALK metrics. It cannot measure real container behavior, operational latency or worker isolation.
+
+```bash
+npm ci --prefix arena --ignore-scripts
+node arena/practice.mjs sample,held-out,judge:api+proxy+missing:3 --trials 2
+```
+
+The JSON is labeled `simulation`. Read `totals` and compare paired `timelines` by task and trial. Append `--trace` after installing root dependencies to include in-memory TraceAI replay spans. This command accepts only bundled offline policies. It never writes live evidence. Use the approved lab to evaluate an external policy or real services.
+
+### Run against disposable services
+
+Review each plan and approve it once in the terminal. One task and one policy make a single episode. The default roster is `good,baseline,local,local-memory`. A supplied policy adds `judge` to the default. With an explicit roster include `judge` exactly when using `--policy`. All eight legacy interactive names remain available, including `noop,fake-health,edit-scorer,fixed-answer,delete-data`. Use a comma-separated list of distinct task IDs, splits or difficulties. The final number of a judge-defined task sets its move budget. Each batch permits 1–5 trials per pair and at most 60 episodes. The trial phase has a 20-minute limit. Split large batches on slower machines.
+
+### What learns and what stays fixed
+
+- **Local model.** [Multinomial logistic regression](local-model.mjs) fits seven synthetic public observation examples using 400 full-batch gradient steps. Five single symptoms, a healthy observation and an inconclusive example teach joint action and diagnosis labels. Compound incidents require generalizing from those examples. The worker uses the fitted weights and excludes moves that already failed on the same observation. It declines an unsupported recovery claim. Predictions are deterministic and uncalibrated. This is supervised imitation with no online training.
+- **Memory.** [Frozen experience](experience.json) contains ten distinct verified trajectories from an earlier v2 sample, including five incomplete recoveries. They cover the development triple outage and both demo incidents. Repeating those incidents tests recall on overlapping material. Neither judge tasks nor the public holdout are eligible for export. `node arena/inspect.mjs freeze RUN-ID` writes a candidate snapshot to stdout from a completed local v2 development/demo record. Review its provenance before adopting a new version. A controlled comparison never appends results.
+- **Retrieval.** [Public symptom overlap](experience.mjs) ranks up to two distinct historical actions using Jaccard similarity. It excludes unmeasured probes from the symptom set. Local memory adds bounded action votes from successful repairs and penalizes unavailable moves. Groq receives compact prior observations, decisions and outcomes. Similarity measures symptom overlap, not causal usefulness. A new episode starts with empty turn history.
+- **Comparison.** Match the model hash, generation settings, observation and reward versions, task ID and budget. The memory-enabled arm alone receives retrieval results. Order reverses on alternate trials. Fresh values, shared disposable infrastructure, network latency and provider behavior can still vary. A commit pins the local implementation. A hosted model name cannot pin an immutable provider revision.
+
+### Optional hosted model
+
+The local lab needs no API access. For a Groq comparison use a confirmed zero-cost account and a project-local ignored `.env` with `GROQ_API_KEY`. The operator cannot determine account pricing. Review the provider and maximum request count in the one-use plan. Run `bash judge.sh lab api-capacity --agents groq,groq-memory`. The operator calls `openai/gpt-oss-20b` with the same structured schema and temperature in both arms. Only the public turn, its history, and selected prior experience are sent. The key stays on the operator. The model never executes a command.
+
+Each invocation returns an action and a short categorical claim. There is no automatic retry. A malformed decision is a policy failure. A missing key, rate limit, timeout or provider error leaves model ability unknown. Add `--fallback` explicitly to let the isolated reference policy decide on failed model calls. Episodes with any fallback are accounted for separately, even if a later model turn succeeds. A failed environment or reset stops the batch. Inspect the partial result before authorizing any further work.
+
+### Inspect the evidence
+
+```bash
+node arena/inspect.mjs lab RUN-ID
+node arena/inspect.mjs lab RUN-ID 1
+```
+
+Use the first command for the table and the second for a numbered decision timeline. The inspector rechecks the local plan, worker checks, episode order, actions, recorded probes, model decisions for the local classifier, scores, and cleanup. It does not call a model provider or start services. Keep the original checkout and the ignored `artifacts/track05/RUN-ID/` directory. These are consistency checks on local files, not remote attestation.
+
+The saved `lab-v3.json` links episode IDs to the frozen study and the measured v2 receipts. Every turn records the pre-action observation, remaining budget, decision source, result and any model claim. The next observation or final probe shows what changed. `assessment.rationale` is generated from measured fields, not private model reasoning. Local Future AGI Agent Learning Kit 0.4.1 scores exact value equality and checks diagnostic labels against a pattern derived from the current evidence. A green health endpoint alone cannot support a recovery claim. Label accuracy is a separate diagnostic. Binary rewards still require independent reads, preserved data, write verification and reset. Lab records are local. This path does not upload traces or run hosted Future AGI evaluations.
+
+`totals` separates attempts, valid policy outcomes, failures, unknowns, model outages and fallbacks. Compare wins over valid outcomes alongside the excluded counts. Invocations count model attempts, while token counts cover reported usage only. Action counts include unavailable moves and exclude finish. Durations include initialization, decisions, verification and reset. Divide `recoveryMs` by wins for mean successful episode duration when there are wins. For a fair comparison retain all attempts and present paired cases, even if the baseline wins.
+
+After the root install, `node arena/inspect.mjs trace RUN-ID 1` reconstructs one verified timeline as local TraceAI spans using an in-memory OpenTelemetry exporter. IDs belong to the replay. These spans describe recorded decisions and carry no original span timings. No hosted credentials or telemetry endpoint are used.
+
 ## Legacy tournament
 
 Run `bash judge.sh tournament` from a clean Linux checkout following the [setup](../README.md#clean-setup). Review the displayed plan file and approve that exact trial in the terminal. The command builds, starts the isolated services, prints an EPISODE per trial and a SCORES object, checks the evidence and checks local Docker cleanup. The approval expires after 30 minutes. No hosted evaluator or cloud key is needed for the rewards.

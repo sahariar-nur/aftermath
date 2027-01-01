@@ -14,6 +14,8 @@ Open **http://127.0.0.1:4185/**. Choose **Try recovery** to interrupt any combin
 
 **Evaluate a policy turn by turn.** [Interactive v2](arena/README.md#interactive-v2) gives bundled and external policies the same observations, actions and budget. Start with `node arena/inspect.mjs list` or run `bash judge.sh interactive api-capacity --policy examples/interactive.cjs` on Linux.
 
+**Compare agents.** Run `bash judge.sh lab api-capacity` for a keyless comparison of two deterministic rules and a small supervised policy with and without frozen memory. [Inspect decisions, claims and outcomes](arena/README.md#agent-comparison-lab).
+
 **No Docker handy?** [See the trace, three scores and fix](docs/track05/trace-29.png) or open [review.html](docs/track05/review.html) in a browser after cloning. This offline record requires no install. [Replay the checks with ALK](docs/PROOF.md) · [Earlier 108-second demo](docs/track05/demo.mp4)
 
 ## SoloForge · Future AGI Hacks · Problem 02 · Track 05

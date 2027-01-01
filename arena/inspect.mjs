@@ -5,11 +5,11 @@ import {freezeMemory, verifyHistory} from './experience.mjs';
 import {analyze, timeline} from './lab-report.mjs';
 
 const [command, value, number, ...extra] = process.argv.slice(2);
-assert.ok(!extra.length && (command === 'lab' || !number));
+assert.ok(!extra.length && (['lab','trace'].includes(command) || !number));
 if (command === 'list') {
   console.table(selectTasks(value ?? 'all').map(({id, family, difficulty, split, budget}) =>
     ({id, family, difficulty, split, budget})));
-} else if (['show','freeze','lab'].includes(command)) {
+} else if (['show','freeze','lab','trace'].includes(command)) {
   assert.match(value, /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/);
   const load = file => JSON.parse(readFileSync('artifacts/track05/' + value + '/' + file + '.json', 'utf8'));
   const result = load('result'), plan = load('plan');
@@ -41,12 +41,16 @@ if (command === 'list') {
     assert.deepEqual(report.episodes, rows('LAB_ROW '));
     assert.deepEqual([report.totals], rows('LAB_TOTALS '));
     assert.deepEqual(analyze(value, report.study, report.episodes), report.totals);
-    console.log('Recorded lab · commit', report.commit, '· project cleanup verified');
+    if (command === 'trace') assert.ok(number, 'Specify a recorded episode number');
+    if (!number) console.log('Recorded lab · commit', report.commit, '· project cleanup verified');
     if (number) {
       assert.match(number, /^[1-9][0-9]?$/);
       const row = report.episodes[Number(number) - 1];
       assert.ok(row, 'Episode outside this run');
-      console.log(JSON.stringify(timeline(row), null, 2));
+      const episode = timeline(row);
+      const data = command === 'trace' ?
+        await (await import('../scripts/track05-lab-trace.mjs')).replayTrace(value, episode) : episode;
+      console.log(JSON.stringify(data, null, 2));
     } else {
       console.table(report.totals, ['attempted','valid','wins','failures','unknown','environmentErrors',
         'actions','durationMs','invocations','retrievals','fallbacks','unsupported']);
@@ -56,4 +60,4 @@ if (command === 'list') {
       })));
     }
   }
-} else throw Error('Use list [selector], show RUN-ID, freeze RUN-ID or lab RUN-ID [episode]');
+} else throw Error('Use list [selector], show RUN-ID, freeze RUN-ID lab RUN-ID [episode] or trace RUN-ID episode');
