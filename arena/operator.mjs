@@ -12,22 +12,24 @@ import { prepare,nominate } from './recall.mjs';
 import { loadProjectEnv } from '../scripts/project-env.mjs';
 import { upstream } from './upstream.mjs';
 import { verifyCapacity } from './capacity-check.mjs';
+import { design,parseArgs,verifyStudy } from './experiment.mjs';
 import { stages } from './progress.mjs';
 
 const mode=process.argv[2]??'feasibility';
+const interactive=mode==='interactive'?parseArgs(process.argv.slice(3)):null;
 const compare=mode==='compare';
 const rescue=mode==='rescue';
 const capacity=mode==='capacity';
-assert.ok(['feasibility','tournament','compare','rescue','capacity'].includes(mode));
+assert.ok(['feasibility','tournament','compare','rescue','capacity','interactive'].includes(mode));
 const prior=compare?process.argv[5]:undefined;
-const withJudge=mode==='tournament'&&process.argv[3]==='--policy';
-if(withJudge)assert.equal(process.argv.length,5);
-const judgeBytes=withJudge?await capturePolicy(process.argv[4]):null;
+const withJudge=interactive?Boolean(interactive.policyPath):mode==='tournament'&&process.argv[3]==='--policy';
+if(withJudge&&!interactive)assert.equal(process.argv.length,5);
+const judgeBytes=withJudge?await capturePolicy(interactive?.policyPath??process.argv[4]):null;
 const judgeHash=withJudge?sha256(judgeBytes):null;
 if(compare)assert.ok((process.argv.length===4 || (process.argv.length===6 && process.argv[4]==='--check-after' &&
   /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(prior))) && /^(?:1[7-9]|2\d|3[0-2])$/.test(process.argv[3]));
 else if(rescue)assert.equal(process.argv.length,4);
-else if(!withJudge)assert.ok(process.argv.length<=3);
+else if(!withJudge&&!interactive)assert.ok(process.argv.length<=3);
 const mib=compare?Number(process.argv[3]):null;
 const local=process.platform==='linux';
 if(local && prior)throw Error('Prior Codespace checks belong to the private operator');
@@ -43,11 +45,16 @@ const names=['api/Dockerfile','api/server.js','api/redis-client.js','api/package
   'api/LICENSE','isolated.yml','routes.yml','run.sh','package.json','package-lock.json','reward.mjs',
   'reward.test.mjs','compose.mjs','feasibility.mjs'];
 if(mode==='tournament')names.push('policies.mjs','policies.test.mjs','environment.mjs','environment.test.mjs','tournament.mjs','verify.mjs','matrix.test.mjs','worker.mjs','worker.test.mjs','worker-check.mjs');
+if(interactive)names.push('tasks.mjs','tasks.test.mjs','fixture.mjs','fixture.test.mjs','capacity-check.mjs',
+  'environment.mjs','policies.mjs','rescue.mjs','interactive.mjs','interactive.test.mjs','interactive-policies.mjs',
+  'experiment.mjs','interactive-run.mjs','worker.mjs','worker.test.mjs','worker-check.mjs');
 if(compare)names.push('compare.mjs','compare.test.mjs');
 if(capacity)names.push('compare.mjs','capacity.mjs','capacity-check.mjs','capacity-check.test.mjs');
 if(rescue)names.push('policies.mjs','environment.mjs','rescue.mjs','rescue-run.mjs');
 const files=names.map(name=>[name,git('show',commit+':arena/'+name)]);
-const fixture=capacity?upstream(files):null;
+const study=interactive?design(interactive,judgeBytes):null;
+if(study)files.push(['study.json',Buffer.from(JSON.stringify(study))]);
+const fixture=capacity||interactive?upstream(files):null;
 if(fixture)files.find(([name])=>name==='api/server.js')[1]=fixture.server;
 if(withJudge)files.push(['judge.source',judgeBytes]);
 const strategy=rescue?prepare(process.argv[3],git('show',commit+':docs/track05/tournament-49.json'),new Map(files)):null;
@@ -62,7 +69,7 @@ for(const [name,data] of payload){
     'echo "'+sha256(data)+'  '+name+'" | sha256sum --check --status -');
 }
 const target=local?'AF_LOCAL_DOCKER=1':'CODESPACE_NAME="$CODESPACE_NAME"';
-commands.push('timeout '+(mode==='tournament'?1560:1050)+' env -i PATH="$PATH" HOME="$PWD" '+target+' ARENA_ID="$ARENA_ID" bash run.sh '+mode+(compare?' '+mib:'')+(prior?' af-'+prior:withJudge?' judge':'')+' </dev/null','echo COMPLETE');
+commands.push('timeout '+(mode==='tournament'||interactive?1560:1050)+' env -i PATH="$PATH" HOME="$PWD" '+target+' ARENA_ID="$ARENA_ID" bash run.sh '+mode+(compare?' '+mib:'')+(prior?' af-'+prior:withJudge?' judge':'')+' </dev/null','echo COMPLETE');
 return commands.join('\n')+'\n';
 }
 // Bind every allowed branch before the operator sees the approval prompt.
@@ -73,6 +80,7 @@ const variants=new Map((key?[null,...options(strategy.faults)]:[null]).map(first
 let script=variants.get(null);
 const manifest={repository:'sahariar-nur/aftermath',codespace:local?null:authorizedCodespace(),providers,projectSelector,
   ...(fixture?{fixture:fixture.identity}:{}),
+  ...(study?{study}:{}),
   ...(rescue?{strategy,permittedScriptHashes:Object.fromEntries([...variants].map(([k,s])=>[k??'offline',sha256(s)]))}:{}),
   staging:'/tmp/af-'+id,files:Object.fromEntries(files.map(([name,data])=>[name,sha256(data)])),
   scriptHash:sha256(script),operations:[
@@ -80,6 +88,11 @@ const manifest={repository:'sahariar-nur/aftermath',codespace:local?null:authori
       'Start only the named Codespace. Verify identity. Dispatch the reviewed script once over SSH.',
     ...(prior?['Check only for leftover project resources, image and staging from af-'+prior+' before running. Fail closed if present.']:[]),
     'Install pinned ALK with npm ci, test offline evaluator, build isolated API and run Compose with pinned Redis and Traefik.',
+    study?
+      'Interactive v2. '+study.tasks.map(t=>t.id+' ('+t.budget+' moves)').join(', ')+
+      '. Policies: '+study.policies.join(', ')+'. '+(judgeHash?'Judge SHA-256 '+judgeHash+'. ':'')+
+      'Check isolated workers. Seed one fresh key per episode. For selected faults only: delete the seed, halve measured Redis memory into a volatile limit, pause Redis or stop API/proxy. '+
+      'Permit unpause/start, restoring 16 MiB or restoring the absent seed from its snapshot. Probe health, read, POST/GET/delete fresh keys and check Redis directly. Restore services, limit and empty database each time.':
     capacity?
       'Keyless upstream API case in isolated Compose. Seed one key, lower volatile Redis maxmemory to half its observed usage, test a second write, restore 16 MiB, retry only if absent and remove both keys. No restart.':
     rescue?
@@ -104,7 +117,7 @@ const db=root+'approval.json';
 const save=(name,value)=>store(root+name+'.json',Buffer.from(JSON.stringify(value,null,2)+'\n'));
 function clean(){
   assert.equal(head(),commit);
-  git('diff','--exit-code','HEAD','--','arena','scripts','src','package.json','pnpm-lock.yaml');
+  git('diff','--exit-code','HEAD','--','arena','scripts','src','package.json','pnpm-lock.yaml','judge.sh');
 }
 if(!process.stdin.isTTY||!process.stdout.isTTY)throw Error('Human terminal required');
 clean();
@@ -144,9 +157,9 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
       console.log(message);
       if(message==='stopping Codespace')process.send?.({phase:'stopping'});
     }});
-    const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |CAPACITY |RESCUE |COMPARISON |EPISODE |SCORES |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
+    const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |TURN_RECORD |TURN_TOTALS |CAPACITY |RESCUE |COMPARISON |EPISODE |SCORES |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
     await save('result',{id,commit,planHash,states,exitCode:result.exitCode,lines,finished:new Date().toISOString()});
-    console.log(lines.filter(line=>! /^(CAPACITY|RESCUE|COMPARISON) /.test(line)).join('\n'));
+    console.log(lines.filter(line=>! /^(TURN_RECORD|TURN_TOTALS|CAPACITY|RESCUE|COMPARISON) /.test(line)).join('\n'));
     assert.equal(result.exitCode,0);
     if(prior)assert.ok(lines.includes('PRIOR_EMPTY'));
     assert.equal(lines.at(-1),'COMPLETE');
@@ -159,6 +172,16 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
     return advise({id,mib,files,save,dispatch,planHash,local,expectedProviders:providers,expectedProject:projectSelector});
   }
   const lines=await dispatch();
+  if(study){
+    assert.ok(lines.includes('WORKER_CHECKS_PASSED'));
+    const episodes=lines.filter(s=>s.startsWith('TURN_RECORD ')).map(s=>JSON.parse(s.slice(12)));
+    const totals=verifyStudy(study,episodes);
+    assert.equal(totals.invalid,0);
+    assert.deepEqual(lines.filter(s=>s.startsWith('TURN_TOTALS ')).map(s=>JSON.parse(s.slice(12))),[totals]);
+    await save('interactive-v2',{id,commit,planHash,study,episodes,totals,cleanup:true});
+    console.log('INTERACTIVE V2 VERIFIED',totals,root+'interactive-v2.json');
+    return;
+  }
   if(capacity){
     const rows=lines.filter(s=>s.startsWith('CAPACITY '));
     assert.equal(rows.length,1);

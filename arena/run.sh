@@ -82,7 +82,7 @@ stage=build
 echo AF_PHASE building
 chmod 644 routes.yml api/*.js api/*.json
 timeout 300 docker build -t "$ARENA_IMAGE" api >>session.log 2>&1
-if [[ $1 == tournament && ${2:-} == judge ]]; then
+if [[ $1 == interactive || ( $1 == tournament && ${2:-} == judge ) ]]; then
   judge=yes
   stage=worker
   # Use the plain Node base with no API, scorer or project files.
@@ -101,6 +101,7 @@ compose images -q
 stage=trial
 echo AF_PHASE measuring
 case "$1" in
+  interactive) timeout -k 45 1200 node interactive-run.mjs 2>>session.log ;;
   capacity) timeout 180 node capacity.mjs 2>>session.log ;;
   rescue) timeout 180 node rescue-run.mjs 2>>session.log ;;
   feasibility) timeout 180 node feasibility.mjs 2>>session.log ;;
