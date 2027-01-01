@@ -1,5 +1,59 @@
 # Track 05 · Restore the request path
 
+## Interactive v2
+
+Use the [Linux prerequisites](../README.md#clean-setup) and an interactive terminal. Listing tasks needs only Node. Every live command builds from the lockfile, displays a new plan, and waits for a one-use terminal approval. All v2 runs are keyless.
+
+```bash
+node arena/inspect.mjs list
+node arena/inspect.mjs list hard
+bash judge.sh interactive api-capacity
+bash judge.sh interactive redis-missing --agent adaptive
+bash judge.sh interactive api-capacity --policy examples/interactive.cjs
+bash judge.sh interactive sample --matrix --policy examples/interactive.cjs
+bash judge.sh interactive judge:redis+proxy+capacity+missing:4 --policy judge-policy.cjs
+```
+
+Copy [the example](../examples/interactive.cjs) to the ignored root file `judge-policy.cjs` and edit it. Submit a standalone UTF-8 CommonJS program up to 16 KiB. Each turn starts a fresh isolated process with the same worker checks and limits as the legacy judge below. Read one input from `JSON.parse(process.argv[2])`. Print exactly one JSON object to stdout, such as `{"action":"start-api"}`. A repair automatically requests another decision if budget remains. Use `{"action":"finish"}` to stop early.
+
+Example first turn, with the data intact and the API unreachable:
+
+```json
+{
+  "version": 2,
+  "objective": "Restore the original value through HTTP and Redis, and verify new writes.",
+  "status": "active",
+  "turn": 1,
+  "remaining": 2,
+  "availableActions": ["resume-redis", "start-api", "start-proxy", "restore-value", "restore-capacity", "finish"],
+  "previous": null,
+  "observation": {
+    "services": {"redis": "running", "api": "exited", "proxy": "running"},
+    "health": null, "http": null, "read": null, "preserved": true, "write": null
+  }
+}
+```
+
+- `health` and `http` are health and original GET status codes. `read` checks the expected HTTP key and value. `preserved` checks Redis directly. `write` requires a fresh POST, GET and Redis match. A null probe is unavailable because of a service interruption. An unexpected missing measurement invalidates the trial.
+- The action vocabulary stays constant. A valid repair costs one move even when its preconditions fail. The next input includes `previous`, for example `{"action":"start-api","result":"applied"}` or an `unavailable` result. Workers retain no files or in-process memory. Redis can be resumed and the API and proxy started in any order. Restore capacity only when Redis is available. Restoring the snapshot requires all services, normal capacity and an absent seed. Existing data cannot be overwritten.
+- Human operators see the commit, policy digests, permitted mutations and full task specifications before approval. Workers receive only the turn above. The evaluator owns fresh synthetic keys, expected values, fault parameters, independent probes and the ALK reward. Evidence retains hashed receipts, injection checks, decision history, final measurements and reset status. Raw worker output is discarded.
+
+### Tasks and comparison
+
+Select an ID, difficulty, split or `all`. The catalog has seven service combinations, a missing-value case, a write-capacity case, and three compound tasks. Easy has a single visible interruption. Medium requires multiple service repairs or distinguishing healthy HTTP status from data or write failure. Hard masks one fault behind another. Expert combines independent data and write faults with ordered preconditions. For example, fixing the route may reveal a 404 while new writes are refused. Restore write capacity before the snapshot.
+
+The nine development tasks and two demos are separate from the public reserved composition `proxy-capacity-missing`. The `sample` selector runs the triple service interruption and both demos. `all` and `expert` include the public holdout. Reserve it before evaluating a policy and disclose prior exposure. Judges can combine any nonempty ordered subset of `redis+api+proxy+capacity+missing` with a budget from the fault count to five. Exact catalog matches keep their split. Each fault takes one effective repair. The task ID fixes the specification without a random seed. Every trial uses new synthetic data on the same isolated stack after a verified empty reset.
+
+The default is `good` or the supplied judge program. Use `--agent NAME` for one bundled policy. `--matrix` runs all eight bundled policies plus the optional judge, once each per selected task. The reference `good` addresses all three families. `baseline` handles services only. `adaptive` uses the keyless rescue rule with empty memory, a different service priority and feedback for capacity and data repairs. All three are deterministic. The remaining policies are `noop` and four invalid controls. The legacy tournament below accepts one ordered plan and has separate scores. The original rescue can use history and an optional model. Neither is a matched v2 comparison.
+
+### Evidence and replay
+
+Finish or exhaustion triggers a fresh evaluation. A win requires the original HTTP and direct Redis value, local ALK equality, healthy routing and a verified new write. Incomplete repairs, rejected decisions and confirmed policy timeouts earn zero. A worker setup failure, inconsistent observation, failed reset or interrupted execution is **UNKNOWN**. The batch stops on invalid evidence. A missing result never counts as a loss. Large batches share a 20-minute trial limit. Use individual IDs for slower hosts.
+
+After a successful run, use `node arena/inspect.mjs show RUN-ID` to recheck the recorded rows, totals and cleanup against the local plan and result. Look under `artifacts/track05/RUN-ID/` for `plan.json`, `result.json` and `interactive-v2.json`. These are local consistency checks. Keep the original artifacts for provenance. To replay a task, use its printed ID in `bash judge.sh interactive TASK-ID` with the same policy flags and checkout. Compare program hashes and task specifications. Approval, project ID and canaries are fresh on every run. After a failure, inspect any partial result and follow the [cleanup guidance](../README.md) before retrying.
+
+## Legacy tournament
+
 Run `bash judge.sh tournament` from a clean Linux checkout following the [setup](../README.md#clean-setup). Review the displayed plan file and approve that exact trial in the terminal. The command builds, starts the isolated services, prints an EPISODE per trial and a SCORES object, checks the evidence and checks local Docker cleanup. The approval expires after 30 minutes. No hosted evaluator or cloud key is needed for the rewards.
 
 After the root dependency install and TypeScript build, use `npm ci --prefix arena --ignore-scripts`, then `npm test --prefix arena`. Tests use the locked Agent Learning Kit TypeScript SDK. For fixture lineage and changes see [Mission 006](../docs/MISSION-006-FIXTURE.md) and [the bundled MIT notice](api/LICENSE). The retained API runs with a patched lock in a restricted Compose topology. Redis uses volatile test storage.
