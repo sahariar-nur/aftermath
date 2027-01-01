@@ -13,6 +13,8 @@ test('practice labels every export as simulated and links claim checks to local 
   assert.equal(result.mode, 'simulation');
   assert.equal(result.timelines.length, 8);
   assert.equal(result.traces.length, 8);
+  assert.equal(result.paired.local.pairs, 2);
+  assert.equal(result.paired.local.deltaWins, result.totals['local-memory'].wins - result.totals.local.wins);
   assert.equal(result.totals.local.retrievals, 0);
   assert.ok(result.totals['local-memory'].retrievals > 0);
   for (const [i, trace] of result.traces.entries()) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {selectTasks} from './tasks.mjs';
 import {freezeMemory, verifyHistory} from './experience.mjs';
-import {analyze, timeline} from './lab-report.mjs';
+import {analyze, timeline, pairedEffects} from './lab-report.mjs';
 
 const [command, value, number, ...extra] = process.argv.slice(2);
 assert.ok(!extra.length && (['lab','trace'].includes(command) || !number));
@@ -54,10 +54,12 @@ if (command === 'list') {
     } else {
       console.table(report.totals, ['attempted','valid','wins','failures','unknown','environmentErrors',
         'actions','durationMs','invocations','retrievals','fallbacks','unsupported']);
+      const pairs = pairedEffects(report.episodes);
+      if (Object.keys(pairs).length) console.table(pairs);
       console.table(report.episodes.map((row, i) => ({
         episode: i + 1, task: row.task.id, trial: row.trial, policy: row.policy,
         outcome: timeline(row).outcome, actions: row.turns.map(t => t.action ?? t.result).join(' → ')
       })));
     }
   }
-} else throw Error('Use list [selector], show RUN-ID, freeze RUN-ID lab RUN-ID [episode] or trace RUN-ID episode');
+} else throw Error('Use list [selector], show RUN-ID, freeze RUN-ID, lab RUN-ID [episode] or trace RUN-ID episode');

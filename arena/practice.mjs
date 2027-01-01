@@ -6,7 +6,7 @@ import {boundary, bundledWorker} from './test-stack.mjs';
 import {Fixture} from './fixture.mjs';
 import {planLab, parseLab, schedule} from './lab-plan.mjs';
 import {runEpisode} from './lab.mjs';
-import {analyze, timeline} from './lab-report.mjs';
+import {analyze, timeline, pairedEffects} from './lab-report.mjs';
 
 const args = process.argv.slice(2);
 const trace = args.at(-1) === '--trace';
@@ -31,7 +31,7 @@ try {
 
 const totals = analyze(runId, study, episodes);
 const result = {mode: 'simulation', services: 'test double', inference: 'bundled offline',
-  scoring: 'local ALK', runId, study, totals, timelines: episodes.map(timeline)};
+  scoring: 'local ALK', runId, study, totals, paired: pairedEffects(episodes), timelines: episodes.map(timeline)};
 if (trace) {
   const {replayTrace} = await import('../scripts/track05-lab-trace.mjs');
   result.traces = [];

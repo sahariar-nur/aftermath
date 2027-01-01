@@ -106,3 +106,14 @@ test('a false completion claim earns no operational reward, and infrastructure f
   assert.equal(analyze(runId, plan, failed).groq.environmentErrors, 1);
   assert.equal(timeline(failed[0]).outcome, 'UNKNOWN');
 });
+
+test('a changed move is distinct from a paired win, and fallback cases are excluded', async () => {
+  const {pairedEffects} = await import('./lab-report.mjs');
+  const row = {valid: true, policy: 'groq', task: {id: 'capacity'}, programHash: 'same',
+    trial: 1, decisions: [{source: 'groq'}], turns: [{action: 'finish', result: 'finished'}], score: 0};
+  const memory = {...row, policy: 'groq-memory', turns: [{action: 'restore-capacity', result: 'applied'}]};
+  const result = pairedEffects([row, memory, {...row, trial: 2}, {...memory, trial: 2, score: 1},
+    {...row, trial: 3}, {...memory, trial: 3, score: 1, decisions: [{fallback: true}]}]);
+  assert.deepEqual(result.groq, {pairs: 2, excluded: 1, bothWon: 0, bothFailed: 1,
+    memoryOnly: 1, withoutOnly: 0, changedSequences: 2, deltaWins: 1});
+});
