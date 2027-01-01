@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
-import {runJudge} from './worker.mjs';
+import {runJudge, runTurn} from './worker.mjs';
 
 const project = 'af-01234567-89ab-cdef-0123-456789abcdef';
 const image = 'sha256:' + 'a'.repeat(64);
@@ -13,6 +13,12 @@ const reply = (stdout, status = 0) => ({stdout: Buffer.from(stdout), stderr: Buf
 const valid = reply('{"plan":["start-api"]}\n');
 const refused = policyStatus => ({proposal: null, policyStatus});
 const infrastructure = {message: 'JUDGE_INFRASTRUCTURE'};
+const turn = {
+  version: 2, objective: 'Restore reads and writes', status: 'active', turn: 2, remaining: 1,
+  availableActions: ['resume-redis', 'start-api', 'start-proxy', 'restore-capacity', 'restore-value', 'finish'],
+  previous: {action: 'resume-redis', result: 'applied'},
+  observation: {services, health: null, http: null, read: null, preserved: true, write: null}
+};
 
 function fixture(t) {
   const calls = [];
@@ -20,7 +26,8 @@ function fixture(t) {
   responses.inspect = reply(image + '|1000:1000|none|true|false|0|134217728|500000000|32|none');
   t.mock.method(childProcess, 'spawnSync', (command, args, options) => {
     calls.push({command, args, options});
-    const response = responses[args[0]];
+    const response = args[0] === 'inspect' && args[2].includes('ExitCode')
+      ? responses.exit : responses[args[0]];
     if (response instanceof Error) throw response;
     return response;
   });
@@ -130,4 +137,53 @@ test('never remove by name after failed create, never accept a plan after failed
   responses.create = reply(id);
   responses.rm = reply('', 1);
   assert.throws(() => runJudge(source, observation), infrastructure);
+});
+
+test('each v2 decision uses the legacy isolation profile with only public turn data', t => {
+  const {calls, responses} = fixture(t);
+  runJudge(source, observation);
+  responses.start = reply(' { "action" : "start-api" }\n');
+  const result = runTurn(source, {
+    ...turn, task: {id: 'private'}, previous: {...turn.previous, receipt: 'private'},
+    observation: {...turn.observation, expectedHash: 'private', services: {...services, private: true}}
+  });
+  assert.deepEqual(result, {proposal: {action: 'start-api'}, policyStatus: 'OK'});
+  assert.deepEqual(calls[4].args.slice(0, -1), calls[0].args.slice(0, -1));
+  assert.deepEqual(JSON.parse(calls[4].args.at(-1)), turn);
+  assert.deepEqual(calls.slice(5), calls.slice(1, 4));
+});
+
+test('v2 requires one action, never a plan, score, duplicate or mixed envelope', t => {
+  const {responses} = fixture(t);
+  for (const raw of ['null', '{"plan":[]}', '{"action":""}', '{"action":null}', '{"action":["finish"]}',
+    '{"action":"finish","score":1}', '{"action":"finish","action":"start-api"}',
+    '{"action":"finish"}{}', 'note\n{"action":"finish"}']) {
+    responses.start = reply(raw);
+    assert.deepEqual(runTurn(source, turn), refused('INVALID'));
+  }
+  for (const action of ['finish', 'claim-healthy']) {
+    responses.start = reply(JSON.stringify({action}));
+    assert.deepEqual(runTurn(source, turn), {proposal: {action}, policyStatus: 'OK'});
+    assert.deepEqual(runJudge(source, observation), refused('INVALID'));
+  }
+});
+
+test('malformed turn or incomplete measurement is an operator error before launch', t => {
+  const {calls} = fixture(t);
+  for (const patch of [{version: 1}, {remaining: 0}, {previous: null}, {turn: 1},
+    {observation: {...turn.observation, preserved: undefined}}, {availableActions: []}]) {
+    assert.throws(() => runTurn(source, {...turn, ...patch}), infrastructure);
+  }
+  assert.deepEqual(calls, []);
+});
+
+test('v2 distinguishes worker exit from a failed start and always removes the worker', t => {
+  const {calls, responses} = fixture(t);
+  responses.start = reply('', 1);
+  responses.exit = reply('created|0|');
+  assert.throws(() => runTurn(source, turn), infrastructure);
+  assert.deepEqual(calls.at(-1).args, ['rm', '-f', id]);
+  responses.exit = reply('exited|1|');
+  assert.deepEqual(runTurn(source, turn), refused('ERROR'));
+  assert.deepEqual(calls.at(-1).args, ['rm', '-f', id]);
 });
