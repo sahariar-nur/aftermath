@@ -5,7 +5,7 @@ const outputLimit = 4096;
 const rejected = policyStatus => ({proposal: null, policyStatus});
 const infrastructure = () => new Error('JUDGE_INFRASTRUCTURE');
 
-function decode(result, field) {
+function decode(result, field, withClaim) {
   if (result.error?.code === 'ETIMEDOUT') return rejected('TIMEOUT');
   if (result.error?.code === 'ENOBUFS') return rejected('OUTPUT_LIMIT');
   if (result.error || result.signal || !Number.isInteger(result.status)) throw infrastructure();
@@ -13,6 +13,11 @@ function decode(result, field) {
   if (result.stdout.length + result.stderr.length > outputLimit) return rejected('OUTPUT_LIMIT');
   try {
     const text = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(result.stdout);
+    if (withClaim) {
+      // Only the bundled model uses this fixed, ordered two-field wire format.
+      const match = /^\{"action":"([a-z-]+)","claim":"(service-down|missing|write-blocked|incomplete|recovered|uncertain)"\}$/.exec(text.trim());
+      return match ? {policyStatus:'OK', proposal:{action:match[1]}, claim:match[2]} : rejected('INVALID');
+    }
     // Parse only the value so duplicate keys cannot silently overwrite a decision.
     const match = /^[ \t\r\n]*\{[ \t\r\n]*"(plan|action)"[ \t\r\n]*:([\s\S]*)\}[ \t\r\n]*$/.exec(text);
     if (match?.[1] !== field) return rejected('INVALID');
@@ -41,7 +46,7 @@ export function runJudge(source, observation) {
 
 // Project the public fields again at the isolation boundary. Neither a task
 // specification nor evaluator receipts belong in the policy's arguments.
-export function runTurn(source, input) {
+export function runTurn(source, input, withClaim = false) {
   const {version, objective, status, turn, remaining, availableActions, previous, observation} = input ?? {};
   const services = serviceStates(observation);
   const {health, http, read, preserved, write} = observation;
@@ -59,10 +64,10 @@ export function runTurn(source, input) {
     version, objective, status, turn, remaining, availableActions,
     previous: previous && {action: previous.action, result: previous.result},
     observation: {services, health, http, read, preserved, write}
-  }, 'action');
+  }, 'action', withClaim);
 }
 
-function run(source, observation, field) {
+function run(source, observation, field, withClaim) {
   const {ARENA_ID: project, JUDGE_IMAGE: image} = process.env;
   if (!/^af-[a-f0-9-]{36}$/.test(project) || !/^sha256:[a-f0-9]{64}$/.test(image)) {
     throw infrastructure();
@@ -122,7 +127,7 @@ function run(source, observation, field) {
       if (docker(['inspect', '--format', format, id]).stdout.toString().trim() !==
           'exited|' + result.status + '|') throw infrastructure();
     }
-    return decode(result, field);
+    return decode(result, field, withClaim);
   } finally {
     // Killing the attached CLI does not guarantee that the container stopped.
     docker(['rm', '-f', id]);

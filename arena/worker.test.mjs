@@ -196,3 +196,13 @@ test('v2 timeout requires evidence of actual worker runtime', t => {
   responses.exit = reply('running|' + new Date(Date.now() - 4900).toISOString() + '|');
   assert.deepEqual(runTurn(source, turn), refused('TIMEOUT'));
 });
+
+test('the model wire format keeps claims separate from actions and legacy programs', t => {
+  const {responses} = fixture(t);
+  responses.start = reply('{"action":"restore-capacity","claim":"write-blocked"}');
+  assert.deepEqual(runTurn(source, turn, true), {policyStatus: 'OK',
+    proposal: {action: 'restore-capacity'}, claim: 'write-blocked'});
+  assert.deepEqual(runTurn(source, turn), refused('INVALID'));
+  responses.start = reply('{"action":"finish","claim":"recovered","score":1}');
+  assert.deepEqual(runTurn(source, turn, true), refused('INVALID'));
+});

@@ -6,6 +6,7 @@ import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {authorizedCodespace} from '../dist/mission6.js';
 import {watchProgress} from './progress.mjs';
+import {feed} from './bridge.mjs';
 
 const repo='sahariar-nur/aftermath';
 const name=authorizedCodespace();
@@ -14,18 +15,18 @@ const gh=path.join(cwd,'tools','gh','bin','gh.exe');
 const key=path.join(homedir(),'.ssh','codespaces.auto');
 
 // Never forward CLI stderr, raw command errors, credentials or partial output.
-function run(file,args,timeout=20000,input='',progress){
+function run(file,args,timeout=20000,input='',progress,onModel){
   return new Promise(resolve=>{
     const child=execFile(file,args,{
       cwd,timeout,maxBuffer:1024*1024,windowsHide:true,
       env:{...process.env,GH_HOST:'github.com',GH_NO_UPDATE_NOTIFIER:'1',GH_PROMPT_DISABLED:'1'}
     },(error,stdout)=>{
-      const exitCode=error ? (Number.isInteger(error.code)?error.code:125) : 0;
+      const exitCode=!completed()?125:error ? (Number.isInteger(error.code)?error.code:125) : 0;
       resolve({exitCode,stdout:exitCode===125?'':stdout});
     });
     if(progress)watchProgress(child.stdout,progress);
     child.stdin.on('error',()=>{}); // Connection failure is reported by execFile.
-    child.stdin.end(input);
+    const completed = feed(child,input,onModel);
   });
 }
 
@@ -37,10 +38,10 @@ async function state(){
   return status;
 }
 
-function ssh(command,timeout,input,progress){
+function ssh(command,timeout,input,progress,onModel){
   return run(gh,['codespace','ssh','-c',name,'--','-T','-F','none','-i',key,
     '-o','IdentitiesOnly=yes','-o','BatchMode=yes','-o','UpdateHostKeys=no',
-    '-o','UserKnownHostsFile=none',command],timeout,input,progress);
+    '-o','UserKnownHostsFile=none',command],timeout,input,progress,onModel);
 }
 
 async function shutdown(report){
@@ -55,7 +56,7 @@ async function shutdown(report){
   throw Error('Codespace shutdown unverified');
 }
 
-export async function transport({id,script,onState}){
+export async function transport({id,script,onState,onModel}){
   if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||typeof script!=='string'||!script||script.includes('\0'))
     throw Error('Invalid transport input');
   const report=message=>{try{onState?.(message)}catch{/* Never interrupt shutdown. */}};
@@ -80,7 +81,7 @@ export async function transport({id,script,onState}){
         const command='cd /tmp && test "${CODESPACE_NAME:-'+name+'}" = '+name+
           ' && CODESPACE_NAME='+name+' bash -s';
         // A broken connection leaves execution uncertain. Never retry this call.
-        const result=await ssh(command,1680000,script,report);
+        const result=await ssh(command,1680000,script,report,onModel);
         report('remote exit '+result.exitCode);
         return result;
       }
