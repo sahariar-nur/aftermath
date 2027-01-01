@@ -13,14 +13,17 @@ import { loadProjectEnv } from '../scripts/project-env.mjs';
 import { upstream } from './upstream.mjs';
 import { verifyCapacity } from './capacity-check.mjs';
 import { design,parseArgs,verifyStudy } from './experiment.mjs';
+import { hostModel,parseLab,planLab } from './lab-plan.mjs';
+import { analyze } from './lab-report.mjs';
 import { stages } from './progress.mjs';
 
 const mode=process.argv[2]??'feasibility';
-const interactive=mode==='interactive'?parseArgs(process.argv.slice(3)):null;
+const lab=mode==='lab'?parseLab(process.argv.slice(3)):null;
+const interactive=mode==='interactive'?parseArgs(process.argv.slice(3)):lab;
 const compare=mode==='compare';
 const rescue=mode==='rescue';
 const capacity=mode==='capacity';
-assert.ok(['feasibility','tournament','compare','rescue','capacity','interactive'].includes(mode));
+assert.ok(['feasibility','tournament','compare','rescue','capacity','interactive','lab'].includes(mode));
 const prior=compare?process.argv[5]:undefined;
 const withJudge=interactive?Boolean(interactive.policyPath):mode==='tournament'&&process.argv[3]==='--policy';
 if(withJudge&&!interactive)assert.equal(process.argv.length,5);
@@ -45,14 +48,19 @@ const names=['api/Dockerfile','api/server.js','api/redis-client.js','api/package
   'api/LICENSE','isolated.yml','routes.yml','run.sh','package.json','package-lock.json','reward.mjs',
   'reward.test.mjs','compose.mjs','feasibility.mjs'];
 if(mode==='tournament')names.push('policies.mjs','policies.test.mjs','environment.mjs','environment.test.mjs','tournament.mjs','verify.mjs','matrix.test.mjs','worker.mjs','worker.test.mjs','worker-check.mjs');
-if(interactive)names.push('tasks.mjs','tasks.test.mjs','fixture.mjs','fixture.test.mjs','capacity-check.mjs',
+if(interactive)names.push('tasks.mjs','tasks.test.mjs','fixture.mjs','fixture.test.mjs','test-stack.mjs','capacity-check.mjs',
   'environment.mjs','policies.mjs','rescue.mjs','interactive.mjs','interactive.test.mjs','interactive-policies.mjs',
   'experiment.mjs','interactive-run.mjs','worker.mjs','worker.test.mjs','worker-check.mjs');
+if(lab)names.push('lab-plan.mjs','lab-report.mjs','lab-run.mjs','lab.mjs','lab.test.mjs',
+  'experience.mjs','experience.json','experience.test.mjs','local-model.mjs','local-model.test.mjs',
+  'claims.mjs','claims.test.mjs','groq.mjs','groq.test.mjs','bridge.mjs','bridge.test.mjs');
 if(compare)names.push('compare.mjs','compare.test.mjs');
 if(capacity)names.push('compare.mjs','capacity.mjs','capacity-check.mjs','capacity-check.test.mjs');
 if(rescue)names.push('policies.mjs','environment.mjs','rescue.mjs','rescue-run.mjs');
 const files=names.map(name=>[name,git('show',commit+':arena/'+name)]);
-const study=interactive?design(interactive,judgeBytes):null;
+const study=lab?planLab(lab,judgeBytes):interactive?design(interactive,judgeBytes):null;
+const modelKey=study?.groq?(await loadProjectEnv({localOnly:true})).env.GROQ_API_KEY?.trim():null;
+if(modelKey)Object.assign(providers,{llm:true,order:['groq']});
 if(study)files.push(['study.json',Buffer.from(JSON.stringify(study))]);
 const fixture=capacity||interactive?upstream(files):null;
 if(fixture)files.find(([name])=>name==='api/server.js')[1]=fixture.server;
@@ -69,7 +77,8 @@ for(const [name,data] of payload){
     'echo "'+sha256(data)+'  '+name+'" | sha256sum --check --status -');
 }
 const target=local?'AF_LOCAL_DOCKER=1':'CODESPACE_NAME="$CODESPACE_NAME"';
-commands.push('timeout '+(mode==='tournament'||interactive?1560:1050)+' env -i PATH="$PATH" HOME="$PWD" '+target+' ARENA_ID="$ARENA_ID" bash run.sh '+mode+(compare?' '+mib:'')+(prior?' af-'+prior:withJudge?' judge':'')+' </dev/null','echo COMPLETE');
+commands.push('timeout '+(mode==='tournament'||interactive?1560:1050)+' env -i PATH="$PATH" HOME="$PWD" '+target+' ARENA_ID="$ARENA_ID" bash run.sh '+mode+(compare?' '+mib:'')+(prior?' af-'+prior:withJudge?' judge':'')+(study?.groq?' 3<&0':'')+' </dev/null','echo COMPLETE');
+if(study?.groq){commands.unshift('{');commands.push('exit 0','}')}
 return commands.join('\n')+'\n';
 }
 // Bind every allowed branch before the operator sees the approval prompt.
@@ -88,6 +97,10 @@ const manifest={repository:'sahariar-nur/aftermath',codespace:local?null:authori
       'Start only the named Codespace. Verify identity. Dispatch the reviewed script once over SSH.',
     ...(prior?['Check only for leftover project resources, image and staging from af-'+prior+' before running. Fail closed if present.']:[]),
     'Install pinned ALK with npm ci, test offline evaluator, build isolated API and run Compose with pinned Redis and Traefik.',
+    ...(lab?['Lab v3: '+study.trials+' trial(s) per pair, '+study.count+' episodes. Frozen experience '+study.memoryVersion+
+      '. Local supervised inference in isolated workers. '+(study.groq?
+        (modelKey?'Groq '+study.groq.model+', at most '+study.maxRequests+' calls with public observations, action history and selected synthetic experiences. ':'Groq key absent, record unavailable. ')+
+        (study.fallback?'Explicit good-policy fallback.':'No fallback.'):'No external model calls.')]:[]),
     study?
       'Interactive v2. '+study.tasks.map(t=>t.id+' ('+t.budget+' moves)').join(', ')+
       '. Policies: '+study.policies.join(', ')+'. '+(judgeHash?'Judge SHA-256 '+judgeHash+'. ':'')+
@@ -146,7 +159,7 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
   }
   async function dispatch(){
     const states=[];
-    const result=await transport({id,script,onState:message=>{
+    const result=await transport({id,script,onModel:study?.groq?hostModel(study,modelKey):undefined,onState:message=>{
       states.push(message);
       const phase=message.startsWith('phase ')?message.slice(6):null;
       if(Object.hasOwn(stages,phase)){
@@ -157,9 +170,9 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
       console.log(message);
       if(message==='stopping Codespace')process.send?.({phase:'stopping'});
     }});
-    const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |TURN_RECORD |TURN_TOTALS |CAPACITY |RESCUE |COMPARISON |EPISODE |SCORES |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
+    const lines=result.stdout.trim().split(/\r?\n/).filter(s=>/^(?:DOCKER |Docker Compose version |v?\d+\.\d+\.|(?:sha256:)?[a-f0-9]{12,64}$|RESULT |LAB_ROW |LAB_TOTALS |TURN_RECORD |TURN_TOTALS |CAPACITY |RESCUE |COMPARISON |EPISODE |SCORES |FAILED |RESIDUAL |COMPLETE$|[a-z-]+\.mjs:\d+:\d+$|[A-Z_]{3,30}$|manifest unknown|command not found|too many requests|no space left on device)/.test(s));
     await save('result',{id,commit,planHash,states,exitCode:result.exitCode,lines,finished:new Date().toISOString()});
-    console.log(lines.filter(line=>! /^(TURN_RECORD|TURN_TOTALS|CAPACITY|RESCUE|COMPARISON) /.test(line)).join('\n'));
+    console.log(lines.filter(line=>! /^(LAB_ROW|LAB_TOTALS|TURN_RECORD|TURN_TOTALS|CAPACITY|RESCUE|COMPARISON) /.test(line)).join('\n'));
     assert.equal(result.exitCode,0);
     if(prior)assert.ok(lines.includes('PRIOR_EMPTY'));
     assert.equal(lines.at(-1),'COMPLETE');
@@ -172,6 +185,18 @@ await new AuthorizedMutationGate(db).execute(request,answer.slice(8),{manifest,a
     return advise({id,mib,files,save,dispatch,planHash,local,expectedProviders:providers,expectedProject:projectSelector});
   }
   const lines=await dispatch();
+  if(lab){
+    assert.ok(lines.includes('WORKER_CHECKS_PASSED'));
+    const records=prefix=>lines.filter(s=>s.startsWith(prefix)).map(s=>JSON.parse(s.slice(prefix.length)));
+    const episodes=records('LAB_ROW ');
+    const totals=analyze(id,study,episodes);
+    assert.ok(episodes.every(row=>row.valid));
+    assert.deepEqual(records('LAB_TOTALS '),[totals]);
+    await save('lab-v3',{id,commit,planHash,study,episodes,totals,cleanup:true});
+    console.log('LAB EVIDENCE VERIFIED',root+'lab-v3.json');
+    console.table(totals,['attempted','valid','wins','failures','unknown','actions','invocations','fallbacks']);
+    return;
+  }
   if(study){
     assert.ok(lines.includes('WORKER_CHECKS_PASSED'));
     const episodes=lines.filter(s=>s.startsWith('TURN_RECORD ')).map(s=>JSON.parse(s.slice(12)));

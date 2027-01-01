@@ -132,7 +132,7 @@ export async function play(task, policy, fixture, decide, signal) {
       signal?.throwIfAborted();
       phase = 'worker';
       const input = inputFor(row.after, remaining, turns);
-      const turn = {observation: row.after, remaining, ...decision(await decide(structuredClone(input)))};
+      const turn = {observation: row.after, remaining, ...decision(await decide(structuredClone(input), structuredClone(turns)))};
       turns.push(turn);
       if (signal) await yieldTurn();
       signal?.throwIfAborted();
