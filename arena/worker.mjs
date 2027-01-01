@@ -108,6 +108,13 @@ function run(source, observation, field) {
       throw infrastructure();
     }
     const result = docker(['start', '-ai', id], source);
+    if (field === 'action' && result.error?.code === 'ETIMEDOUT') {
+      // A stalled daemon is not evidence that the policy used its time.
+      const format = '{{.State.Status}}|{{.State.StartedAt}}|{{.State.Error}}';
+      const [status, started, error] = docker(['inspect', '--format', format, id]).stdout.toString().trim().split('|');
+      if (status !== 'running' || error !== '' || !(Date.now() - Date.parse(started) >= 4500))
+        throw infrastructure();
+    }
     if (field === 'action' && !result.error && result.status !== 0) {
       // A failed attach/start is not a policy error. Require a matching
       // process exit in the worker before charging a non-zero exit.

@@ -26,7 +26,7 @@ function fixture(t) {
   responses.inspect = reply(image + '|1000:1000|none|true|false|0|134217728|500000000|32|none');
   t.mock.method(childProcess, 'spawnSync', (command, args, options) => {
     calls.push({command, args, options});
-    const response = args[0] === 'inspect' && args[2].includes('ExitCode')
+    const response = args[0] === 'inspect' && /ExitCode|StartedAt/.test(args[2])
       ? responses.exit : responses[args[0]];
     if (response instanceof Error) throw response;
     return response;
@@ -186,4 +186,13 @@ test('v2 distinguishes worker exit from a failed start and always removes the wo
   responses.exit = reply('exited|1|');
   assert.deepEqual(runTurn(source, turn), refused('ERROR'));
   assert.deepEqual(calls.at(-1).args, ['rm', '-f', id]);
+});
+
+test('v2 timeout requires evidence of actual worker runtime', t => {
+  const {responses} = fixture(t);
+  responses.start = {error: {code: 'ETIMEDOUT'}};
+  responses.exit = reply('created||');
+  assert.throws(() => runTurn(source, turn), infrastructure);
+  responses.exit = reply('running|' + new Date(Date.now() - 4900).toISOString() + '|');
+  assert.deepEqual(runTurn(source, turn), refused('TIMEOUT'));
 });

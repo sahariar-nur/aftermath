@@ -3,6 +3,8 @@ import childProcess from 'node:child_process';
 import {syncBuiltinESMExports} from 'node:module';
 import test from 'node:test';
 import {Fixture} from './fixture.mjs';
+import {play} from './interactive.mjs';
+import {design, verifyStudy} from './experiment.mjs';
 import {normal} from './capacity-check.mjs';
 
 // Test only the adapter and the real local evaluator. No Docker daemon here.
@@ -120,6 +122,8 @@ test('read and ALK success do not conceal a real write refusal in the receipt', 
   const final = await f.evaluate();
   assert.equal(final.alk, 1);
   assert.equal(final.observation.write, false);
+  assert.equal(final.injection.limit, Math.floor(final.injection.used / 2));
+  assert.equal(final.injection.writeProof.oomDelta, 1);
   assert.deepEqual(final.writeProof, {post: 500, http: 404, expectedHash: final.writeProof.expectedHash,
     observedHash: null, directHash: null, oomDelta: 1});
   await f.reset();
@@ -168,4 +172,18 @@ test('measurement failures, lost Redis identity and leftover keys invalidate evi
   state.db.set('other', 'residual');
   await assert.rejects(f.reset());
   assert.equal(state.db.get('other'), 'residual');
+});
+
+test('capacity evidence survives successful repair and is verified again on the operator', async t => {
+  boundary(t);
+  const study = design({selector: 'api-capacity', agent: 'good'});
+  const row = await play(study.tasks[0], 'good', new Fixture(), ({observation}) => ({
+    policyStatus: 'OK', proposal: {action: observation.write === false ? 'restore-capacity' : 'start-api'}
+  }));
+  row.programHash = study.hashes.good;
+  assert.equal(verifyStudy(study, [row]).policies.good.wins, 1);
+  assert.equal(row.final.injection.writeProof.post, 500);
+  assert.equal(row.final.writeProof.post, 200);
+  row.final.injection.writeProof.oomDelta = 0;
+  assert.throws(() => verifyStudy(study, [row]));
 });

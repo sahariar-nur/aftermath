@@ -59,6 +59,7 @@ export class Fixture {
   #instanceHash;
   #limit = normal;
   #states = {...running};
+  #injection = null;
   #active = false;
   #closed = false;
 
@@ -91,13 +92,15 @@ export class Fixture {
 
     // Establish data and write faults before service interruptions can mask them.
     if (missing) assert.equal(redis('DEL', this.#key), '1');
+    const {used} = this.#check();
     if (capacity) {
-      this.#limit = Math.floor(this.#check().used / 2);
+      this.#limit = Math.floor(used / 2);
       assert.ok(this.#limit < normal);
       setLimit(this.#limit);
     }
     if (missing || capacity) {
-      const {observation} = await this.#sample();
+      const {observation, writeProof} = await this.#sample();
+      this.#injection = {observation, writeProof, used, limit: this.#limit};
       assert.equal(observation.read, !missing);
       assert.equal(observation.preserved, !missing);
       assert.equal(observation.write, !capacity);
@@ -185,7 +188,7 @@ export class Fixture {
     this.#active = false;
     const {observation, writeProof, actual, observed} = await this.#sample();
     const {score: alk} = await grade(observed, this.#expected);
-    return {observation, alk, expectedHash: hash(this.#expected), observedHash: hash(observed),
+    return {observation, injection: this.#injection, alk, expectedHash: hash(this.#expected), observedHash: hash(observed),
       directHash: hash(actual), writeProof, instanceHash: this.#instanceHash};
   }
 

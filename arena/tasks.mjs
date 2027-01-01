@@ -55,6 +55,7 @@ function byId(id) {
 
 export function selectTasks(selector = 'development') {
   if (selector === 'all') return tasks;
+  if (selector === 'sample') return Object.freeze(tasks.filter(t => t.id === 'redis-api-proxy' || t.split === 'demo'));
   const task = byId(selector);
   if (task) return Object.freeze([task]);
   const group = tasks.filter(item => item.split === selector || item.difficulty === selector);
