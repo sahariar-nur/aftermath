@@ -52,9 +52,16 @@ function show() {
   pressed('steps',step);
   pressed('nodes',node);
   [...$('nodes').children].forEach((el,i)=>el.classList.toggle('bad', [
-    !success,states?.proxy==='exited',states?.api==='exited',!check.preserved][i]));
+    false,states?.proxy==='exited',states?.api==='exited',(!check.preserved || (write && status!==200))][i]));
   $('detail').textContent=facts[node];
-  $('verdict').innerHTML='<small>'+(recovery?'STEP '+step+' / 3':'HEALTH '+sample.health)+' &nbsp; / &nbsp; '+(write?'POST ':'GET ')+http+'</small><h3 class="'+(success?'ok':'fail')+'">'+title+'</h3><p>'+reason+'</p><strong>ALK '+check.alk+' / 1 &nbsp; · &nbsp; '+name+'</strong>';
+  const pills = [
+    [recovery ? 'Step ' + step + '/3' : 'Health ' + sample.health, recovery ? 'step' : 'ok'],
+    [(write?'POST ':'GET ')+http, success ? 'ok' : 'fail']
+  ];
+  $('verdict').innerHTML = '<div class="signals">'+pills.map(([text,state]) =>
+    '<span class="'+state+'">'+text+'</span>').join('')+'</div><h3>'+title+'</h3><p>'+reason+
+    '</p><strong>ALK '+check.alk+' / 1 &nbsp; · &nbsp; '+name+'</strong>';
+  $('nodes').classList.toggle('recovered',success);
   $('checks').innerHTML=[['Customer request',(write?'POST ':'GET ')+http],['Direct Redis read',direct],['ALK equality',check.alk?'Value verified':'No verified match']].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('');
   $('source').textContent=[
     'Separate change paths from one comparison. The in-place samples cover a short window only. Historical Groq prediction: UNSAFE. TraceAI trace '+restart.trace.traceId+'. Hosted scores for block, control and alternative: 1, 0, 1.',
@@ -66,6 +73,7 @@ function show() {
 function pause() {
   clearInterval(timer);
   timer=null;
+  $('play').classList.remove('running');
   $('play').textContent='Replay';
 }
 function choose(i) {
@@ -81,7 +89,7 @@ function choose(i) {
 }
 ['Customer','Proxy','API','Redis'].forEach((label,i)=>{
   const b=document.createElement('button');
-  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[i]+'"/></svg>'+label;
+  b.innerHTML='<span class="tile"><i></i><i></i><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[i]+'"/></svg></span>'+label;
   b.onclick=()=>{node=i;show()};
   $('nodes').append(b);
 });
@@ -89,6 +97,7 @@ function choose(i) {
 $('play').onclick=()=>{
   if(timer) return pause();
   step=0;node=0;show();
+  $('play').classList.add('running');
   $('play').textContent='Stop';
   timer=setInterval(()=>{
     step++;show();
@@ -141,3 +150,15 @@ header.onpointermove=e=>{
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
     header.style.setProperty('--glint', (e.clientX-header.getBoundingClientRect().left)+'px');
 };
+
+const links=document.querySelectorAll('nav a');
+function highlight(){
+  let current='#top';
+  for(const section of document.querySelectorAll('main section')){
+    if(section.getBoundingClientRect().top<=innerHeight*0.45) current='#'+section.id;
+  }
+  if(scrollY + innerHeight >= document.documentElement.scrollHeight-2) current='#run';
+  links.forEach(link=>link.setAttribute('aria-current',link.hash===current?'location':'false'));
+}
+addEventListener('scroll',highlight,{passive:true});
+highlight();

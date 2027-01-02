@@ -6,38 +6,58 @@
 <title>AFTERMATH — Incident replay</title>
 <link rel="stylesheet" href="lab.css">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="lens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="rim" preserveAspectRatio="none" result="offsets"/><feDisplacementMap in="SourceGraphic" in2="offsets" scale="14" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
-<header class="glass">
-<a href="#top" class="brand"><i></i>AFTERMATH</a>
-<nav><a href="#proof">Evidence</a><a href="#compare">Compare</a><a href="#run">Run locally</a></nav>
-<button id="solid" aria-pressed="false" title="Toggle solid surfaces and high contrast">Contrast</button>
-</header>
-<main id="top">
+
+<div id="top" class="hero">
+<svg class="ocean" viewBox="0 0 1440 920" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+<linearGradient id="foam" x2=".18" y2="1"><stop stop-color="#fff"/><stop offset=".03" stop-color="#dcffff"/><stop offset=".24" stop-color="#64d5ff"/><stop offset=".63" stop-color="#3759f6"/><stop offset=".95" stop-color="#a4caff"/></linearGradient>
+<linearGradient id="iris" x2=".94" y2=".45"><stop stop-color="#cdedff"/><stop offset=".22" stop-color="#7e8fff"/><stop offset=".51" stop-color="#3345ed"/><stop offset=".82" stop-color="#6fc5ff"/><stop offset="1" stop-color="#caffff"/></linearGradient>
+<linearGradient id="ice" x1="0" y1="1" x2=".24" y2=".13"><stop stop-color="#f9fbff"/><stop offset=".31" stop-color="#deeeff"/><stop offset=".57" stop-color="#93e1ff"/><stop offset=".94" stop-color="#6283ff"/><stop offset="1" stop-color="#f3fcff"/></linearGradient>
+<linearGradient id="silk" x1="0" y1="0" x2=".12" y2="1"><stop stop-color="#ffffff"/><stop offset=".09" stop-color="#cef5ff"/><stop offset=".45" stop-color="#869cfe"/><stop offset=".79" stop-color="#343ffa"/><stop offset="1" stop-color="#e1efff"/></linearGradient>
+<linearGradient id="fade" x2="0" y2="1"><stop stop-color="#f8faff" stop-opacity="0"/><stop offset="1" stop-color="#f8faff"/></linearGradient>
+</defs>
+<path d="M-50 190 C340 260 300 794 1030 425 S1380 175 1550 96 V980 H-50Z" fill="url(#iris)" opacity=".44"/>
+<path d="M-50 252 C245 259 474 921 1089 439 S1458 142 1540 100 V940 H-50Z" fill="url(#foam)" stroke="white" stroke-width="3"/>
+<path d="M-50 342 C374 652 600 673 1010 438 C1280 282 1315 192 1510 130 V970H-50Z" fill="url(#iris)" opacity=".8" stroke="#ddffff" stroke-width="2"/>
+<path d="M-20 370 C296 571 490 827 918 719 S1300 327 1490 338V970H-20Z" fill="url(#silk)" stroke="#fff" stroke-width="2"/>
+<path d="M-60 560 C450 254 928 865 1490 471V980H-60Z" fill="url(#iris)" opacity=".86"/>
+<path d="M-50 706 C280 376 702 955 1510 564V970H-50Z" fill="url(#ice)" stroke="white" stroke-width="3"/>
+<path d="M-20 704 C230 584 544 954 1490 722V960H-20Z" fill="url(#foam)" opacity=".35"/>
+<path d="M0 660H1440V920H0Z" fill="url(#fade)"/>
+</svg>
+<div class="mast">
+<a href="#top" class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 29L15 8Q20 0 25 8L37 29Q40 36 32 36H8Q0 36 3 29Z" fill="#1755ee"/><path d="M3 27L12 27L17 17L22 29L26 22L35 22" stroke="white" stroke-width="3.2" fill="none" stroke-linejoin="round"/></svg>Aftermath</a>
+<header class="glass"><nav><a href="#top">Replay</a><a href="#proof">Evidence</a><a href="#compare">Compare</a><a href="#run">Run locally</a></nav></header>
+<aside>
+<button id="solid" class="glass" aria-pressed="false" aria-label="High contrast" title="High contrast"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3a9 9 0 0 1 0 18Z"/></svg></button>
+<a class="repo glass" href="https://github.com/sahariar-nur/aftermath/tree/release/aftermath-final">GitHub <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12" stroke="currentColor" stroke-width="2" fill="none"/></svg></a></aside></div>
 <div class="intro">
 <h1>The service recovered.<br><em>Did the customer?</em></h1>
-<div><small>01 — 03 &nbsp; / &nbsp; INCIDENT REPLAY</small>
-<p>Follow a request through a disposable stack. See what the health check missed.</p></div>
+<p>Replay real failures. See what an AI agent can fix.</p>
 </div>
-<div id="cases" class="glass" role="group" aria-label="Recorded incidents">
+<div class="console glass">
+<div class="switcher"><div id="cases" role="group" aria-label="Recorded incidents">
 <button>Missing data</button><button>Failed write</button><button>Compound</button>
-</div>
+</div><small class="record">Docker replay</small></div>
 <section class="stage">
 <div class="map">
-<small>● &nbsp; HISTORICAL DOCKER &nbsp; / &nbsp; REPLAY</small>
 <div id="nodes" role="group" aria-label="Select a component"></div>
 <div id="detail" aria-live="polite"></div>
 </div>
 <div id="verdict" aria-live="polite"></div>
 </section>
-<div class="glass bar"><button id="play">Replay</button><div id="steps" role="group" aria-label="Select a recorded step"></div></div>
+<div class="bar"><button id="play">Replay</button><div id="steps" role="group" aria-label="Select a recorded step"></div><a href="#proof">View evidence <span>↓</span></a></div>
+</div></div>
+<main>
 <section id="proof">
-<small>01 &nbsp; / &nbsp; THE WITNESS</small>
+<small>01 &nbsp; / &nbsp; RECORDED DOCKER RUN</small>
 <h2>Check the evidence.</h2>
 <div id="checks"></div>
 <p id="source"></p>
 <details><summary>Inspect recorded JSON</summary><pre id="raw"></pre></details>
 </section>
 <section id="compare">
-<small>02 &nbsp; / &nbsp; OFFLINE SIMULATION &nbsp; · &nbsp; LOCAL ALK</small>
+<small>02 &nbsp; / &nbsp; SIMULATION · LOCAL ALK</small>
 <h2>Same task. Different decisions.</h2>
 <p>Five configurations, two trials each. Real policy inference on simulated services. No hosted model calls. Memory changed two decision sequences but added no recoveries.</p>
 <label>Task <select id="task"></select></label> <label>Trial <select id="trial"><option>1</option><option>2</option></select></label>
