@@ -112,3 +112,32 @@ function compare() {
 $('task').onchange=$('trial').onchange=compare;
 compare();
 choose(0);
+
+// Build a small normal map on resize. Neutral RG keeps the interior still.
+const header = document.querySelector('header');
+function optics() {
+  const w = header.offsetWidth, h = header.offsetHeight, radius = h/2;
+  const canvas = document.createElement('canvas');
+  canvas.width=w; canvas.height=h;
+  const ctx=canvas.getContext('2d');
+  if(!ctx) return;
+  const pixels=ctx.createImageData(w,h);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const dx=x-Math.max(radius,Math.min(w-radius,x)), dy=y-radius;
+    const d=Math.hypot(dx,dy);
+    const bend=-120*Math.max(0,1-Math.abs(radius-d)/10)**2/Math.max(1,d);
+    const i=(y*w+x)*4;
+    pixels.data[i]=128+dx*bend;
+    pixels.data[i+1]=128+dy*bend;
+    pixels.data[i+3]=255;
+  }
+  ctx.putImageData(pixels,0,0);
+  $('rim').setAttribute('href',canvas.toDataURL());
+}
+if(window.ResizeObserver && CSS.supports('backdrop-filter','url("#lens")')){
+  new ResizeObserver(optics).observe(header);
+}
+header.onpointermove=e=>{
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
+    header.style.setProperty('--glint', (e.clientX-header.getBoundingClientRect().left)+'px');
+};

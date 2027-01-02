@@ -73,3 +73,20 @@ body.solid{--muted:#101b33;--rule:#253959}
 #nodes:before{background:linear-gradient(90deg,#99b7f4 30%,#325eef 49%,white 50%,#325eef 51%,#99b7f4 70%);background-size:220% 100%;animation:light 1.25s ease-out 1}
 @keyframes light{from{background-position:100%}to{background-position:0}}
 }
+/* Refract only the narrow rim, never the text or the whole viewport. */
+header.glass{isolation:isolate}
+header.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse 125px 48px at var(--glint,20%) 0,#fff,transparent);z-index:-1}
+@supports (backdrop-filter:url("#lens")) and (mask-composite:exclude){
+  @media (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference){
+    body:not(.solid) header.glass{backdrop-filter:url("#lens") blur(5px) saturate(140%);background:linear-gradient(160deg,#ffffffee,#ecf2ffc4 48%,#ffffffde)}
+  }
+}
+@media(max-width:640px){
+  header.glass{padding:4px 8px 4px 16px}
+  header .brand{font-size:12px;gap:8px}
+  nav{display:flex}
+  nav a{display:none}
+  nav a:nth-child(2){display:inline-flex;font-size:12px}
+}
+@media(max-width:350px){nav{display:none}}
+@media(forced-colors:active){button[aria-pressed=true]{outline:2px solid Highlight}}

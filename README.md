@@ -1,6 +1,16 @@
 # AFTERMATH
 
-**Would you restart Redis if health stayed green but a customer’s data disappeared?** AFTERMATH tests a proposed change in a disposable service stack. The on-call engineer gets a decision backed by HTTP requests and direct Redis reads.
+**The service recovered. Did the customer?**
+
+A Redis restart passed its health check with **HTTP 200**. The customer's key returned **404**. In a second incident, reads still worked while a new write returned **500**.
+
+AFTERMATH lets you put a recovery policy on call in a disposable Proxy → API → Redis stack. Each turn, the policy sees the symptoms, picks a repair and observes the consequences. A separate evaluator checks what the customer can actually read and write.
+
+| Start here | What you can verify |
+| --- | --- |
+| [Open the evidence explorer](docs/track05/index.html) | Open `docs/track05/index.html` in your browser from the checkout. GitHub shows the source. Review recorded outcomes without a key or Docker. |
+| [Compare four policies](arena/README.md#reproduce-offline) | Run the local classifier with and without frozen memory against two rule-based policies on simulated services. |
+| [Bring your own policy](examples/interactive.cjs) | Give an agent the same observations and repair budget as the reference policy in a fresh Docker environment. |
 
 **[29 MiB test](docs/track05/browser-29.json)** · Restart reached the target and returned healthy, but the test key was gone. Changing the limit in place kept the value in **3/3 sampled reads**. The recommendation covers that temporary setting only.
 
@@ -26,11 +36,32 @@ Open **http://127.0.0.1:4185/**. Choose **Try recovery** to interrupt any combin
 | `bash judge.sh capacity` | [The original MIT API](docs/track05/capacity.json) returned health 200 while a write failed with 500. Restoring capacity made the retry succeed. |
 | `bash judge.sh tournament --policy examples/two-moves.cjs` | [Supply a policy](arena/README.md#supply-a-judge-policy). The capable policy scored 7/7, the example 6/7 and the five controls 0/35. |
 
-Both browser and terminal support the comparison and recovery tasks. The recovery agent handles any nonempty subset of `redis,api,proxy`. It investigates the committed route, recalls a matching verified failure, proposes one repair and checks the outcome before selecting another. Groq can suggest the first move. Without a key, local rules use the evidence. Only the sandbox can verify recovery. The separate judge policy gets a single planning turn inside its restricted worker.
+Both browser and terminal support the comparison and recovery tasks. The recovery agent handles any nonempty subset of `redis,api,proxy`. It investigates the committed route, recalls a matching verified failure, proposes one repair and checks the outcome before selecting another. Groq can suggest the first move. Without a key, local rules use the evidence. Only the sandbox can verify recovery. Only the legacy tournament gives a judge policy a single planning turn. For feedback after each repair, use interactive or lab.
 
 [Trace and evaluation guide](docs/PROOF.md) · [Full 29 MiB trace record](docs/track05/trace-29.json) · [Prior work and limits](docs/TRACK-05.md) · [Environment contract](arena/README.md)
 
 ![A blocked restart and an alternative with verified reads](docs/track05/04-decision.png)
+
+## Run a matched comparison
+
+With Node 24+ and npm, try five configurations, four policies and two trials per pairing. This **simulation** uses a service test double, the real local classifier and Future AGI Agent Learning Kit (ALK). It measures decisions. It cannot establish container behavior or production reliability.
+
+```bash
+npm ci --prefix arena --ignore-scripts
+node arena/practice.mjs sample,held-out,judge:api+proxy+missing:3 --trials 2
+```
+
+Read `totals`, then compare `timelines` for the same task and trial. When a value is missing and writes fail, why might restoring the value first spend a move without recovering any data? Use the paired summary to distinguish a changed action sequence from a changed outcome. The holdout is public, and repeated deterministic trials cover the same five configurations.
+
+For a fresh Docker comparison, use the setup below and run `bash judge.sh lab api-capacity`. The evaluator checks the original value over HTTP and directly in Redis, verifies a new write, and checks reset. A broken environment yields **UNKNOWN**. ALK checks value equality and diagnostic claims. A local TraceAI replay reconstructs spans from a recorded timeline. Hosted results have [separate provenance](docs/PROOF.md).
+
+### Can the agent write before it tries to restore a value?
+
+Run `node arena/study-prerequisites.mjs` after the Arena install. This separate offline experiment keeps the original classifier fixed. A candidate policy waits for running services, confirmed missing data and a working write path before offering the classifier a restore action. It sees the same public observations as the original.
+
+On the 18 minimum-budget compositions outside the 12 named tasks and the extra task above, the original classifier, memory alone and the prerequisite alone each recovered **11/18**. The combined policy recovered **18/18**. Each policy ran once per composition on simulated services. This exploratory sweep followed a known failure. It does not establish performance on blind tasks or in Docker. The default live policies are unchanged.
+
+To refresh the browser snapshot, pipe the five-task practice JSON into `node build-replay.cjs` from `docs/track05/`. Keep the accompanying recorded Docker files in that directory.
 
 ## Clean setup
 

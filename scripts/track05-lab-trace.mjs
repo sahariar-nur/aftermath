@@ -5,12 +5,13 @@ import {FITracer} from '@traceai/fi-core';
 // Use the API and provider installed with this exact TraceAI SDK. A private
 // in-memory exporter has no ingest endpoint or global tracer registration.
 const load = createRequire(createRequire(import.meta.url).resolve('@traceai/fi-core'));
-const {BasicTracerProvider, SimpleSpanProcessor, InMemorySpanExporter} = load('@opentelemetry/sdk-trace-base');
+const {BasicTracerProvider, SimpleSpanProcessor, InMemorySpanExporter, AlwaysOnSampler} = load('@opentelemetry/sdk-trace-base');
 const {trace, ROOT_CONTEXT} = load('@opentelemetry/api');
 
 export async function replayTrace(runId, episode) {
   const exporter = new InMemorySpanExporter();
-  const provider = new BasicTracerProvider({spanProcessors: [new SimpleSpanProcessor(exporter)]});
+  // Replay must retain all local evidence even when the host samples production traces.
+  const provider = new BasicTracerProvider({sampler: new AlwaysOnSampler(), spanProcessors: [new SimpleSpanProcessor(exporter)]});
   const tracer = new FITracer({tracer: provider.getTracer('aftermath.replay')});
   const identity = {runId, episodeId: episode.episodeId, replay: true};
   const root = tracer.startSpan('episode', {attributes: {...identity, policy: episode.policy,
