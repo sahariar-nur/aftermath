@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>AFTERMATH — Incident replay</title>
+<link rel="stylesheet" href="lab.css">
+<header class="glass">
+<a href="#top" class="brand"><i></i>AFTERMATH</a>
+<nav><a href="#proof">Evidence</a><a href="#compare">Compare</a><a href="#run">Run locally</a></nav>
+<button id="solid" aria-pressed="false" title="Toggle solid surfaces and high contrast">Contrast</button>
+</header>
+<main id="top">
+<div class="intro">
+<h1>The service recovered.<br><em>Did the customer?</em></h1>
+<div><small>01 — 03 &nbsp; / &nbsp; INCIDENT REPLAY</small>
+<p>Follow a request through a disposable stack. See what the health check missed.</p></div>
+</div>
+<div id="cases" class="glass" role="group" aria-label="Recorded incidents">
+<button>Missing data</button><button>Failed write</button><button>Compound</button>
+</div>
+<section class="stage">
+<div class="map">
+<small>● &nbsp; HISTORICAL DOCKER &nbsp; / &nbsp; REPLAY</small>
+<div id="nodes" role="group" aria-label="Select a component"></div>
+<div id="detail" aria-live="polite"></div>
+</div>
+<div id="verdict" aria-live="polite"></div>
+</section>
+<div class="glass bar"><button id="play">Replay</button><div id="steps" role="group" aria-label="Select a recorded step"></div></div>
+<section id="proof">
+<small>01 &nbsp; / &nbsp; THE WITNESS</small>
+<h2>Check the evidence.</h2>
+<div id="checks"></div>
+<p id="source"></p>
+<details><summary>Inspect recorded JSON</summary><pre id="raw"></pre></details>
+</section>
+<section id="compare">
+<small>02 &nbsp; / &nbsp; OFFLINE SIMULATION &nbsp; · &nbsp; LOCAL ALK</small>
+<h2>Same task. Different decisions.</h2>
+<p>Five configurations, two trials each. Real policy inference on simulated services. No hosted model calls. Memory changed two decision sequences but added no recoveries.</p>
+<label>Task <select id="task"></select></label> <label>Trial <select id="trial"><option>1</option><option>2</option></select></label>
+<div id="rows"></div>
+<p>Each row shows the selected trial. Totals cover all ten trials per policy. A failed move costs one turn. Restoring a missing value requires room to write it.</p>
+</section>
+<section id="run">
+<small>03 &nbsp; / &nbsp; REPRODUCE</small>
+<h2>Bring your own policy.</h2>
+<p>Clone the release branch. For the offline comparison, use Node 24+ and npm in the repository root.</p>
+<pre>npm ci --prefix arena --ignore-scripts
+node arena/practice.mjs sample,held-out,judge:api+proxy+missing:3 --trials 2</pre>
+<p>For a fresh experiment use an interactive, disposable Linux host with Docker Compose and Buildx. Review the exact plan and approve once in the terminal. These commands run real services.</p>
+<pre>bash judge.sh lab api-capacity
+bash judge.sh interactive sample --matrix --policy examples/interactive.cjs</pre>
+<a href="https://github.com/sahariar-nur/aftermath/tree/release/aftermath-final">Setup &amp; repository</a> · <a href="https://github.com/sahariar-nur/aftermath/blob/release/aftermath-final/arena/README.md">Agent contract</a>
+</section>
+</main>
+<script src="evidence.js"></script>
+<script src="lab.js"></script>
+</html>
