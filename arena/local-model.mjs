@@ -100,7 +100,7 @@ export function localDecision(input, history = [], memory = []) {
 // Share the same inference code and coefficients with the isolated worker.
 // Project the few prior fields inference can consume. No task, evaluator,
 // source file, credential or full historical receipt belongs in the program.
-export function localProgram(history = [], memory = []) {
+export function localProgram(history = [], memory = [], decide = localDecision) {
   const failed = history.filter(h => h.result === 'unavailable').map(({action, result, observation}) => {
     const {services: {redis, api, proxy}, health, http, read, preserved, write} = observation;
     return {action, result, observation: {services: {redis, api, proxy}, health, http, read, preserved, write}};
@@ -113,8 +113,9 @@ export function localProgram(history = [], memory = []) {
     'const dot = ' + dot.toString() + ';',
     'const abstain = ' + abstain.toString() + ';',
     features.toString(), vector.toString(), vote.toString(), localDecision.toString(),
+    ...(decide === localDecision ? [] : [decide.toString()]),
     'const input = JSON.parse(process.argv[2]);',
-    'console.log(JSON.stringify(localDecision(input, failed, votes)));'
+    'console.log(JSON.stringify(' + decide.name + '(input, failed, votes)));'
   ].join('\n').replaceAll('\r\n', '\n');
   if (Buffer.byteLength(source) > 16384) throw Error('Local policy exceeds worker limit');
   return source;

@@ -52,7 +52,7 @@ if(interactive)names.push('tasks.mjs','tasks.test.mjs','fixture.mjs','fixture.te
   'environment.mjs','policies.mjs','rescue.mjs','interactive.mjs','interactive.test.mjs','interactive-policies.mjs',
   'experiment.mjs','interactive-run.mjs','worker.mjs','worker.test.mjs','worker-check.mjs');
 if(lab)names.push('lab-plan.mjs','lab-report.mjs','lab-run.mjs','lab.mjs','lab.test.mjs',
-  'experience.mjs','experience.json','experience.test.mjs','local-model.mjs','local-model.test.mjs',
+  'experience.mjs','experience.json','experience.test.mjs','local-model.mjs','local-model.test.mjs','prerequisites.mjs',
   'claims.mjs','claims.test.mjs','groq.mjs','groq.test.mjs','bridge.mjs','bridge.test.mjs');
 if(compare)names.push('compare.mjs','compare.test.mjs');
 if(capacity)names.push('compare.mjs','capacity.mjs','capacity-check.mjs','capacity-check.test.mjs');

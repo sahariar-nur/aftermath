@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {boundary, bundledWorker as worker} from './test-stack.mjs';
 import {Fixture} from './fixture.mjs';
 import {runEpisode} from './lab.mjs';
-import {analyze, timeline} from './lab-report.mjs';
+import {analyze, pairedEffects, timeline} from './lab-report.mjs';
 import {parseLab, planLab, schedule, hostModel} from './lab-plan.mjs';
 import {corpus} from './experience.mjs';
+import {programFor} from './prerequisites.mjs';
 
 const runId = 'unit';
 async function matrix(plan, ask) {
@@ -107,8 +108,7 @@ test('a false completion claim earns no operational reward, and infrastructure f
   assert.equal(timeline(failed[0]).outcome, 'UNKNOWN');
 });
 
-test('a changed move is distinct from a paired win, and fallback cases are excluded', async () => {
-  const {pairedEffects} = await import('./lab-report.mjs');
+test('a changed move is distinct from a paired win, and fallback cases are excluded', () => {
   const row = {valid: true, policy: 'groq', task: {id: 'capacity'}, programHash: 'same',
     trial: 1, decisions: [{source: 'groq'}], turns: [{action: 'finish', result: 'finished'}], score: 0};
   const memory = {...row, policy: 'groq-memory', turns: [{action: 'restore-capacity', result: 'applied'}]};
@@ -116,4 +116,45 @@ test('a changed move is distinct from a paired win, and fallback cases are exclu
     {...row, trial: 3}, {...memory, trial: 3, score: 1, decisions: [{fallback: true}]}]);
   assert.deepEqual(result.groq, {pairs: 2, excluded: 1, bothWon: 0, bothFailed: 1,
     memoryOnly: 1, withoutOnly: 0, changedSequences: 2, deltaWins: 1});
+});
+
+test('prerequisite v1 is opt-in, independently identified and paired with the same worker', () => {
+  assert.deepEqual(planLab(parseLab(['missing'])).policies, ['good','baseline','local','local-memory']);
+  const options = parseLab(['missing','--agents','local,local-prereq-v1,local-prereq-v1-memory']);
+  const {hashes, maxRequests} = planLab(options);
+  assert.equal(maxRequests, 0);
+  assert.notEqual(hashes.local, hashes['local-prereq-v1']);
+  assert.equal(hashes['local-prereq-v1'], hashes['local-prereq-v1-memory']);
+  assert.throws(() => planLab(parseLab(['missing','--agents','local-prereq-v2'])));
+});
+
+test('prerequisite worker only permits restoring missing data through a confirmed writable route', () => {
+  const services = {redis: 'running', api: 'running', proxy: 'running'};
+  const missing = {services, health: 200, http: 404, read: false, preserved: false, write: true};
+  const memory = [{action: 'restore-value', result: 'applied', success: true, similarity: 1, private: 'EXCLUDE'}];
+  const source = programFor('local-prereq-v1-memory', [], memory);
+  assert.doesNotMatch(source, /EXCLUDE|taskId|expectedHash|held-out|judge:|\r/);
+  const choose = observation => worker(source, {observation,
+    availableActions: ['restore-value', 'finish']}).proposal.action;
+  assert.equal(choose(missing), 'restore-value');
+  for (const change of [{write: false}, {write: null}, {preserved: null}, {preserved: true},
+    {services: {...services, api: 'exited'}}]) assert.equal(choose({...missing, ...change}), 'finish');
+});
+
+test('paired prerequisite episodes share the same budget, replay checks, independent probe and ALK', async t => {
+  boundary(t);
+  const plan = planLab(parseLab(['judge:capacity+missing:2','--agents',
+    'local,local-memory,local-prereq-v1,local-prereq-v1-memory']));
+  const rows = await matrix(plan);
+  const totals = analyze(runId, plan, rows);
+  assert.ok(rows.every(row => row.valid && row.reset && row.task.budget === 2 && row.turns.length <= 2));
+  const combined = rows[3];
+  assert.deepEqual(combined.turns.map(turn => turn.action), ['restore-capacity', 'restore-value']);
+  assert.equal(combined.final.alk, 1);
+  assert.equal(totals['local-prereq-v1'].retrievals, 0);
+  assert.equal(totals['local-prereq-v1-memory'].claims, 2);
+  assert.equal(totals['local-prereq-v1-memory'].retrievals, 2);
+  assert.equal(pairedEffects(rows)['local-prereq-v1'].memoryOnly, 1);
+  combined.programHash = plan.hashes.local;
+  assert.throws(() => analyze(runId, plan, rows));
 });

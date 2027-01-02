@@ -3,7 +3,7 @@ import {verifyStudy} from './experiment.mjs';
 import {checkClaim} from './claims.mjs';
 import {retrieve} from './experience.mjs';
 import {schedule, isModel} from './lab-plan.mjs';
-import {localDecision} from './local-model.mjs';
+import {localPolicies} from './prerequisites.mjs';
 import {availableActions} from './tasks.mjs';
 
 function counters() {
@@ -52,7 +52,7 @@ function checkDecision(row, i, plan, stats) {
     assert.deepEqual(info.assessment, {...verdict, alk: Number(verdict.supported)});
     if (policy.startsWith('local')) {
       const previous = row.turns[i - 1] ?? null;
-      assert.deepEqual(localDecision({observation, previous, availableActions: [...availableActions, 'finish']},
+      assert.deepEqual(localPolicies[policy]({observation, previous, availableActions: [...availableActions, 'finish']},
         row.turns.slice(0, i), memory), {action, claim: info.claim});
     }
     stats.claims++;
@@ -135,7 +135,7 @@ export function timeline(row) {
 // streams. Order can differ because the second trial reverses the roster.
 export function pairedEffects(rows) {
   const comparison = {};
-  for (const base of ['local', 'groq']) {
+  for (const base of ['local', 'local-prereq-v1', 'groq']) {
     const enabled = base + '-memory';
     if (![base, enabled].every(name => rows.some(row => row.policy === name))) continue;
     const counts = {pairs: 0, excluded: 0, bothWon: 0, bothFailed: 0, memoryOnly: 0,

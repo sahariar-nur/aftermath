@@ -3,3 +3,4 @@ scripts/mission6-fixture/*.json text eol=lf
 arena/** text eol=lf
 judge.sh text eol=lf
 examples/*.cjs text eol=lf
+docs/track05/evidence.js text eol=lf

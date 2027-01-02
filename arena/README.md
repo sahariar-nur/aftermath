@@ -74,6 +74,17 @@ node arena/practice.mjs sample,held-out,judge:api+proxy+missing:3 --trials 2
 
 The JSON is labeled `simulation`. Read `totals` and compare paired `timelines` by task and trial. Append `--trace` after installing root dependencies to include in-memory TraceAI replay spans. This command accepts only bundled offline policies. It never writes live evidence. Use the approved lab to evaluate an external policy or real services.
 
+The optional `local-prereq-v1` and `local-prereq-v1-memory` policies use the same classifier. They allow `restore-value` only after the public observation shows running services, missing data and a successful write probe. The memory variant adds retrieval from the frozen corpus. Use these names with `practice.mjs` or `bash judge.sh lab`. They are outside the default roster and the older `interactive` command.
+
+All participants have the same current observation fields, action vocabulary and move limit. A fresh external worker gets the previous action and result. The local classifier also uses prior unavailable actions and optionally retrieves frozen examples. See [policy construction](local-model.mjs) and [prerequisites](prerequisites.mjs).
+
+For the additional 18 public compositions, run two batches to stay within the 60-episode limit. Add each policy's wins across the batches. Each task uses its minimum repair budget. These tasks exclude the named catalog and the extra composition in the five-task panel.
+
+```bash
+node arena/practice.mjs judge:redis+capacity:2,judge:redis+api+capacity:3,judge:proxy+capacity:2,judge:redis+proxy+capacity:3,judge:api+proxy+capacity:3,judge:redis+api+proxy+capacity:4,judge:api+missing:2,judge:redis+api+missing:3,judge:proxy+missing:2 --agents good,baseline,local,local-memory,local-prereq-v1,local-prereq-v1-memory --trials 1
+node arena/practice.mjs judge:redis+proxy+missing:3,judge:redis+api+proxy+missing:4,judge:capacity+missing:2,judge:redis+capacity+missing:3,judge:api+capacity+missing:3,judge:redis+api+capacity+missing:4,judge:redis+proxy+capacity+missing:4,judge:api+proxy+capacity+missing:4,judge:redis+api+proxy+capacity+missing:5 --agents good,baseline,local,local-memory,local-prereq-v1,local-prereq-v1-memory --trials 1
+```
+
 ### Run against disposable services
 
 Review each plan and approve it once in the terminal. One task and one policy make a single episode. The default roster is `good,baseline,local,local-memory`. A supplied policy adds `judge` to the default. With an explicit roster include `judge` exactly when using `--policy`. All eight legacy interactive names remain available, including `noop,fake-health,edit-scorer,fixed-answer,delete-data`. Use a comma-separated list of distinct task IDs, splits or difficulties. The final number of a judge-defined task sets its move budget. Each batch permits 1–5 trials per pair and at most 60 episodes. The trial phase has a 20-minute limit. Split large batches on slower machines.

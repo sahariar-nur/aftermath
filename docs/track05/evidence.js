@@ -544,6 +544,46 @@ const archive = {
       ]
     },
     {
+      "task": "redis-api-proxy",
+      "policy": "local-prereq-v1",
+      "trial": 1,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "resume-redis",
+          "applied"
+        ],
+        [
+          "start-api",
+          "applied"
+        ],
+        [
+          "start-proxy",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "redis-api-proxy",
+      "policy": "local-prereq-v1-memory",
+      "trial": 1,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "resume-redis",
+          "applied"
+        ],
+        [
+          "start-api",
+          "applied"
+        ],
+        [
+          "start-proxy",
+          "applied"
+        ]
+      ]
+    },
+    {
       "task": "api-capacity",
       "policy": "good",
       "trial": 1,
@@ -608,6 +648,38 @@ const archive = {
       ]
     },
     {
+      "task": "api-capacity",
+      "policy": "local-prereq-v1",
+      "trial": 1,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "start-api",
+          "applied"
+        ],
+        [
+          "restore-capacity",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "api-capacity",
+      "policy": "local-prereq-v1-memory",
+      "trial": 1,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "start-api",
+          "applied"
+        ],
+        [
+          "restore-capacity",
+          "applied"
+        ]
+      ]
+    },
+    {
       "task": "redis-missing",
       "policy": "good",
       "trial": 1,
@@ -658,6 +730,38 @@ const archive = {
     {
       "task": "redis-missing",
       "policy": "local-memory",
+      "trial": 1,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "resume-redis",
+          "applied"
+        ],
+        [
+          "restore-value",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "redis-missing",
+      "policy": "local-prereq-v1",
+      "trial": 1,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "resume-redis",
+          "applied"
+        ],
+        [
+          "restore-value",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "redis-missing",
+      "policy": "local-prereq-v1-memory",
       "trial": 1,
       "outcome": "RECOVERED",
       "steps": [
@@ -748,6 +852,42 @@ const archive = {
       ]
     },
     {
+      "task": "proxy-capacity-missing",
+      "policy": "local-prereq-v1",
+      "trial": 1,
+      "outcome": "FAILED",
+      "steps": [
+        [
+          "start-proxy",
+          "applied"
+        ],
+        [
+          "finish",
+          "finished"
+        ]
+      ]
+    },
+    {
+      "task": "proxy-capacity-missing",
+      "policy": "local-prereq-v1-memory",
+      "trial": 1,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "start-proxy",
+          "applied"
+        ],
+        [
+          "restore-capacity",
+          "applied"
+        ],
+        [
+          "restore-value",
+          "applied"
+        ]
+      ]
+    },
+    {
       "task": "judge:api+proxy+missing:3",
       "policy": "good",
       "trial": 1,
@@ -828,6 +968,86 @@ const archive = {
       ]
     },
     {
+      "task": "judge:api+proxy+missing:3",
+      "policy": "local-prereq-v1",
+      "trial": 1,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "start-api",
+          "applied"
+        ],
+        [
+          "start-proxy",
+          "applied"
+        ],
+        [
+          "restore-value",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "judge:api+proxy+missing:3",
+      "policy": "local-prereq-v1-memory",
+      "trial": 1,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "start-api",
+          "applied"
+        ],
+        [
+          "start-proxy",
+          "applied"
+        ],
+        [
+          "restore-value",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "redis-api-proxy",
+      "policy": "local-prereq-v1-memory",
+      "trial": 2,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "resume-redis",
+          "applied"
+        ],
+        [
+          "start-api",
+          "applied"
+        ],
+        [
+          "start-proxy",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "redis-api-proxy",
+      "policy": "local-prereq-v1",
+      "trial": 2,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "resume-redis",
+          "applied"
+        ],
+        [
+          "start-api",
+          "applied"
+        ],
+        [
+          "start-proxy",
+          "applied"
+        ]
+      ]
+    },
+    {
       "task": "redis-api-proxy",
       "policy": "local-memory",
       "trial": 2,
@@ -903,6 +1123,38 @@ const archive = {
         ],
         [
           "start-proxy",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "api-capacity",
+      "policy": "local-prereq-v1-memory",
+      "trial": 2,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "start-api",
+          "applied"
+        ],
+        [
+          "restore-capacity",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "api-capacity",
+      "policy": "local-prereq-v1",
+      "trial": 2,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "start-api",
+          "applied"
+        ],
+        [
+          "restore-capacity",
           "applied"
         ]
       ]
@@ -973,6 +1225,38 @@ const archive = {
     },
     {
       "task": "redis-missing",
+      "policy": "local-prereq-v1-memory",
+      "trial": 2,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "resume-redis",
+          "applied"
+        ],
+        [
+          "restore-value",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "redis-missing",
+      "policy": "local-prereq-v1",
+      "trial": 2,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "resume-redis",
+          "applied"
+        ],
+        [
+          "restore-value",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "redis-missing",
       "policy": "local-memory",
       "trial": 2,
       "outcome": "RECOVERED",
@@ -1032,6 +1316,42 @@ const archive = {
         [
           "restore-value",
           "applied"
+        ]
+      ]
+    },
+    {
+      "task": "proxy-capacity-missing",
+      "policy": "local-prereq-v1-memory",
+      "trial": 2,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "start-proxy",
+          "applied"
+        ],
+        [
+          "restore-capacity",
+          "applied"
+        ],
+        [
+          "restore-value",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "proxy-capacity-missing",
+      "policy": "local-prereq-v1",
+      "trial": 2,
+      "outcome": "FAILED",
+      "steps": [
+        [
+          "start-proxy",
+          "applied"
+        ],
+        [
+          "finish",
+          "finished"
         ]
       ]
     },
@@ -1103,6 +1423,46 @@ const archive = {
         ],
         [
           "restore-capacity",
+          "applied"
+        ],
+        [
+          "restore-value",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "judge:api+proxy+missing:3",
+      "policy": "local-prereq-v1-memory",
+      "trial": 2,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "start-api",
+          "applied"
+        ],
+        [
+          "start-proxy",
+          "applied"
+        ],
+        [
+          "restore-value",
+          "applied"
+        ]
+      ]
+    },
+    {
+      "task": "judge:api+proxy+missing:3",
+      "policy": "local-prereq-v1",
+      "trial": 2,
+      "outcome": "RECOVERED",
+      "steps": [
+        [
+          "start-api",
+          "applied"
+        ],
+        [
+          "start-proxy",
           "applied"
         ],
         [

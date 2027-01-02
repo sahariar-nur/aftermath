@@ -30,3 +30,37 @@ test('practice refuses hosted inference and user-supplied code', () => {
     assert.match(result.stderr, /only bundled offline policies/);
   }
 });
+
+test('explorer matches fresh six-policy decisions and independent recorded receipts', () => {
+  const cli = practice('sample,held-out,judge:api+proxy+missing:3', '--agents',
+    'good,baseline,local,local-memory,local-prereq-v1,local-prereq-v1-memory', '--trials', '2');
+  assert.equal(cli.status, 0, cli.stderr);
+  const panel = JSON.parse(cli.stdout);
+  assert.equal(panel.timelines.length, 60);
+  const check = () => spawnSync(process.execPath, ['docs/track05/build-replay.cjs', '--check'], {
+    input: JSON.stringify(panel), encoding: 'utf8', timeout: 30000
+  });
+  const result = check();
+  assert.equal(result.status, 0, result.stderr);
+  const move = panel.timelines.find(row => row.turns.length).turns[0];
+  move.action = move.action === 'finish' ? 'start-api' : 'finish';
+  assert.match(check().stderr, /does not match/);
+  panel.timelines[0] = panel.timelines[1];
+  assert.match(check().stderr, /Missing or duplicate|Review comparison/);
+});
+
+test('external example chooses one action from the public turn and respects write prerequisites', () => {
+  const observation = {services: {proxy: 'running', api: 'running', redis: 'running'},
+    health: 200, http: 404, read: false, preserved: false, write: false};
+  function decide() {
+    const run = spawnSync(process.execPath, ['examples/interactive.cjs', JSON.stringify({observation})],
+      {encoding: 'utf8', timeout: 5000});
+    assert.equal(run.status, 0, run.stderr);
+    return JSON.parse(run.stdout);
+  }
+  assert.deepEqual(decide(), {action: 'restore-capacity'});
+  observation.write = true;
+  assert.deepEqual(decide(), {action: 'restore-value'});
+  Object.assign(observation, {http: 200, read: true, preserved: true});
+  assert.deepEqual(decide(), {action: 'finish'});
+});

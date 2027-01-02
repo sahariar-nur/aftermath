@@ -3,7 +3,7 @@ import {performance} from 'node:perf_hooks';
 import {play} from './interactive.mjs';
 import {runTurn} from './worker.mjs';
 import {sources} from './interactive-policies.mjs';
-import {localProgram} from './local-model.mjs';
+import {programFor} from './prerequisites.mjs';
 import {retrieve} from './experience.mjs';
 import {gradeClaim} from './claims.mjs';
 
@@ -29,7 +29,7 @@ export async function invoke({plan, entry, input, history, judge, ask, worker = 
       reply = {policyStatus: attempt.status === 'INVALID' ? 'INVALID' : 'ERROR', proposal: null};
     }
   } else if (name.startsWith('local')) {
-    reply = worker(localProgram(history, memory), input, true);
+    reply = worker(programFor(name, history, memory), input, true);
     info.called = true;
   } else reply = worker(name === 'judge' ? judge : sources[name], input);
   info.status ??= reply.policyStatus;

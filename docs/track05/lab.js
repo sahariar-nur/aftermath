@@ -1,5 +1,9 @@
 'use strict';
 const $ = id => document.getElementById(id);
+if(typeof archive==='undefined'){
+  $('error').hidden=false;
+  document.querySelector('.console').replaceChildren($('error'));
+} else {
 const [restart, capacity, compound] = archive.snapshots;
 const comparison = restart.comparison;
 const cases = [
@@ -15,6 +19,8 @@ const paths = [
 ];
 let incident=0, step=2, node=0, timer;
 function pressed(id, index) {
+  const group=$(id);
+  if(id!=='nodes')slide(group,group.children[index]);
   [...$(id).children].forEach((el,i)=>el.setAttribute('aria-pressed', i===index));
 }
 function show() {
@@ -43,8 +49,8 @@ function show() {
   const states = sample.states;
   const http = status ?? 'offline';
   const facts = [
-    (write?'POST ':'GET ')+http+' · Select a component to inspect its observation.',
-    states ? 'Proxy is '+states.proxy+'.' : 'Request path through the proxy returned '+status+'.',
+    (write?'POST ':'GET ')+http+' · Select a service to inspect its observation.',
+    states ? 'Proxy is '+states.proxy+'.' : 'Proxied request returned '+status+'.',
     states ? 'API is '+states.api+'.' : 'Health returned '+sample.health+'. '+(write?'Existing key GET '+sample.existing.http+'.':'Key GET '+check.http+'.'),
     'Direct Redis check · '+direct+'. '+(states?'Service '+states.redis+'.':write?'OOM count '+sample.oom+'.':'Limit '+sample.limitBytes/1048576+' MiB.')
   ];
@@ -52,44 +58,75 @@ function show() {
   pressed('steps',step);
   pressed('nodes',node);
   [...$('nodes').children].forEach((el,i)=>el.classList.toggle('bad', [
-    false,states?.proxy==='exited',states?.api==='exited',(!check.preserved || (write && status!==200))][i]));
+    !success,states?.proxy==='exited',states?.api==='exited',(!check.preserved || (write && status!==200))][i]));
   $('detail').textContent=facts[node];
+  const values=[(write?'POST ':'GET ')+http,states?.proxy||'HTTP '+status,states?.api||'Health '+sample.health,direct];
+  [...$('nodes').children].forEach((b,i)=>{
+    b.querySelector('sub').textContent=values[i];
+    b.classList.toggle('verified',i===3 && check.preserved===true);
+  });
+
   const pills = [
     [recovery ? 'Step ' + step + '/3' : 'Health ' + sample.health, recovery ? 'step' : 'ok'],
     [(write?'POST ':'GET ')+http, success ? 'ok' : 'fail']
   ];
   $('verdict').innerHTML = '<div class="signals">'+pills.map(([text,state]) =>
-    '<span class="'+state+'">'+text+'</span>').join('')+'</div><h3>'+title+'</h3><p>'+reason+
+    '<span class="'+state+'">'+text.split(' ')[0]+' <b>'+text.split(' ')[1]+'</b></span>').join('')+'</div><h3>'+title+'</h3><p>'+reason+
     '</p><strong>ALK '+check.alk+' / 1 &nbsp; · &nbsp; '+name+'</strong>';
   $('nodes').classList.toggle('recovered',success);
   $('checks').innerHTML=[['Customer request',(write?'POST ':'GET ')+http],['Direct Redis read',direct],['ALK equality',check.alk?'Value verified':'No verified match']].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('');
+  $('finding').textContent=[
+    'Decision: '+restart.decision.verdict+' the restart. The in-place alternative preserved the key in '+restart.decision.successfulSamples+' sampled reads. The two changes were tested separately.',
+    'Existing read: HTTP '+sample.existing?.http+'. New key after POST: HTTP '+check.http+'. Restoring capacity makes the retry possible.',
+    'Local fallback · '+(sample.executed?.join(' → ')||'No repairs yet')+'. The customer needs the whole route.'
+  ][incident];
+  [...$('events').children].forEach((button,i)=>button.setAttribute('aria-pressed',i===step));
+  $('proof').querySelector('h2').textContent=['Did the value survive?','Can the customer write?','Is the route back?'][incident];
+  $('verdict').classList.toggle('success',success);
+  $('origin').textContent=['Change comparison','Write capacity','Compound recovery'][incident]+'  /  '+name;
+  $('trace').hidden=incident!==0;
   $('source').textContent=[
-    'Separate change paths from one comparison. The in-place samples cover a short window only. Historical Groq prediction: UNSAFE. TraceAI trace '+restart.trace.traceId+'. Hosted scores for block, control and alternative: 1, 0, 1.',
+    'Separate change paths from one comparison. The in-place samples cover a short window only. Groq predicted UNSAFE. Historical TraceAI ID '+restart.trace.traceId+'. ',
     'The direct check and ALK score refer to the attempted new key. The existing key remained readable. The OOM counter is cumulative.',
     'Historical Groq response was invalid. The local fallback restored services. Redis alone cannot establish end-to-end recovery.'
-  ][incident]+' Run '+archive.snapshots[incident].id;
-  $('raw').textContent=JSON.stringify(archive.snapshots[incident],null,2);
+  ][incident];
+
 }
 function pause() {
   clearInterval(timer);
   timer=null;
   $('play').classList.remove('running');
   $('play').textContent='Replay';
+  $('play').title='Play recorded steps';
 }
 function choose(i) {
   pause();
   incident=i; step=i===0?2:0; node=0;
+  $('raw').textContent=JSON.stringify(archive.snapshots[incident],null,2);
+  $('raw').scrollTop=0;
+  $('trace').open=false;
   $('steps').replaceChildren(...cases[i].map(([label],j)=>{
     const b=document.createElement('button');
     b.textContent=label;
     b.onclick=()=>{pause();step=j;show()};
     return b;
   }));
+  $('events').replaceChildren(...cases[i].map(([label,s],j)=>{
+    const button=document.createElement('button');
+    const action=document.createElement('strong');
+    action.textContent=s.executed?.at(-1)||label;
+    const result=document.createElement('span');
+    result.textContent=(i===1?'POST '+s.post:'GET '+(s.http??'offline'))+' · ALK '+(s.attempt||s).alk;
+    result.className=(s.attempt||s).alk===1?'ok':'fail';
+    button.append(action,result);
+    button.onclick=()=>{pause();step=j;show()};
+    return button;
+  }));
   show();
 }
 ['Customer','Proxy','API','Redis'].forEach((label,i)=>{
   const b=document.createElement('button');
-  b.innerHTML='<span class="tile"><i></i><i></i><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[i]+'"/></svg></span>'+label;
+  b.innerHTML='<span class="tile"><i></i><i></i><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[i]+'"/></svg></span>'+label+'<sub></sub>';
   b.onclick=()=>{node=i;show()};
   $('nodes').append(b);
 });
@@ -99,6 +136,7 @@ $('play').onclick=()=>{
   step=0;node=0;show();
   $('play').classList.add('running');
   $('play').textContent='Stop';
+  $('play').title='Stop replay';
   timer=setInterval(()=>{
     step++;show();
     if(step===cases[incident].length-1) pause();
@@ -108,17 +146,37 @@ $('solid').onclick=()=> $('solid').setAttribute('aria-pressed',document.body.cla
 for(const task of new Set(archive.trials.map(t=>t.task))) $('task').add(new Option(task,task));
 $('task').value='proxy-capacity-missing';
 function compare() {
+  $('lesson').textContent=$('task').value==='proxy-capacity-missing'
+    ? 'Here the order matters. A restore before capacity is available spends a move without writing the value.'
+    : '';
   $('rows').replaceChildren();
-  for(const [policy,label] of Object.entries({good:'Reference',local:'Local ML','local-memory':'ML + memory',baseline:'Service rules'})){
+  for(const [policy,label] of Object.entries({good:'Reference',local:'Local ML','local-memory':'ML + memory',baseline:'Service rules','local-prereq-v1':'ML + filter v1','local-prereq-v1-memory':'ML + filter v1 + memory'})){
     const all=archive.trials.filter(t=>t.policy===policy);
     const run=all.find(t=>t.task===$('task').value && t.trial===Number($('trial').value));
+    if(!run)continue;
     const row=document.createElement('div');
     const moves=run.steps.map(([a,r])=>a+(r==='applied'?'':' ('+r+')')).join(' → ');
-    row.innerHTML='<b>'+label+' · '+all.filter(t=>t.outcome==='RECOVERED').length+'/'+all.length+'</b><span>'+moves+'</span><b class="'+(run.outcome==='RECOVERED'?'ok':'fail')+'">'+run.outcome.toLowerCase()+'</b>';
+    const wins=all.filter(t=>t.outcome==='RECOVERED').length;
+    const meter=document.createElement('div');
+    meter.className='meter';
+    meter.textContent=label+' · '+wins+'/'+all.length;
+    meter.style.setProperty('--wins',100*wins/all.length+'%');
+    const actions=document.createElement('span');
+    actions.textContent=moves||'No action';
+    const outcome=document.createElement('b');
+    outcome.className=run.outcome==='RECOVERED'?'ok':'fail';
+    outcome.textContent=run.outcome.toLowerCase();
+    row.append(meter,actions,outcome);
     $('rows').append(row);
   }
 }
 $('task').onchange=$('trial').onchange=compare;
+for(const phase of restart.trace.steps){
+  const item=document.createElement('li');
+  item.textContent=phase;
+  $('spans').append(item);
+}
+$('scores').textContent=restart.evaluations.map((entry,i)=>['Block','Control','Alternative'][i]+'  '+entry.score).join('    /    ');
 compare();
 choose(0);
 
@@ -152,6 +210,11 @@ header.onpointermove=e=>{
 };
 
 const links=document.querySelectorAll('nav a');
+function slide(group,active){
+  if(!active)return;
+  group.style.setProperty('--offset',active.offsetLeft+'px');
+  group.style.setProperty('--width',active.offsetWidth+'px');
+}
 function highlight(){
   let current='#top';
   for(const section of document.querySelectorAll('main section')){
@@ -159,6 +222,31 @@ function highlight(){
   }
   if(scrollY + innerHeight >= document.documentElement.scrollHeight-2) current='#run';
   links.forEach(link=>link.setAttribute('aria-current',link.hash===current?'location':'false'));
+  slide(document.querySelector('nav'),[...links].find(link=>link.hash===current));
 }
 addEventListener('scroll',highlight,{passive:true});
+addEventListener('resize',()=>{
+  slide($('cases'),$('cases').children[incident]);
+  slide($('steps'),$('steps').children[step]);
+  highlight();
+});
+for(const group of [$('cases'),$('steps'),$('nodes'),$('events')]){
+  group.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    const n=group.children.length;
+    const index=[...group.children].indexOf(e.target);
+    const next=e.key==='Home'?0:e.key==='End'?n-1:(index+(e.key==='ArrowLeft'?-1:1)+n)%n;
+    group.children[next].focus();
+    group.children[next].click();
+  };
+}
+const deck=document.querySelector('.console');
+deck.onpointermove=e=>{
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const rect=deck.getBoundingClientRect();
+  deck.style.setProperty('--light',Math.round(100*(e.clientX-rect.left)/rect.width)+'%');
+};
 highlight();
+
+}

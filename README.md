@@ -2,66 +2,72 @@
 
 **The service recovered. Did the customer?**
 
-A Redis restart passed its health check with **HTTP 200**. The customer's key returned **404**. In a second incident, reads still worked while a new write returned **500**.
+A restart passed its health check with **HTTP 200**. The customer's key returned **404**. AFTERMATH is a recovery environment for testing whether an agent can restore the customer's operation and prove it worked.
 
-AFTERMATH lets you put a recovery policy on call in a disposable Proxy → API → Redis stack. Each turn, the policy sees the symptoms, picks a repair and observes the consequences. A separate evaluator checks what the customer can actually read and write.
+![Recorded restart with health 200, key 404 and a missing value in Redis](docs/track05/explorer.png)
 
-| Start here | What you can verify |
+**SoloForge · Future AGI Hacks · Problem 02 · Best RL Environment**
+
+| Time to start | What to do |
 | --- | --- |
-| [Open the evidence explorer](docs/track05/index.html) | Open `docs/track05/index.html` in your browser from the checkout. GitHub shows the source. Review recorded outcomes without a key or Docker. |
-| [Compare four policies](arena/README.md#reproduce-offline) | Run the local classifier with and without frozen memory against two rule-based policies on simulated services. |
-| [Bring your own policy](examples/interactive.cjs) | Give an agent the same observations and repair budget as the reference policy in a fresh Docker environment. |
+| Open a recording | Clone this repository and open [docs/track05/index.html](docs/track05/index.html) in a browser. GitHub displays the HTML source. No server or credentials needed. [Mobile preview](docs/track05/explorer-mobile.png) |
+| Compare six policies | Run the [offline simulation](#run-a-matched-comparison) with Node.js 24+ and npm. Inspect which action used up the final move. |
+| Test your own agent | On a [disposable Linux host](#clean-setup), run `bash judge.sh interactive sample --matrix --policy examples/interactive.cjs`. Replace the [sample program](examples/interactive.cjs) with your policy. |
+| Start the live operator | Run `bash judge.sh` on that Linux host. Open http://127.0.0.1:4185/ and choose **Test change** or **Try recovery**. Inspect and approve each plan once at the terminal. |
 
-**[29 MiB test](docs/track05/browser-29.json)** · Restart reached the target and returned healthy, but the test key was gone. Changing the limit in place kept the value in **3/3 sampled reads**. The recommendation covers that temporary setting only.
+## What counts as recovery?
 
-**Try it without keys** in a clean Linux checkout with Node 24+, npm and Docker Compose. [Full prerequisites](#clean-setup)
-
-```bash
-bash judge.sh
+```text
+Agent ◄── current observation ── Operator ── bounded repair ─┐
+  └──────── one action ──────────► │                         ▼
+                                  └── seed fault ──► Proxy → API → Redis
+                                                       ▲             ▲
+Independent evaluator ──── read and write over HTTP ─────┘             │
+  ├────────────────────────── direct value check ─────────────────────┘
+  └──► ALK score + verified reset
 ```
 
-Open **http://127.0.0.1:4185/**. Choose **Try recovery** to interrupt any combination of Redis, API and proxy, or **Test change** to compare a 17–32 MiB limit. Approve one exact plan in the terminal. **See evidence** shows each check. Nothing is deployed.
+In each [interactive episode](arena/README.md#interactive-v2) the operator seeds synthetic data, introduces a fault and gives the agent a limited number of turns. The agent sees current symptoms and the last action result. The evaluator checks the expected value and a new write separately. A missing measurement can invalidate a run. The policy cannot set its reward.
 
-**Evaluate a policy turn by turn.** [Interactive v2](arena/README.md#interactive-v2) gives bundled and external policies the same observations, actions and budget. Start with `node arena/inspect.mjs list` or run `bash judge.sh interactive api-capacity --policy examples/interactive.cjs` on Linux.
+**Three recorded Docker incidents** illustrate why those checks matter.
 
-**Compare agents.** Run `bash judge.sh lab api-capacity` for a keyless comparison of two deterministic rules and a small supervised policy with and without frozen memory. [Inspect decisions, claims and outcomes](arena/README.md#agent-comparison-lab).
-
-**No Docker handy?** [See the trace, three scores and fix](docs/track05/trace-29.png) or open [review.html](docs/track05/review.html) in a browser after cloning. This offline record requires no install. [Replay the checks with ALK](docs/PROOF.md) · [Earlier 108-second demo](docs/track05/demo.mp4)
-
-## SoloForge · Future AGI Hacks · Problem 02 · Track 05
-
-| Try another case | What to look for |
-|---|---|
-| `bash judge.sh rescue redis,api,proxy` | [A missed proxy](docs/track05/rescue.json) changed the next repair. The [browser run](docs/track05/browser-recovery.json) rejected an invalid model reply and recovered using local planning. ALK scored **0 → 0 → 0 → 1**. |
-| `bash judge.sh capacity` | [The original MIT API](docs/track05/capacity.json) returned health 200 while a write failed with 500. Restoring capacity made the retry succeed. |
-| `bash judge.sh tournament --policy examples/two-moves.cjs` | [Supply a policy](arena/README.md#supply-a-judge-policy). The capable policy scored 7/7, the example 6/7 and the five controls 0/35. |
-
-Both browser and terminal support the comparison and recovery tasks. The recovery agent handles any nonempty subset of `redis,api,proxy`. It investigates the committed route, recalls a matching verified failure, proposes one repair and checks the outcome before selecting another. Groq can suggest the first move. Without a key, local rules use the evidence. Only the sandbox can verify recovery. Only the legacy tournament gives a judge policy a single planning turn. For feedback after each repair, use interactive or lab.
-
-[Trace and evaluation guide](docs/PROOF.md) · [Full 29 MiB trace record](docs/track05/trace-29.json) · [Prior work and limits](docs/TRACK-05.md) · [Environment contract](arena/README.md)
-
-![A blocked restart and an alternative with verified reads](docs/track05/04-decision.png)
+| Incident | Observation | Decision |
+| --- | --- | --- |
+| [Lost value](docs/track05/browser-29.json) | Redis reached 29 MiB. Health passed, but a direct read also found the key missing. | Block the restart. The temporary in-place alternative kept the value in 3/3 sampled reads. |
+| [Silent write failure](docs/track05/capacity.json) | An existing key was readable while a new POST returned 500. | Restore capacity. The retry succeeded and both values were verified. |
+| [Compound outage](docs/track05/browser-recovery.json) | Redis held the value after resuming. The API was still down. | Start the API and verify the route. ALK scored 0 → 0 → 0 → 1. An invalid model reply triggered local planning. |
 
 ## Run a matched comparison
 
-With Node 24+ and npm, try five configurations, four policies and two trials per pairing. This **simulation** uses a service test double, the real local classifier and Future AGI Agent Learning Kit (ALK). It measures decisions. It cannot establish container behavior or production reliability.
+From the repository root, run the real decision functions against **simulated services** with local Future AGI Agent Learning Kit (ALK) scoring.
 
 ```bash
 npm ci --prefix arena --ignore-scripts
-node arena/practice.mjs sample,held-out,judge:api+proxy+missing:3 --trials 2
+node arena/practice.mjs sample,held-out,judge:api+proxy+missing:3 --agents good,baseline,local,local-memory,local-prereq-v1,local-prereq-v1-memory --trials 2
 ```
 
-Read `totals`, then compare `timelines` for the same task and trial. When a value is missing and writes fail, why might restoring the value first spend a move without recovering any data? Use the paired summary to distinguish a changed action sequence from a changed outcome. The holdout is public, and repeated deterministic trials cover the same five configurations.
+| Policy | Five configurations × two trials | 18 additional configurations × one trial |
+| --- | ---: | ---: |
+| Rule-based reference | 10/10 | 18/18 |
+| Service rules | 2/10 | 0/18 |
+| Supervised local classifier | 8/10 | 11/18 |
+| Classifier + frozen memory | 8/10 | 11/18 |
+| Classifier + prerequisite filter v1 | 8/10 | 11/18 |
+| Classifier + filter v1 + frozen memory | 10/10 | 18/18 |
 
-For a fresh Docker comparison, use the setup below and run `bash judge.sh lab api-capacity`. The evaluator checks the original value over HTTP and directly in Redis, verifies a new write, and checks reset. A broken environment yields **UNKNOWN**. ALK checks value equality and diagnostic claims. A local TraceAI replay reconstructs spans from a recorded timeline. Hosted results have [separate provenance](docs/PROOF.md).
+**Why the order matters.** On `proxy-capacity-missing`, restoring a value before capacity was available wasted a move. The filter waits for a working write path before allowing restoration. Memory alone changed two action sequences and added zero wins. With the filter, memory added two wins on **one repeated task**. The combined policy matched the reference.
 
-### Can the agent write before it tries to restore a value?
+Read `totals`, `paired` and `timelines`. The public tasks are deterministic. These are exploratory results after inspecting failures on a single topology. They establish neither blind generalization nor live Docker performance. The local classifier uses supervised learning. AFTERMATH evaluates policies and does not train a reinforcement learning agent.
 
-Run `node arena/study-prerequisites.mjs` after the Arena install. This separate offline experiment keeps the original classifier fixed. A candidate policy waits for running services, confirmed missing data and a working write path before offering the classifier a restore action. It sees the same public observations as the original.
+Run `node arena/study-prerequisites.mjs` for the original four-way ablation. [Reproduce the extended sweep](arena/README.md#reproduce-offline) for the two controls as well. To rebuild the explorer, save the six-policy command's JSON and pipe it to `node docs/track05/build-replay.cjs` from the repository root.
 
-On the 18 minimum-budget compositions outside the 12 named tasks and the extra task above, the original classifier, memory alone and the prerequisite alone each recovered **11/18**. The combined policy recovered **18/18**. Each policy ran once per composition on simulated services. This exploratory sweep followed a known failure. It does not establish performance on blind tasks or in Docker. The default live policies are unchanged.
+## Future AGI and reproducibility
 
-To refresh the browser snapshot, pipe the five-task practice JSON into `node build-replay.cjs` from `docs/track05/`. Keep the accompanying recorded Docker files in that directory.
+- **ALK** scores value equality and checks diagnostic claims. Run `node arena/metric-check.mjs` after the Arena install. The incorrect option produced `METRIC_CONFIG_INVALID` on identical values. Using `expected` restored the score to 1.
+- **TraceAI** can reconstruct local spans with `--trace` after the root install. The separate [recorded hosted trace](docs/track05/trace-29.png) shows eight stages and groundedness scores of 1, 0 and 1 for the block recommendation, false control and alternative. [Inspect the record](docs/track05/trace-29.json) · [Evaluation guide](docs/PROOF.md)
+- **External policies** can follow the [v2 contract](arena/README.md#interactive-v2). The earlier [49-episode tournament](docs/track05/tournament-49.json) used a single plan. The reference achieved 7/7, a two-move example 6/7 and five controls 0/35 combined. Those scores belong to the older contract.
+
+[Architecture](docs/ARCHITECTURE.md) · [Agent contract](arena/README.md) · [Prior work and evidence scope](docs/TRACK-05.md)
 
 ## Clean setup
 
@@ -134,8 +140,6 @@ node --test scripts/track05-*.test.mjs
 
 If startup fails, check Node, the Docker socket, system-wide plugins, free disk, registry access and the working tree. Keep port 4185 free. A failed or interrupted run is inconclusive. Inspect `artifacts/track05/<run-id>/plan.json` and `result.json` if present. Check the exact Compose project `af-<run-id>`, its temporary API image and staging directory before retrying. Never prune other projects. Use a new plan after resolving any leftovers. No automatic retry of a mutation occurs.
 
-## Run the presentation
+## Credits and reuse
 
-`npm run present` after setup starts the older offline **replay** at the printed URL. The video, screenshots and checked-in records are historical evidence. For fresh measurements use `bash judge.sh`.
-
-[Submission notes and prior work](docs/TRACK-05.md) · [History and release limits](docs/RELEASE-REVIEW.md)
+SoloForge built the environment, agent comparison and explorer with AI coding assistance for implementation, tests, documentation and visual review. Model calls at runtime are optional. [Prior work and third-party attribution](docs/TRACK-05.md#prior-work-and-attribution) covers the [MIT API fixture](arena/api/LICENSE), its [source notice](scripts/mission6-fixture/LICENSE) and [Space Grotesk](web/SPACE-GROTESK-LICENSE.txt). No repository-wide license is declared for original code.

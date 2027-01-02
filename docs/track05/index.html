@@ -3,79 +3,94 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>AFTERMATH — Incident replay</title>
+<title>AFTERMATH · Recovery agent lab</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<meta name="description" content="Compare recovery agents and verify the customer’s result across three recorded Docker incidents.">
 <link rel="stylesheet" href="lab.css">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="lens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="rim" preserveAspectRatio="none" result="offsets"/><feDisplacementMap in="SourceGraphic" in2="offsets" scale="14" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
 
 <div id="top" class="hero">
-<svg class="ocean" viewBox="0 0 1440 920" preserveAspectRatio="none" aria-hidden="true">
+<svg class="ocean" viewBox="0 0 1440 860" preserveAspectRatio="none" aria-hidden="true">
 <defs>
-<linearGradient id="foam" x2=".18" y2="1"><stop stop-color="#fff"/><stop offset=".03" stop-color="#dcffff"/><stop offset=".24" stop-color="#64d5ff"/><stop offset=".63" stop-color="#3759f6"/><stop offset=".95" stop-color="#a4caff"/></linearGradient>
-<linearGradient id="iris" x2=".94" y2=".45"><stop stop-color="#cdedff"/><stop offset=".22" stop-color="#7e8fff"/><stop offset=".51" stop-color="#3345ed"/><stop offset=".82" stop-color="#6fc5ff"/><stop offset="1" stop-color="#caffff"/></linearGradient>
-<linearGradient id="ice" x1="0" y1="1" x2=".24" y2=".13"><stop stop-color="#f9fbff"/><stop offset=".31" stop-color="#deeeff"/><stop offset=".57" stop-color="#93e1ff"/><stop offset=".94" stop-color="#6283ff"/><stop offset="1" stop-color="#f3fcff"/></linearGradient>
-<linearGradient id="silk" x1="0" y1="0" x2=".12" y2="1"><stop stop-color="#ffffff"/><stop offset=".09" stop-color="#cef5ff"/><stop offset=".45" stop-color="#869cfe"/><stop offset=".79" stop-color="#343ffa"/><stop offset="1" stop-color="#e1efff"/></linearGradient>
-<linearGradient id="fade" x2="0" y2="1"><stop stop-color="#f8faff" stop-opacity="0"/><stop offset="1" stop-color="#f8faff"/></linearGradient>
+  <linearGradient id="ocean" x2="1" y2=".28"><stop stop-color="#a7edff"/><stop offset=".16" stop-color="#2256ec"/><stop offset=".48" stop-color="#8571fa"/><stop offset=".76" stop-color="#3045f4"/><stop offset="1" stop-color="#54d9ff"/></linearGradient>
+  <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#ecffff"/><stop offset=".13" stop-color="#a4eeff"/><stop offset=".49" stop-color="#4c74fe"/><stop offset="1" stop-color="#2938de"/></linearGradient>
+  <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#f8faff" stop-opacity="0"/><stop offset="1" stop-color="#f8faff"/></linearGradient>
 </defs>
-<path d="M-50 190 C340 260 300 794 1030 425 S1380 175 1550 96 V980 H-50Z" fill="url(#iris)" opacity=".44"/>
-<path d="M-50 252 C245 259 474 921 1089 439 S1458 142 1540 100 V940 H-50Z" fill="url(#foam)" stroke="white" stroke-width="3"/>
-<path d="M-50 342 C374 652 600 673 1010 438 C1280 282 1315 192 1510 130 V970H-50Z" fill="url(#iris)" opacity=".8" stroke="#ddffff" stroke-width="2"/>
-<path d="M-20 370 C296 571 490 827 918 719 S1300 327 1490 338V970H-20Z" fill="url(#silk)" stroke="#fff" stroke-width="2"/>
-<path d="M-60 560 C450 254 928 865 1490 471V980H-60Z" fill="url(#iris)" opacity=".86"/>
-<path d="M-50 706 C280 376 702 955 1510 564V970H-50Z" fill="url(#ice)" stroke="white" stroke-width="3"/>
-<path d="M-20 704 C230 584 544 954 1490 722V960H-20Z" fill="url(#foam)" opacity=".35"/>
-<path d="M0 660H1440V920H0Z" fill="url(#fade)"/>
+<path d="M-80 135C180 116 275 635 770 550S1280 150 1510 106V930H-80Z" fill="url(#edge)" opacity=".52"/>
+<path d="M-80 164C170 110 320 850 942 510S1290 190 1510 120V930H-80Z" fill="url(#ocean)" stroke="#fff" stroke-width="3"/>
+<path d="M-60 355C340 305 380 916 1020 520S1290 200 1510 136V930H-80Z" fill="url(#edge)" stroke="#dcfbff" stroke-width="3"/>
+<path d="M-80 320C250 675 465 142 945 482S1200 665 1510 392V930H-80Z" fill="url(#ocean)" stroke="white" stroke-width="2"/>
+<path d="M-80 624C240 265 420 910 850 677S1200 340 1510 618V930H-80Z" fill="url(#edge)" opacity=".78"/>
+<path d="M0 560H1440V860H0Z" fill="url(#fade)"/>
 </svg>
 <div class="mast">
-<a href="#top" class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 29L15 8Q20 0 25 8L37 29Q40 36 32 36H8Q0 36 3 29Z" fill="#1755ee"/><path d="M3 27L12 27L17 17L22 29L26 22L35 22" stroke="white" stroke-width="3.2" fill="none" stroke-linejoin="round"/></svg>Aftermath</a>
+<a href="#top" class="brand" aria-label="Aftermath home"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 29L15 8Q20 0 25 8L37 29Q40 36 32 36H8Q0 36 3 29Z" fill="#1755ee"/><path d="M3 27L12 27L17 17L22 29L26 22L35 22" stroke="white" stroke-width="3.2" fill="none" stroke-linejoin="round"/></svg>Aftermath</a>
 <header class="glass"><nav><a href="#top">Replay</a><a href="#proof">Evidence</a><a href="#compare">Compare</a><a href="#run">Run locally</a></nav></header>
 <aside>
 <button id="solid" class="glass" aria-pressed="false" aria-label="High contrast" title="High contrast"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3a9 9 0 0 1 0 18Z"/></svg></button>
-<a class="repo glass" href="https://github.com/sahariar-nur/aftermath/tree/release/aftermath-final">GitHub <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12" stroke="currentColor" stroke-width="2" fill="none"/></svg></a></aside></div>
+<a class="repo glass" href="https://github.com/sahariar-nur/aftermath">GitHub <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12" stroke="currentColor" stroke-width="2" fill="none"/></svg></a></aside></div>
 <div class="intro">
 <h1>The service recovered.<br><em>Did the customer?</em></h1>
-<p>Replay real failures. See what an AI agent can fix.</p>
+<p>Test recovery agents on what customers can read and write.</p>
 </div>
 <div class="console glass">
 <div class="switcher"><div id="cases" role="group" aria-label="Recorded incidents">
-<button>Missing data</button><button>Failed write</button><button>Compound</button>
-</div><small class="record">Docker replay</small></div>
+<button>Missing key</button><button>Failed write</button><button>Compound</button>
+</div><small class="record">Recorded Docker run</small></div>
 <section class="stage">
 <div class="map">
+
 <div id="nodes" role="group" aria-label="Select a component"></div>
 <div id="detail" aria-live="polite"></div>
 </div>
-<div id="verdict" aria-live="polite"></div>
+<div id="verdict" aria-atomic="true" aria-live="polite"></div>
 </section>
-<div class="bar"><button id="play">Replay</button><div id="steps" role="group" aria-label="Select a recorded step"></div><a href="#proof">View evidence <span>↓</span></a></div>
+<div class="bar"><button id="play" title="Play recorded steps">Replay</button><div id="steps" role="group" aria-label="Select a recorded step"></div><a href="#proof">View evidence <span>↓</span></a></div>
 </div></div>
 <main>
 <section id="proof">
 <small>01 &nbsp; / &nbsp; RECORDED DOCKER RUN</small>
-<h2>Check the evidence.</h2>
+<h2>Did the value survive?</h2>
+<p id="finding"></p>
 <div id="checks"></div>
+<div id="events" role="group" aria-label="Inspect a recorded outcome"></div>
+<div class="receipt">
+<small id="origin"></small>
 <p id="source"></p>
-<details><summary>Inspect recorded JSON</summary><pre id="raw"></pre></details>
+<details id="trace"><summary id="inspect">Inspect Future AGI trace and scores</summary>
+<ol id="spans"></ol>
+<p>Groundedness scores for the recommendation, a deliberately false control and the alternative</p>
+<div id="scores"></div>
+<p>ALK checks value equality locally. The hosted evaluation checks the claims made about that evidence.</p>
+<a href="trace-29.png">Open recorded trace screenshot ↗</a>
+</details></div>
+<details><summary>Inspect recorded JSON</summary><pre tabindex="0" id="raw"></pre></details>
 </section>
 <section id="compare">
 <small>02 &nbsp; / &nbsp; SIMULATION · LOCAL ALK</small>
-<h2>Same task. Different decisions.</h2>
-<p>Five configurations, two trials each. Real policy inference on simulated services. No hosted model calls. Memory changed two decision sequences but added no recoveries.</p>
-<label>Task <select id="task"></select></label> <label>Trial <select id="trial"><option>1</option><option>2</option></select></label>
-<div id="rows"></div>
-<p>Each row shows the selected trial. Totals cover all ten trials per policy. A failed move costs one turn. Restoring a missing value requires room to write it.</p>
+<h2>Who fixed it?</h2>
+<p>Five configurations, two trials each. Each policy saw the same current observations and had the same move budget. These recorded simulations used local inference and ALK.</p>
+<div class="filters"><label>Task <select id="task"></select></label> <label>Trial <select id="trial"><option>1</option><option>2</option></select></label>
+</div>
+<div id="rows" aria-live="polite"></div>
+<p id="lesson"></p>
+<p>Bars count recoveries across ten trials. The actions show one trial. Each failed move costs a turn. The v1 filter delays restoring data until writes work. Memory alone added no recoveries. With the filter it added two, both on the same public task.</p>
 </section>
 <section id="run">
 <small>03 &nbsp; / &nbsp; REPRODUCE</small>
 <h2>Bring your own policy.</h2>
-<p>Clone the release branch. For the offline comparison, use Node 24+ and npm in the repository root.</p>
-<pre>npm ci --prefix arena --ignore-scripts
-node arena/practice.mjs sample,held-out,judge:api+proxy+missing:3 --trials 2</pre>
+<p>Start with a fresh Git checkout. Run the comparison from the root with Node.js 24+ and npm. No keys or Docker required.</p>
+<pre tabindex="0">npm ci --prefix arena --ignore-scripts
+node arena/practice.mjs sample,held-out,judge:api+proxy+missing:3 --agents good,baseline,local,local-memory,local-prereq-v1,local-prereq-v1-memory --trials 2</pre>
 <p>For a fresh experiment use an interactive, disposable Linux host with Docker Compose and Buildx. Review the exact plan and approve once in the terminal. These commands run real services.</p>
-<pre>bash judge.sh lab api-capacity
+<pre tabindex="0">bash judge.sh lab api-capacity
 bash judge.sh interactive sample --matrix --policy examples/interactive.cjs</pre>
-<a href="https://github.com/sahariar-nur/aftermath/tree/release/aftermath-final">Setup &amp; repository</a> · <a href="https://github.com/sahariar-nur/aftermath/blob/release/aftermath-final/arena/README.md">Agent contract</a>
+<a href="https://github.com/sahariar-nur/aftermath">Setup &amp; repository</a> · <a href="https://github.com/sahariar-nur/aftermath/blob/main/arena/README.md">Agent contract</a>
 </section>
 </main>
+<footer><a href="#top" class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 29L15 8Q20 0 25 8L37 29Q40 36 32 36H8Q0 36 3 29Z" fill="#1755ee"/><path d="M3 27L12 27L17 17L22 29L26 22L35 22" stroke="white" stroke-width="3.2" fill="none" stroke-linejoin="round"/></svg>Aftermath</a><span>SoloForge · Future AGI Hacks · Track 05</span><a href="#top">Back to top ↑</a></footer>
+<noscript>Enable JavaScript to step through the recordings or read <a href="browser-29.json">the original comparison</a>.</noscript>
+<p id="error" role="alert" hidden>Recording unavailable. Restore evidence.js from this checkout and reload.</p>
 <script src="evidence.js"></script>
 <script src="lab.js"></script>
 </html>

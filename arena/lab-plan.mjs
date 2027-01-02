@@ -5,10 +5,11 @@ import {selectTasks} from './tasks.mjs';
 import {sources} from './interactive-policies.mjs';
 import {corpus, retrieve} from './experience.mjs';
 import {groqInfo, groqDecision} from './groq.mjs';
-import {localProgram, modelInfo} from './local-model.mjs';
+import {modelInfo} from './local-model.mjs';
+import {localPolicies, programFor} from './prerequisites.mjs';
 
 const hash = data => createHash('sha256').update(data).digest('hex');
-const families = ['local', 'local-memory', 'groq', 'groq-memory'];
+const families = [...Object.keys(localPolicies), 'groq', 'groq-memory'];
 export const isModel = name => families.includes(name);
 
 export function parseLab([selector, ...flags]) {
@@ -42,7 +43,7 @@ export function planLab({selector, trials, policies, fallback}, bytes) {
   for (const name of policies) {
     assert.ok(isModel(name) || Object.hasOwn(sources, name) || name === 'judge', 'Unknown policy');
     if (name === 'judge') hashes[name] = hash(bytes);
-    else if (name.startsWith('local')) hashes[name] = hash(localProgram());
+    else if (name.startsWith('local')) hashes[name] = hash(programFor(name));
     else if (name.startsWith('groq')) hashes[name] = hash(readFileSync(new URL('./groq.mjs', import.meta.url),
       'utf8').replaceAll('\r\n', '\n'));
     else hashes[name] = hash(sources[name]);
